@@ -1,99 +1,121 @@
 import SwiftUI
-import SwiftData
 
 struct MeasurementDetailView: View {
     let profile: BodyProfile
-    
+    @Environment(\.locale) private var locale
+
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                // 상단: 측정 날짜 (yyyy mm dd 형식)
-                Text(profile.date.formatted(date: .long, time: .omitted))
-                    .font(.headline)
-                    .foregroundColor(.secondary)
-                    .padding(.top, 10)
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(profile.measurementShapeTitle, systemImage: "figure.stand")
+                        .font(.title2.bold())
+                        .foregroundStyle(FitcommitDesign.cardTitle)
+                    Text(profile.date.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .fitSurfaceCard(cornerRadius: 18)
 
-                // 잡지 화보(Magazine) 스타일의 메인 사진 오버레이
+                Text("신체 비율")
+                    .font(.headline)
+                    .foregroundStyle(FitcommitDesign.cardTitle)
+                    .accessibilityAddTraits(.isHeader)
+                MeasurementValuesView(profile: profile, metrics: MeasurementMetric.allCases)
+
                 if let data = profile.imageData, let image = UIImage(data: data) {
                     Image(uiImage: image)
                         .resizable()
-                        .scaledToFill()
-                        .frame(height: 400)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .overlay {
-                            ZStack(alignment: .bottomLeading) {
-                                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
-                                
-                                HStack(alignment: .bottom) {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        Text(profile.bodyShape.uppercased())
-                                            .font(.caption.weight(.black))
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 4)
-                                            .background(.ultraThinMaterial)
-                                            .cornerRadius(8)
-                                            .environment(\.colorScheme, .dark)
-                                        
-                                        Text(String(format: "%.1f cm", profile.height * 100))
-                                            .font(.system(size: 52, weight: .heavy, design: .rounded))
-                                            .foregroundColor(.white)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "ruler.fill")
-                                        .font(.title)
-                                        .foregroundColor(.white.opacity(0.5))
-                                }
-                                .padding(20)
-                            }
-                        }
-                        .padding(.horizontal)
-                } else {
-                    // 이미지가 없을 경우 대체 뷰
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .fill(Color(uiColor: .secondarySystemGroupedBackground))
-                        .frame(height: 300)
-                        .overlay(Image(systemName: "person.crop.rectangle").font(.system(size: 60)).foregroundColor(.secondary))
-                        .padding(.horizontal)
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 320)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+                        .accessibilityLabel("이 기기에 저장된 측정 사진")
                 }
 
-                // Main Metrics (Apple Health Card Style)
-                VStack(spacing: 0) {
-                    HealthCardRow(icon: "arrow.left.and.right.square", label: "어깨 너비", value: String(format: "%.1f cm", profile.shoulderWidth * 100), showDivider: true)
-                    HealthCardRow(icon: "point.topleft.down.curvedto.point.bottomright.up", label: "골반 너비", value: String(format: "%.1f cm", profile.hipWidth * 100), showDivider: true)
-                    HealthCardRow(icon: "hand.raised.app", label: "팔 길이", value: String(format: "%.1f cm", profile.armLength * 100), showDivider: true)
-                    HealthCardRow(icon: "figure.walk", label: "다리 길이", value: String(format: "%.1f cm", profile.legLength * 100), showDivider: false)
-                }
-                .background(Color(uiColor: .secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .padding(.horizontal)
-
-                // Fit Recommendation
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        Image(systemName: "sparkles")
-                            .font(.headline)
-                            .foregroundColor(.accentColor)
+                if !profile.recommendedFit.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("스타일 제안")
                             .font(.headline)
-                            .foregroundColor(.primary)
+                            .foregroundStyle(FitcommitDesign.cardTitle)
+                        Text(profile.recommendedFit)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
-                    Text(profile.recommendedFit)
-                        .font(.system(size: 15, weight: .regular))
-                        .foregroundColor(.secondary)
-                        .lineSpacing(5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .fitSurfaceCard(cornerRadius: 18)
                 }
-                .padding(24)
+            }
+            .padding(.horizontal, FitcommitDesign.horizontalPadding)
+            .padding(.vertical, 16)
+            .fitResponsiveContent()
+        }
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
+        .fitLocalizedNavigationTitle("상세 리포트")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+enum MeasurementMetric: CaseIterable {
+    case height, shoulders, hips, arms, legs
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .height: "키"
+        case .shoulders: "어깨 너비"
+        case .hips: "골반 너비"
+        case .arms: "팔 길이"
+        case .legs: "다리 길이"
+        }
+    }
+
+    func centimeters(in profile: BodyProfile) -> Double {
+        let meters = switch self {
+        case .height: profile.height
+        case .shoulders: profile.shoulderWidth
+        case .hips: profile.hipWidth
+        case .arms: profile.armLength
+        case .legs: profile.legLength
+        }
+        return Double(meters) * 100
+    }
+}
+
+struct MeasurementValuesView: View {
+    let profile: BodyProfile
+    let metrics: [MeasurementMetric]
+    var onDarkBackground = false
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90), spacing: 8)], spacing: 8) {
+            ForEach(metrics, id: \.self) { metric in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(metric.title)
+                        .font(.caption)
+                        .foregroundStyle(onDarkBackground ? .white.opacity(0.85) : .secondary)
+                    Text("\(metric.centimeters(in: profile), format: .number.precision(.fractionLength(1))) cm")
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(uiColor: .secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
-                .padding(.horizontal)
-                
-                Spacer(minLength: 40)
+                .padding(10)
+                .background(onDarkBackground ? .white.opacity(0.13) : FitcommitDesign.cardTitle.opacity(0.08),
+                            in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityElement(children: .combine)
             }
         }
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-        .navigationTitle("상세 리포트")
-        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+extension BodyProfile {
+    var measurementShapeTitle: LocalizedStringKey {
+        switch BodyMeasurementRecord.shapeCode(for: bodyShape) {
+        case "inverted_triangle": "역삼각형"
+        case "triangle": "삼각형"
+        case "rectangle": "직사각형"
+        default: "신체 비율 측정"
+        }
     }
 }

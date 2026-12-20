@@ -1,449 +1,215 @@
-import SwiftUI
-import SwiftData
 import Charts
-
-private struct RoomFile: Hashable {
-    let url: URL
-    let creationDate: Date
-}
-
-private enum ChartMetrics: String, CaseIterable {
-    case height = "키"
-    case shoulder = "어깨"
-}
-
-private struct DummyScanItem: Identifiable {
-    let id = UUID()
-    let title: String
-    let category: String
-    let date: Date
-    let systemImage: String
-    let summary: String
-    let confidence: Int
-
-    static let samples: [DummyScanItem] = [
-        DummyScanItem(
-            title: "네이비 오버핏 블레이저",
-            category: "아우터",
-            date: Calendar.current.date(byAdding: .hour, value: -3, to: Date()) ?? Date(),
-            systemImage: "jacket",
-            summary: "어깨 라인이 여유롭고 세미포멀 코디에 적합",
-            confidence: 96
-        ),
-        DummyScanItem(
-            title: "화이트 코튼 셔츠",
-            category: "상의",
-            date: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date(),
-            systemImage: "tshirt",
-            summary: "밝은 톤 하의와 매칭 시 깔끔한 인상",
-            confidence: 94
-        ),
-        DummyScanItem(
-            title: "라이트 워시 데님",
-            category: "하의",
-            date: Calendar.current.date(byAdding: .day, value: -2, to: Date()) ?? Date(),
-            systemImage: "figure.stand",
-            summary: "캐주얼 룩에 활용도가 높은 스트레이트 핏",
-            confidence: 91
-        ),
-        DummyScanItem(
-            title: "블랙 로퍼",
-            category: "신발",
-            date: Calendar.current.date(byAdding: .day, value: -4, to: Date()) ?? Date(),
-            systemImage: "shoeprints.fill",
-            summary: "졸업식, 면접 등 단정한 스타일에 추천",
-            confidence: 89
-        ),
-        DummyScanItem(
-            title: "그레이 니트 베스트",
-            category: "상의",
-            date: Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date(),
-            systemImage: "square.grid.2x2",
-            summary: "셔츠 레이어드로 계절감 있는 프레피 무드",
-            confidence: 87
-        )
-    ]
-}
+import SwiftData
+import SwiftUI
 
 struct ScanHistoryView: View {
+    let accountID: String
+
     @Query(sort: \BodyProfile.date, order: .reverse) private var profiles: [BodyProfile]
     @Environment(\.modelContext) private var modelContext
-
-    @State private var savedRooms: [RoomFile] = []
-    @State private var selectedMetric: ChartMetrics = .height
-
-    private var bestProfileID: UUID? {
-        profiles.max {
-            ($0.shoulderWidth / max($0.hipWidth, 0.01)) < ($1.shoulderWidth / max($1.hipWidth, 0.01))
-        }?.id
-    }
+    @Environment(\.locale) private var locale
+    @State private var selectedMetric: MeasurementMetric = .height
+    @State private var refreshing = false
+    @State private var finishedLoading = false
+    @State private var syncFailed = false
+    @State private var deleteCandidate: BodyProfile?
+    @State private var deleting = false
+    @State private var deleteFailed = false
 
     var body: some View {
-        ZStack {
-            Color(uiColor: .systemBackground)
-                .ignoresSafeArea()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if syncFailed {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label("측정 기록을 동기화하지 못했어요.", systemImage: "icloud.slash")
+                            .font(.subheadline.weight(.semibold))
+                        Button("다시 시도") { Task { await refresh() } }
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .fitSurfaceCard()
+                }
 
-            BackgroundBlurView()
-                .ignoresSafeArea()
+                if let latest = profiles.first {
+                    NavigationLink {
+                        MeasurementDetailView(profile: latest)
+                    } label: {
+                        latestCard(latest)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { deleteButton(latest) }
 
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 22) {
+                    if profiles.count > 1 { trendCard }
+
                     if profiles.count > 1 {
-                        sectionTitle("신체 변화 추이")
-                        growthChartCard
-                    }
-
-                    sectionTitle("스캔한 옷")
-
-                    VStack(spacing: 10) {
-                        ForEach(DummyScanItem.samples) { item in
-                            DummyScanCard(item: item)
-                        }
-                    }
-
-                    sectionTitle("신체 스캔 기록")
-
-                    if profiles.isEmpty {
-                        EmptyHistoryCard()
-                    } else {
-                        VStack(spacing: 10) {
-                            ForEach(Array(profiles.enumerated()), id: \.element.id) { index, profile in
-                                let previousProfile = index + 1 < profiles.count ? profiles[index + 1] : nil
-
+                        Text("이전 측정 기록")
+                            .font(.headline)
+                            .foregroundStyle(FitcommitDesign.cardTitle)
+                            .accessibilityAddTraits(.isHeader)
+                        LazyVStack(spacing: 8) {
+                            ForEach(profiles.dropFirst()) { profile in
                                 NavigationLink {
                                     MeasurementDetailView(profile: profile)
                                 } label: {
-                                    BodyScanHistoryCard(
-                                        profile: profile,
-                                        previousProfile: previousProfile,
-                                        isBest: profile.id == bestProfileID
-                                    )
+                                    historyRow(profile)
                                 }
                                 .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button(role: .destructive) {
-                                        deleteProfile(profile)
-                                    } label: {
-                                        Label("삭제", systemImage: "trash")
-                                    }
-                                }
+                                .contextMenu { deleteButton(profile) }
                             }
                         }
                     }
-
-                    if !savedRooms.isEmpty {
-                        sectionTitle("공간 스캔 데이터")
-
-                        VStack(spacing: 10) {
-                            ForEach(savedRooms, id: \.url) { room in
-                                NavigationLink {
-                                    RoomPreviewView(fileURL: room.url)
-                                } label: {
-                                    RoomScanHistoryCard(room: room)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-
-                    Spacer().frame(height: 32)
+                } else if !finishedLoading || refreshing {
+                    ProgressView("측정 기록을 불러오는 중")
+                        .frame(maxWidth: .infinity)
+                        .padding(30)
+                } else if !syncFailed {
+                    ContentUnavailableView(
+                        "아직 신체 스캔 기록이 없습니다.",
+                        systemImage: "figure.stand",
+                        description: Text("내 활동에서 신체 비율을 측정하면 이곳에 기록이 쌓여요.")
+                    )
+                    .fitSurfaceCard()
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 16)
-                .padding(.bottom, 34)
+            }
+            .padding(.horizontal, FitcommitDesign.horizontalPadding)
+            .padding(.vertical, 16)
+            .fitResponsiveContent()
+        }
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
+        .fitLocalizedNavigationTitle("스캔 히스토리")
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await refresh() }
+        .refreshable { await refresh() }
+        .confirmationDialog("이 측정 기록을 삭제할까요?", isPresented: deletionPresented,
+                            titleVisibility: .visible, presenting: deleteCandidate) { profile in
+            Button("삭제", role: .destructive) {
+                Task { await delete(profile) }
+            }
+            Button("취소", role: .cancel) {}
+        }
+        .alert("측정 기록을 삭제하지 못했어요.", isPresented: $deleteFailed) {
+            Button("확인", role: .cancel) {}
+        }
+    }
+
+    private func latestCard(_ profile: BodyProfile) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label("최근 측정", systemImage: "figure.stand")
+                        .font(.subheadline.weight(.semibold))
+                    Text(profile.date.formatted(.dateTime.year().month().day().locale(locale)))
+                        .font(.title2.bold())
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.forward").font(.subheadline.weight(.semibold))
+                    .accessibilityHidden(true)
+            }
+            MeasurementValuesView(profile: profile, metrics: [.height, .shoulders, .hips], onDarkBackground: true)
+            if profile.syncedToServer != true {
+                Label("이 기기에 저장됨", systemImage: "iphone")
+                    .font(.footnote)
             }
         }
-        .navigationTitle("스캔 히스토리")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            fetchSavedRooms()
-        }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.white)
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [FitcommitDesign.primaryDark, Color(red: 0.09, green: 0.15, blue: 0.37)],
+                           startPoint: .topTrailing, endPoint: .bottomLeading),
+            in: RoundedRectangle(cornerRadius: 22)
+        )
     }
 
-    private func sectionTitle(_ title: String) -> some View {
-        Text(title)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-    }
-
-    private var growthChartCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+    private var trendCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("신체 변화 추이")
+                .font(.headline)
+                .foregroundStyle(FitcommitDesign.cardTitle)
+                .accessibilityAddTraits(.isHeader)
             Picker("지표", selection: $selectedMetric) {
-                ForEach(ChartMetrics.allCases, id: \.self) { metric in
-                    Text(metric.rawValue).tag(metric)
+                ForEach([MeasurementMetric.height, .shoulders, .hips], id: \.self) { metric in
+                    Text(metric.title).tag(metric)
                 }
             }
             .pickerStyle(.segmented)
-
-            Chart {
-                ForEach(profiles.prefix(5).reversed()) { profile in
-                    let value = selectedMetric == .height ? profile.height * 100 : profile.shoulderWidth * 100
-
-                    LineMark(
-                        x: .value("날짜", profile.date, unit: .day),
-                        y: .value("cm", value)
-                    )
+            Chart(Array(profiles.prefix(5).reversed())) { profile in
+                LineMark(x: .value("Date", profile.date), y: .value("cm", selectedMetric.centimeters(in: profile)))
                     .symbol(.circle)
-                    .interpolationMethod(.monotone)
-                    .foregroundStyle(Color.accentColor)
-
-                    AreaMark(
-                        x: .value("날짜", profile.date, unit: .day),
-                        y: .value("cm", value)
-                    )
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color.accentColor.opacity(0.26), .clear],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                }
+                    .foregroundStyle(FitcommitDesign.cardTitle)
             }
             .chartYScale(domain: .automatic(includesZero: false))
-            .frame(height: 180)
+            .frame(height: 145)
         }
-        .padding(18)
-        .frame(maxWidth: .infinity)
-        .fitcommitCardStyle()
+        .padding(16)
+        .fitSurfaceCard(cornerRadius: 18)
     }
 
-    private func deleteProfile(_ profile: BodyProfile) {
-        modelContext.delete(profile)
-
-        do {
-            try modelContext.save()
-        } catch {
-            print("SwiftData 삭제 실패: \(error)")
-        }
-    }
-
-    private func fetchSavedRooms() {
-        let fileManager = FileManager.default
-        guard let documentsURL = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-            return
-        }
-
-        do {
-            let urls = try fileManager.contentsOfDirectory(
-                at: documentsURL,
-                includingPropertiesForKeys: [.creationDateKey]
-            )
-
-            savedRooms = urls
-                .filter { $0.pathExtension.lowercased() == "usdz" }
-                .compactMap { url in
-                    let values = try? url.resourceValues(forKeys: [.creationDateKey])
-                    return RoomFile(url: url, creationDate: values?.creationDate ?? Date())
-                }
-                .sorted { $0.creationDate > $1.creationDate }
-        } catch {
-            savedRooms = []
-        }
-    }
-}
-
-private struct DummyScanCard: View {
-    let item: DummyScanItem
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: item.systemImage)
-                .font(.system(size: 24, weight: .medium, design: .rounded))
-                .foregroundStyle(.primary)
-                .frame(width: 48, height: 48)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(item.title)
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 8)
-
-                    Text("\(item.confidence)%")
-                        .font(.system(.caption, design: .rounded).weight(.bold))
-                        .foregroundStyle(Color.accentColor)
-                }
-
-                Text(item.summary)
-                    .font(.system(.caption, design: .rounded).weight(.medium))
+    private func historyRow(_ profile: BodyProfile) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "ruler")
+                .font(.headline)
+                .foregroundStyle(FitcommitDesign.cardTitle)
+                .frame(width: 40, height: 40)
+                .background(FitcommitDesign.cardTitle.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(profile.date.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
+                    .font(.subheadline.weight(.semibold))
+                Text(profile.measurementShapeTitle)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(2)
-
-                HStack(spacing: 8) {
-                    Text(item.category)
-                        .font(.system(.caption2, design: .rounded).weight(.bold))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.primary.opacity(0.06), in: Capsule())
-
-                    Text(item.date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.system(.caption2, design: .rounded).weight(.semibold))
+                if profile.syncedToServer != true {
+                    Text("이 기기에 저장됨")
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle()
-    }
-}
-
-private struct BodyScanHistoryCard: View {
-    let profile: BodyProfile
-    let previousProfile: BodyProfile?
-    let isBest: Bool
-
-    var body: some View {
-        HStack(spacing: 14) {
-            thumbnail
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(profile.date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    Spacer(minLength: 8)
-
-                    if isBest {
-                        Image(systemName: "crown.fill")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(.yellow)
-                    }
-                }
-
-                HStack(spacing: 6) {
-                    Text(profile.bodyShape.components(separatedBy: " ").first ?? "체형")
-                    Text("·")
-                    Text("키 \(String(format: "%.1f", profile.height * 100))cm")
-                }
-                .font(.system(.caption, design: .rounded).weight(.semibold))
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-
-                Text(differenceText)
-                    .font(.system(.caption2, design: .rounded).weight(.semibold))
-                    .foregroundStyle(previousProfile == nil ? Color.secondary : Color.accentColor)
-                    .lineLimit(1)
-            }
-
-            Image(systemName: "chevron.right")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle()
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.primary)
+        .padding(13)
+        .fitSurfaceCard(cornerRadius: 16)
     }
 
-    @ViewBuilder
-    private var thumbnail: some View {
-        if let imageData = profile.imageData, let image = UIImage(data: imageData) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 54, height: 54)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        } else {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.primary.opacity(0.06))
-                .frame(width: 54, height: 54)
-                .overlay {
-                    Image(systemName: "figure.stand")
-                        .font(.system(size: 23, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
+    private func deleteButton(_ profile: BodyProfile) -> some View {
+        Button(role: .destructive) { deleteCandidate = profile } label: {
+            Label("삭제", systemImage: "trash")
+        }
+        .disabled(refreshing || deleting)
+    }
+
+    private var deletionPresented: Binding<Bool> {
+        Binding(get: { deleteCandidate != nil }, set: { if !$0 { deleteCandidate = nil } })
+    }
+
+    private func refresh() async {
+        guard !refreshing, !deleting else { return }
+        refreshing = true
+        defer { refreshing = false }
+        do {
+            try await BodyMeasurementService.refresh(in: modelContext, accountID: accountID)
+            syncFailed = false
+            finishedLoading = true
+        } catch {
+            if Task.isCancelled { return }
+            syncFailed = true
+            finishedLoading = true
         }
     }
 
-    private var differenceText: String {
-        guard let previousProfile else {
-            return "최초 스캔 기록입니다."
-        }
-
-        let legDiff = (profile.legLength - previousProfile.legLength) * 100
-        let shoulderDiff = (profile.shoulderWidth - previousProfile.shoulderWidth) * 100
-
-        if abs(legDiff) >= abs(shoulderDiff), abs(legDiff) >= 0.1 {
-            return "이전보다 다리가 \(String(format: "%.1f", abs(legDiff)))cm \(legDiff > 0 ? "길게" : "짧게") 측정됨"
-        }
-
-        if abs(shoulderDiff) >= 0.1 {
-            return "이전보다 어깨가 \(String(format: "%.1f", abs(shoulderDiff)))cm \(shoulderDiff > 0 ? "넓게" : "좁게") 측정됨"
-        }
-
-        return "이전과 비슷한 체형 밸런스 유지 중"
+    private func delete(_ profile: BodyProfile) async {
+        guard !refreshing, !deleting else { return }
+        deleting = true
+        defer { deleting = false }
+        do { try await BodyMeasurementService.delete(profile, in: modelContext, accountID: accountID) }
+        catch { deleteFailed = true }
     }
-}
-
-private struct EmptyHistoryCard: View {
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "camera.viewfinder")
-                .font(.system(size: 24, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
-                .frame(width: 48, height: 48)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("아직 신체 스캔 기록이 없습니다.")
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .foregroundStyle(.primary)
-
-                Text("AR 카메라로 측정하면 이곳에 히스토리가 쌓입니다.")
-                    .font(.system(.caption, design: .rounded).weight(.medium))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle()
-    }
-}
-
-private struct RoomScanHistoryCard: View {
-    let room: RoomFile
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "cube.transparent")
-                .font(.system(size: 24, weight: .medium, design: .rounded))
-                .foregroundStyle(.primary)
-                .frame(width: 48, height: 48)
-                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text(room.url.lastPathComponent)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-
-                Text("생성일: \(room.creationDate.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: 8)
-
-            Image(systemName: "chevron.right")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle()
-    }
-}
-
-#Preview {
-    NavigationStack {
-        ScanHistoryView()
-    }
-    .modelContainer(for: [BodyProfile.self, ClosetItem.self], inMemory: true)
 }

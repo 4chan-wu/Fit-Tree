@@ -69,7 +69,7 @@ struct ChatHistoryView: View {
             }
             .searchable(text: $searchText, prompt: "채팅 제목 검색")
         }
-        .navigationTitle("채팅 기록")
+        .fitLocalizedNavigationTitle("채팅 기록")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

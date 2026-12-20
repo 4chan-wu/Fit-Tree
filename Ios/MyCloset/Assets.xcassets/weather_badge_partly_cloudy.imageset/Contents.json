@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "weather_badge_partly_cloudy.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

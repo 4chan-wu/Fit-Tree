@@ -1,6 +1,8 @@
-# Fitcommit iOS
+# Fittree iOS
 
-Fitcommit iOS는 SwiftUI 기반 앱임. 현재 1차 프로토타입에서는 전신 사진 분석이나 체형 스캔 중심 흐름이 아니라, 사용자가 의류 카테고리를 먼저 선택하고 아이템 단독 사진을 업로드하는 흐름으로 구성됨.
+> 2026-10-14부터 AWS/FastAPI 요청을 사용하지 않으며 Supabase Auth, PostgREST, Storage를 직접 사용함.
+
+Fittree iOS는 SwiftUI 기반 앱임. 현재 1차 프로토타입에서는 전신 사진 분석이나 체형 스캔 중심 흐름이 아니라, 사용자가 의류 카테고리를 먼저 선택하고 아이템 단독 사진을 업로드하는 흐름으로 구성됨.
 
 ## 역할
 
@@ -61,30 +63,26 @@ xcodebuild \
 
 현재 코드 기준으로 iOS Debug 빌드는 성공 확인됨.
 
-## Backend 설정
+## Supabase 설정
 
-iOS 앱은 아래 설정이 있으면 로컬 저장 후 Backend `/clothes` 동기화를 시도함.
-
-```text
-FITCOMMIT_BACKEND_BASE_URL
-FITCOMMIT_SUPABASE_USER_ID
-FITCOMMIT_SUPABASE_ACCESS_TOKEN
-ENABLE_AI_ANALYSIS
-```
-
-팀원 테스트용 기본값은 아래와 같음.
+배포 및 TestFlight 빌드에서는 Git에서 제외되는 `Ios/Configuration/Supabase.local.xcconfig`에
+`FITCOMMIT_SUPABASE_ANON_KEY = 프로젝트의_공개키`를 설정함. CI에서는 같은 Xcode 빌드 설정을
+전달할 수 있음. 빌드된 앱의 Info.plist에 키가 포함되는지 배포 전에 확인함.
+Xcode에서 실행하는 개발 빌드는 Scheme 환경변수로 설정을 덮어쓸 수 있음.
 
 ```text
-FITCOMMIT_BACKEND_BASE_URL=http://54.180.79.90:8000
-FITCOMMIT_SUPABASE_USER_ID=45482f0f-42d0-401e-a18a-77abeb0492cc
-ENABLE_AI_ANALYSIS=false
+FITCOMMIT_SUPABASE_URL=https://iuplvspexcgvhonqgfag.supabase.co
+FITCOMMIT_SUPABASE_ANON_KEY=Supabase의_공개키
+FITCOMMIT_SUPABASE_CLOTHING_BUCKET=clothing-images
 ```
 
-`BackendClothesService.swift`는 Backend base URL과 테스트 user_id를 한 곳에서 관리함. 환경변수 또는 Info.plist 값이 있으면 그 값을 우선 사용하고, 값이 없으면 위 EC2 기본값을 사용함.
-개발 단계에서는 `FITCOMMIT_SUPABASE_USER_ID`를 `X-Test-User-Id` 헤더로 함께 보내며, `FITCOMMIT_SUPABASE_ACCESS_TOKEN`이 있으면 `Authorization: Bearer <token>` 헤더도 보낼 수 있게 준비함.
-`ENABLE_AI_ANALYSIS=false`이면 AI 서버 `/predict`를 호출하지 않고 Backend `/clothes` 저장까지만 진행함.
-실제 서비스에서는 `FITCOMMIT_SUPABASE_USER_ID` 직접 입력 방식이 아니라 Supabase Auth access token 기반 인증으로 바꿔야 함.
-팀원들이 같은 테스트 user_id를 쓰면 Supabase `clothes` 데이터가 같은 사용자 옷장에 섞일 수 있음.
+`service_role` 키는 절대 앱에 넣지 않음. 로그인 후 받은 access token과 RLS로 사용자별 데이터 접근을 제한함.
+
+의류 분석을 켤 때 `FITCOMMIT_ANALYSIS_URL`에 HTTPS `/predict` 주소를 설정함. iOS의
+App Transport Security 기본값을 유지하므로 이전 평문 LAN 주소는 사용할 수 없음.
+
+iOS는 계정별로 로컬 옷장·프로필·측정·스캔 저장소를 엶. 소유자를 확인할 수 없는 이전 공용
+저장소의 파일은 보존하며 자동으로 어느 계정에도 연결하지 않음. 서버에 동기화된 의류는 로그인 후 다시 조회됨.
 
 ## 사용자별 옷장 구조
 

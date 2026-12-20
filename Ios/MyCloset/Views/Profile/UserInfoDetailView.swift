@@ -82,7 +82,7 @@ struct UserInfoDetailView: View {
                 .padding(.top, 20)
             }
         }
-        .navigationTitle("내 정보")
+        .fitLocalizedNavigationTitle("내 정보")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: loadExistingProfile)
         .onChange(of: selectedPhotoItem) { _, item in
@@ -187,7 +187,7 @@ struct UserInfoDetailView: View {
 }
 
 private struct UserInfoTextField: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var text: String
     let systemImage: String
     var keyboardType: UIKeyboardType = .default

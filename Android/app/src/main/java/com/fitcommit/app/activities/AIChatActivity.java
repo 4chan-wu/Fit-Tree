@@ -1,6 +1,5 @@
 package com.fitcommit.app.activities;
 
-import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
@@ -20,7 +19,7 @@ import java.util.List;
  * iOS AIChatView에 대응하는 패트리 채팅 화면입니다.
  * 첨부/전송 UI를 유지하되 실제 파일 업로드는 추후 API 연결 지점으로 남겨둡니다.
  */
-public class AIChatActivity extends Activity {
+public class AIChatActivity extends ThemedActivity {
     private final List<ChatMessage> messages = new ArrayList<>();
     private final ChatService chatService = new ChatService();
     private ChatMessageAdapter adapter;
@@ -39,10 +38,10 @@ public class AIChatActivity extends Activity {
         messageEditText = findViewById(R.id.messageEditText);
 
         findViewById(R.id.backText).setOnClickListener(v -> finish());
-        findViewById(R.id.attachButton).setOnClickListener(v -> UiUtils.toast(this, "사진/파일 첨부는 추후 연결됩니다."));
+        findViewById(R.id.attachButton).setOnClickListener(v -> UiUtils.toast(this, getString(R.string.ai_attachment_later)));
         findViewById(R.id.sendButton).setOnClickListener(v -> sendMessage());
 
-        messages.add(new ChatMessage("안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요?", false));
+        messages.add(new ChatMessage(getString(R.string.ai_greeting), false));
         renderMessages();
     }
 

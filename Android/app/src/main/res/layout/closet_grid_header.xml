@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:paddingStart="6dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/FitPageHeading"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_076" />
+
+            <TextView
+                android:id="@+id/closetCountText"
+                style="@style/FitCaption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp"
+                android:textAlignment="viewStart" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/addClothingButton"
+            style="@style/FitButton.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:drawableStart="@drawable/ic_add_garment_white"
+            android:drawablePadding="7dp"
+            android:minHeight="46dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="@string/closet_add_item" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/bg_closet_control"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="12dp">
+
+            <ImageView
+                android:layout_width="19dp"
+                android:layout_height="19dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_search"
+                tools:ignore="UseAppTint" android:tint="@color/fit_text_secondary" />
+
+            <EditText
+                android:id="@+id/closetSearchInput"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="@string/closet_inline_search"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:minHeight="48dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="4dp"
+                android:singleLine="true"
+                android:textColor="@color/fit_text"
+                android:textColorHint="@color/fit_text_secondary"
+                android:textSize="15sp" />
+
+            <ImageButton
+                android:id="@+id/closetClearSearchButton"
+                android:layout_width="44dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/closet_clear_search"
+                android:padding="13dp"
+                android:src="@drawable/ic_closet_clear"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/filterClosetButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_closet_control"
+            android:contentDescription="@string/season_filter_title"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:padding="12dp"
+            android:src="@drawable/ic_filter"
+            tools:ignore="UseAppTint" android:tint="@color/fit_text" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1">
+
+            <Button
+                android:id="@+id/wardrobeSelectButton"
+                style="@style/FitButton.Base"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_closet_control"
+                android:drawableStart="@drawable/ic_tab_closet"
+                android:drawablePadding="7dp"
+                android:drawableTint="@color/fit_primary_dark"
+                android:ellipsize="end"
+                android:foreground="?android:attr/selectableItemBackground"
+                android:gravity="start|center_vertical"
+                android:minHeight="46dp"
+                android:paddingHorizontal="10dp"
+                android:singleLine="true"
+                android:text="@string/closet_all_wardrobes"
+                android:textColor="@color/fit_text" />
+        </FrameLayout>
+
+        <Button
+            android:id="@+id/closetSortButton"
+            style="@style/FitButton.Base"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_closet_control"
+            android:foreground="?android:attr/selectableItemBackground"
+            android:gravity="center"
+            android:minHeight="46dp"
+            android:paddingHorizontal="10dp"
+            android:text="@string/ui_107"
+            android:textColor="@color/fit_text"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/categoryFilterRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/backendStatusContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_chip"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/backendSyncStatusText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingVertical="8dp"
+            android:textAlignment="viewStart"
+            android:textColor="@color/fit_text_secondary"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/backendRefreshButton"
+            style="@style/FitButton.Base"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?android:attr/selectableItemBackground"
+            android:minHeight="44dp"
+            android:paddingHorizontal="8dp"
+            android:text="@string/ui_101"
+            android:textColor="@color/fit_primary_dark"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <ProgressBar
+        android:id="@+id/closetLoading"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="38dp"
+        android:layout_marginBottom="22dp"
+        android:contentDescription="@string/closet_loading_items"
+        android:indeterminateTint="@color/fit_primary_dark"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/closetEmptyState"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp"
+        android:background="@drawable/bg_card"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="22dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/closetEmptyArtwork"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:background="@drawable/bg_closet_empty_icon"
+            android:importantForAccessibility="no"
+            android:padding="13dp"
+            android:src="@drawable/ic_closet_empty" />
+
+        <TextView
+            android:id="@+id/closetEmptyTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/fit_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/closetEmptyDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/fit_text_secondary"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/firstClothingButton"
+            style="@style/FitButton.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:minHeight="44dp"
+            android:textColor="@color/fit_primary_dark" />
+    </LinearLayout>
+</LinearLayout>

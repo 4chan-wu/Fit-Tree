@@ -92,7 +92,6 @@ final class BodyMeasurementViewModel {
 
     func captureAndAnalyze() {
         guard measurementState == .scanning, let pixelBuffer = getCurrentPixelBuffer?(), let anchor = latestBodyAnchor else { return }
-        self.measurementState = .analyzing
         
         // 2. 신체 비율 계산
         let skeleton = anchor.skeleton
@@ -112,6 +111,8 @@ final class BodyMeasurementViewModel {
               let rightUpLegPos = position(for: ARSkeleton.JointName(rawValue: "right_upLeg_joint")),
               let leftAnklePos = position(for: .leftFoot),
               let rightAnklePos = position(for: .rightFoot) else { return }
+
+        self.measurementState = .analyzing
 
         // 최종 수치 확정
         self.finalHeight = abs(headPos.y - min(leftFootPos.y, rightFootPos.y)) + headTopOffset
@@ -158,8 +159,8 @@ final class BodyMeasurementViewModel {
         }
     }
     
-    func saveProfile(context: ModelContext) -> Bool {
-        guard measurementState == .finished else { return false }
+    func saveProfile(context: ModelContext) throws -> BodyProfile? {
+        guard measurementState == .finished else { return nil }
         
         let newProfile = BodyProfile(
             height: self.finalHeight,
@@ -174,12 +175,11 @@ final class BodyMeasurementViewModel {
         context.insert(newProfile)
         
         do {
-            try context.save() // 확실한 물리적 커밋
-            print("✅ SwiftData 저장 성공: \(newProfile.id)")
-            return true
+            try context.save()
+            return newProfile
         } catch {
-            print("❌ SwiftData 저장 실패: \(error)")
-            return false
+            context.rollback()
+            throw error
         }
     }
     

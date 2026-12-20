@@ -27,6 +27,7 @@
 		6417C9902FA1C2C600AA1B74 /* MyCloset.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyCloset.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6417C99D2FA1C2C700AA1B74 /* MyClosetTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MyClosetTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6417C9A72FA1C2C700AA1B74 /* MyClosetUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MyClosetUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BAE8A462FC91FC3001D2C11 /* Configuration/Supabase.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Supabase.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -91,6 +92,7 @@
 				6417C9922FA1C2C600AA1B74 /* MyCloset */,
 				6417C9A02FA1C2C700AA1B74 /* MyClosetTests */,
 				6417C9AA2FA1C2C700AA1B74 /* MyClosetUITests */,
+				6BAE8A462FC91FC3001D2C11 /* Configuration/Supabase.xcconfig */,
 				6417C9912FA1C2C600AA1B74 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -184,7 +186,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2640;
-				LastUpgradeCheck = 2640;
+				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					6417C98F2FA1C2C600AA1B74 = {
 						CreatedOnToolsVersion = 26.4.1;
@@ -200,9 +202,10 @@
 				};
 			};
 			buildConfigurationList = 6417C98B2FA1C2C600AA1B74 /* Build configuration list for PBXProject "MyCloset" */;
-			developmentRegion = en;
+			developmentRegion = ko;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				ko,
 				en,
 				Base,
 			);
@@ -340,6 +343,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -396,6 +400,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -403,6 +408,7 @@
 		};
 		6417C9B22FA1C2C700AA1B74 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6BAE8A462FC91FC3001D2C11 /* Configuration/Supabase.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -441,6 +447,7 @@
 		};
 		6417C9B32FA1C2C700AA1B74 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 6BAE8A462FC91FC3001D2C11 /* Configuration/Supabase.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

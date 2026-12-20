@@ -13,6 +13,7 @@ final class BodyProfile {
     var legLength: Float
     var recommendedFit: String
     var bodyShape: String
+    var syncedToServer: Bool?
     
     @Attribute(.externalStorage) var imageData: Data?
     

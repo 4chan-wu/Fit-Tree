@@ -47,10 +47,11 @@ struct AICodiLandingView: View {
             }
             .padding(.horizontal, 20)
             .padding(.top, 28)
+            .fitResponsiveContent()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.clear)
-        .navigationTitle("AI 코디")
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
+        .fitLocalizedNavigationTitle("AI 코디")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             setTabBarHidden(false)
@@ -60,12 +61,12 @@ struct AICodiLandingView: View {
     private var header: some View {
         VStack(spacing: 18) {
             ZStack {
-                Circle()
-                    .fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(FitcommitDesign.surface)
                     .frame(width: 104, height: 104)
                     .overlay {
-                        Circle()
-                            .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(FitcommitDesign.border, lineWidth: 1)
                     }
 
                 Image(systemName: "sparkles")
@@ -151,7 +152,7 @@ private struct AICodiLandingActionCard: View {
         }
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: 68)
+        .frame(minHeight: 72)
         .fitcommitCardStyle()
     }
 }

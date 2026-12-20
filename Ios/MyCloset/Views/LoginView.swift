@@ -14,6 +14,9 @@ struct LoginView: View {
     @State private var failedLoginCount = 0
     @State private var lockoutEndDate: Date?
     @State private var now = Date()
+    @State private var isSubmitting = false
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let lockoutDuration: TimeInterval = 60
 
@@ -63,109 +66,48 @@ struct LoginView: View {
     }
 
     private var canSubmit: Bool {
-        guard !isLocked, isEmailValid, isPasswordValid else { return false }
+        guard !isLocked, !isSubmitting, isEmailValid, !password.isEmpty else { return false }
 
         if isSignUpMode {
-            return isNameValid && isPhoneNumberValid && isPasswordConfirmationValid
+            return isNameValid && isPhoneNumberValid && isPasswordValid && isPasswordConfirmationValid
         }
 
         return true
     }
 
     var body: some View {
-        ZStack {
-            Color(uiColor: .systemBackground)
-                .ignoresSafeArea()
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 0) {
+                header
 
-            BackgroundBlurView()
-                .ignoresSafeArea()
+                fields
+                    .padding(.top, 24)
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 26) {
-                    header
+                feedbackArea
 
-                    VStack(spacing: 14) {
-                        if isSignUpMode {
-                            AuthTextField(
-                                title: "이름",
-                                text: $name,
-                                systemImage: "person",
-                                keyboardType: .default,
-                                validationText: name.isEmpty || isNameValid ? nil : "문자와 공백만 입력할 수 있습니다."
-                            )
-                        }
-
-                        AuthTextField(
-                            title: "이메일",
-                            text: $email,
-                            systemImage: "envelope",
-                            keyboardType: .emailAddress,
-                            textInputAutocapitalization: .never,
-                            validationText: email.isEmpty || isEmailValid ? nil : "@가 포함된 이메일을 입력해주세요."
-                        )
-
-                        if isSignUpMode {
-                            AuthTextField(
-                                title: "휴대전화",
-                                text: $phoneNumber,
-                                systemImage: "phone",
-                                keyboardType: .numberPad,
-                                validationText: phoneNumber.isEmpty || isPhoneNumberValid ? nil : "010으로 시작하는 11자리 번호를 입력해주세요."
-                            )
-                            .onChange(of: phoneNumber) { _, value in
-                                let formatted = formatPhoneNumber(value)
-                                if formatted != value {
-                                    phoneNumber = formatted
-                                }
-                            }
-                        }
-
-                        AuthSecureField(
-                            fieldID: "password",
-                            title: "비밀번호",
-                            text: $password,
-                            systemImage: "lock",
-                            validationText: password.isEmpty || isPasswordValid ? nil : "8자 이상, 대/소문자/숫자/특수문자 중 3가지 이상"
-                        )
-
-                        if isSignUpMode {
-                            AuthSecureField(
-                                fieldID: "passwordConfirm",
-                                title: "비밀번호 확인",
-                                text: $passwordConfirm,
-                                systemImage: "checkmark.shield",
-                                validationText: passwordConfirm.isEmpty || isPasswordConfirmationValid ? nil : "비밀번호가 일치하지 않습니다."
-                            )
-                        }
-                    }
-
-                    feedbackArea
-
-                    Button(action: submitCredentials) {
-                        Text(isSignUpMode ? "회원가입" : "로그인")
-                            .font(.system(.headline, design: .rounded).weight(.bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 17)
-                            .background(canSubmit ? Color.accentColor : Color.secondary.opacity(0.35))
-                            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-                            }
-                    }
-                    .buttonStyle(AuthPressButtonStyle())
-                    .disabled(!canSubmit)
-
-                    modeSwitchLink
-
-                    socialSection
+                Button(action: submitCredentials) {
+                    Text(isSubmitting ? "처리 중..." : (isSignUpMode ? "이메일로 회원가입" : "이메일로 로그인"))
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 42)
-                .padding(.bottom, 42)
+                .buttonStyle(FitPrimaryButtonStyle())
+                .disabled(!canSubmit)
+                .padding(.top, 16)
+
+                modeSwitchLink
+
+                Link(destination: PrivacyPolicyView.publicURL) {
+                    Text("개인정보처리방침 보기")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(minHeight: 44)
+                }
             }
+            .padding(.horizontal, 24)
+            .padding(.top, 46)
+            .padding(.bottom, 36)
+            .fitResponsiveContent()
         }
+        .scrollDismissesKeyboard(.interactively)
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
         .onReceive(Timer.publish(every: 1, on: .main, in: .common).autoconnect()) { date in
             now = date
             if let lockoutEndDate, date >= lockoutEndDate {
@@ -179,19 +121,75 @@ struct LoginView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 16) {
-            FitcommitIdentityIcon()
+        VStack(spacing: 0) {
+            Image("FittreeLoginMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 72, height: 72)
+                .clipShape(Circle())
+                .accessibilityHidden(true)
 
-            VStack(spacing: 8) {
-                Text("Fitcommit")
-                    .font(.system(size: 36, weight: .heavy, design: .rounded))
-                    .foregroundStyle(.primary)
+            Text("당신의 옷장,\n더 똑똑하게.")
+                .font(.title.bold())
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, 22)
 
-                Text(isSignUpMode ? "나만의 핏 데이터를 안전하게 시작하세요." : "오늘의 핏을 기록하고, 내일의 스타일을 더 선명하게.")
-                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.secondary)
+            Text(isSignUpMode
+                 ? "기본 정보를 입력하고 나만의 스마트 옷장을 시작하세요."
+                 : "내 체형과 옷장을 연결해 매일 더 나은 코디를 만나보세요.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineSpacing(3)
+                .padding(.top, 12)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var fields: some View {
+        VStack(spacing: 10) {
+            if isSignUpMode {
+                AuthTextField(
+                    title: "이름", text: $name, contentType: .name,
+                    validationText: name.isEmpty || isNameValid ? nil : "문자와 공백만 입력할 수 있습니다."
+                )
+            }
+
+            AuthTextField(
+                title: "이메일", text: $email, contentType: .username,
+                keyboardType: .emailAddress, textInputAutocapitalization: .never,
+                validationText: email.isEmpty || isEmailValid ? nil : "@가 포함된 이메일을 입력해주세요."
+            )
+
+            if isSignUpMode {
+                AuthTextField(
+                    title: "휴대전화", text: $phoneNumber, contentType: .telephoneNumber, keyboardType: .phonePad,
+                    validationText: phoneNumber.isEmpty || isPhoneNumberValid ? nil : "010으로 시작하는 11자리 번호를 입력해주세요."
+                )
+                .onChange(of: phoneNumber) { _, value in
+                    let formatted = formatPhoneNumber(value)
+                    if formatted != value {
+                        phoneNumber = formatted
+                    }
+                }
+            }
+
+            AuthSecureField(
+                title: "비밀번호", text: $password,
+                contentType: isSignUpMode ? .newPassword : .password
+            )
+            .id(isSignUpMode)
+
+            if isSignUpMode {
+                Text("8자 이상, 대/소문자/숫자/특수문자 중 3가지 이상")
+                    .font(.caption)
+                    .foregroundStyle(password.isEmpty || isPasswordValid ? Color.secondary : .red)
                     .multilineTextAlignment(.center)
-                    .lineSpacing(3)
+
+                AuthSecureField(
+                    title: "비밀번호 확인", text: $passwordConfirm, contentType: .newPassword,
+                    validationText: passwordConfirm.isEmpty || isPasswordConfirmationValid ? nil : "비밀번호가 일치하지 않습니다."
+                )
             }
         }
     }
@@ -206,7 +204,7 @@ struct LoginView: View {
             )
         } else if !errorMessage.isEmpty {
             AuthFeedbackMessage(
-                text: errorMessage,
+                text: LocalizedStringKey(errorMessage),
                 systemImage: "exclamationmark.circle",
                 color: .red
             )
@@ -221,83 +219,66 @@ struct LoginView: View {
 
     private var modeSwitchLink: some View {
         Button {
-            withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
+            withAnimation(reduceMotion ? nil : FitcommitMotion.tabVisibility) {
                 isSignUpMode.toggle()
                 errorMessage = ""
             }
         } label: {
-            Text(isSignUpMode ? "이미 계정이 있나요? 로그인하기" : "아직 계정이 없나요? 회원가입하기")
-                .font(.system(.subheadline, design: .rounded).weight(.bold))
-                .foregroundStyle(.primary)
+            Text(isSignUpMode ? "이미 계정이 있나요?  로그인" : "처음이신가요?  회원가입")
+                .font(.subheadline.bold())
+                .foregroundStyle(FitcommitDesign.primary)
+                .frame(maxWidth: .infinity, minHeight: 52)
         }
         .buttonStyle(.plain)
-    }
-
-    private var socialSection: some View {
-        VStack(spacing: 14) {
-            HStack(spacing: 10) {
-                Rectangle()
-                    .fill(Color.primary.opacity(0.12))
-                    .frame(height: 1)
-
-                Text("또는 소셜 계정으로 시작하기")
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                Rectangle()
-                    .fill(Color.primary.opacity(0.12))
-                    .frame(height: 1)
-            }
-
-            VStack(spacing: 10) {
-                SocialAuthButton(title: "Apple로 시작하기", systemImage: "apple.logo") {
-                    performDummySocialLogin()
-                }
-
-                SocialAuthButton(title: "Google로 시작하기", systemImage: "g.circle") {
-                    performDummySocialLogin()
-                }
-
-                SocialAuthButton(
-                    title: "카카오톡으로 시작하기",
-                    systemImage: "bubble.left",
-                    backgroundColor: Color(hex: 0xFEE500),
-                    foregroundColor: .black
-                ) {
-                    performDummySocialLogin()
-                }
-            }
-        }
+        .disabled(isSubmitting)
     }
 
     private func submitCredentials() {
         errorMessage = ""
+        isSubmitting = true
 
-        if isSignUpMode {
-            authenticationManager.login()
-            return
-        }
+        Task {
+            do {
+                if isSignUpMode {
+                    let requiresConfirmation = try await authenticationManager.signUp(
+                        name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                        email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                        phoneNumber: phoneDigits,
+                        password: password
+                    )
+                    await MainActor.run {
+                        isSubmitting = false
+                        if requiresConfirmation {
+                            errorMessage = "인증 메일을 확인한 뒤 로그인해주세요."
+                        } else {
+                            isSignUpMode = false
+                            errorMessage = "회원가입이 완료되었습니다. 로그인해주세요."
+                        }
+                    }
+                    return
+                }
 
-        // FastAPI 연결 시 /auth/login 요청으로 교체
-        let isSimulatedLoginSuccess = email.lowercased() == "test@fitcommit.com" && password == "Fitcommit1!"
-
-        if isSimulatedLoginSuccess {
-            failedLoginCount = 0
-            authenticationManager.login()
-        } else {
-            failedLoginCount += 1
-            if failedLoginCount >= 10 {
-                lockoutEndDate = Date().addingTimeInterval(lockoutDuration)
-                errorMessage = "1분간 계정이 잠깁니다."
-            } else {
-                errorMessage = "이메일 또는 비밀번호가 올바르지 않습니다. (\(failedLoginCount)/10)"
+                try await authenticationManager.signIn(
+                    email: email.trimmingCharacters(in: .whitespacesAndNewlines),
+                    password: password
+                )
+                await MainActor.run {
+                    failedLoginCount = 0
+                    isSubmitting = false
+                }
+            } catch {
+                await MainActor.run {
+                    isSubmitting = false
+                    failedLoginCount += 1
+                    if failedLoginCount >= 10 {
+                        lockoutEndDate = Date().addingTimeInterval(lockoutDuration)
+                        errorMessage = "1분간 계정이 잠깁니다."
+                    } else {
+                        errorMessage = error.localizedDescription
+                    }
+                }
             }
         }
-    }
-
-    private func performDummySocialLogin() {
-        authenticationManager.login()
     }
 
     private func formatPhoneNumber(_ value: String) -> String {
@@ -323,194 +304,120 @@ struct LoginView: View {
 }
 
 private struct AuthTextField: View {
-    let title: String
+    let title: LocalizedStringKey
     @Binding var text: String
-    let systemImage: String
+    let contentType: UITextContentType
     var keyboardType: UIKeyboardType = .default
-    var textInputAutocapitalization: TextInputAutocapitalization? = nil
-    var validationText: String?
+    var textInputAutocapitalization: TextInputAutocapitalization?
+    var validationText: LocalizedStringKey?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 18, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24)
-
-                TextField(title, text: $text)
-                    .font(.system(.body, design: .rounded))
-                    .keyboardType(keyboardType)
-                    .textInputAutocapitalization(textInputAutocapitalization)
-                    .autocorrectionDisabled()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .fitcommitCardStyle()
+            TextField(title, text: $text)
+                .textContentType(contentType)
+                .keyboardType(keyboardType)
+                .textInputAutocapitalization(textInputAutocapitalization)
+                .autocorrectionDisabled()
+                .padding(.horizontal, 16)
+                .modifier(AuthInputStyle())
 
             if let validationText {
                 Text(validationText)
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .font(.caption)
                     .foregroundStyle(.red)
-                    .padding(.horizontal, 6)
             }
         }
     }
 }
 
 private struct AuthSecureField: View {
-    let fieldID: String
-    let title: String
+    private enum FocusedInput: Hashable {
+        case masked, visible
+    }
+
+    let title: LocalizedStringKey
     @Binding var text: String
-    let systemImage: String
-    var validationText: String?
+    let contentType: UITextContentType
+    var validationText: LocalizedStringKey?
+
+    @State private var isPasswordVisible = false
+    @FocusState private var focusedInput: FocusedInput?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 18, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 0) {
+                Group {
+                    if isPasswordVisible {
+                        TextField(title, text: $text)
+                            .focused($focusedInput, equals: .visible)
+                    } else {
+                        SecureField(title, text: $text)
+                            .focused($focusedInput, equals: .masked)
+                    }
+                }
+                .textContentType(contentType)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.leading, 16)
 
-                SecureField(title, text: $text)
-                    .id(fieldID)
-                    .font(.system(.body, design: .rounded))
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .layoutPriority(1)
+                Button {
+                    let shouldKeepFocus = focusedInput != nil
+                    isPasswordVisible.toggle()
+                    if shouldKeepFocus {
+                        focusedInput = isPasswordVisible ? .visible : .masked
+                    }
+                } label: {
+                    Image(systemName: isPasswordVisible ? "eye" : "eye.slash")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 48, height: 48)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isPasswordVisible ? "비밀번호 숨기기" : "비밀번호 표시")
             }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .fitcommitCardStyle()
+            .modifier(AuthInputStyle())
 
             if let validationText {
                 Text(validationText)
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
+                    .font(.caption)
                     .foregroundStyle(.red)
-                    .padding(.horizontal, 6)
             }
         }
     }
 }
 
+private struct AuthInputStyle: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        content
+            .padding(.vertical, 3)
+            .frame(minHeight: 54)
+            .background(colorScheme == .dark ? FitcommitDesign.surface : Color(red: 241 / 255, green: 243 / 255, blue: 248 / 255), in: shape)
+            .overlay {
+                shape.strokeBorder(FitcommitDesign.border)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
 private struct AuthFeedbackMessage: View {
-    let text: String
+    let text: LocalizedStringKey
     let systemImage: String
     let color: Color
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: systemImage)
-                .font(.system(.caption, design: .rounded).weight(.medium))
+                .font(.caption)
 
             Text(text)
-                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(color)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-    }
-}
-
-private struct FitcommitIdentityIcon: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(0.55),
-                            Color.blue.opacity(0.22),
-                            Color.purple.opacity(0.20)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay {
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 1)
-                }
-                .frame(width: 108, height: 108)
-                .blur(radius: 0.2)
-
-            Circle()
-                .fill(Color.white.opacity(0.12))
-                .frame(width: 82, height: 82)
-
-            Image(systemName: "person.fill")
-                .font(.system(size: 52, weight: .regular, design: .rounded))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.primary.opacity(0.9), .secondary.opacity(0.5))
-                .offset(y: 3)
-
-            Image(systemName: "sparkles")
-                .font(.system(size: 22, weight: .medium, design: .rounded))
-                .foregroundStyle(.primary.opacity(0.72))
-                .offset(x: 21, y: -23)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-private struct SocialAuthButton: View {
-    let title: String
-    let systemImage: String
-    var backgroundColor: Color?
-    var foregroundColor: Color = .primary
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: systemImage)
-                    .symbolRenderingMode(.hierarchical)
-                    .font(.system(size: 20, weight: .medium, design: .rounded))
-                    .frame(width: 26)
-
-                Text(title)
-                    .font(.system(.subheadline, design: .rounded).weight(.bold))
-
-                Spacer(minLength: 0)
-
-                Image(systemName: "arrow.right")
-                    .font(.system(.caption, design: .rounded).weight(.medium))
-                    .foregroundStyle(foregroundColor.opacity(0.65))
-            }
-            .foregroundStyle(foregroundColor)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .frame(maxWidth: .infinity)
-            .background(backgroundColor ?? Color.clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .fitcommitCardStyle(borderOpacity: backgroundColor == nil ? 0.08 : 0.16)
-        }
-        .buttonStyle(AuthPressButtonStyle())
-    }
-}
-
-private struct AuthPressButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.975 : 1)
-            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
-    }
-}
-
-private extension Color {
-    init(hex: UInt, alpha: Double = 1) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255,
-            opacity: alpha
-        )
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
     }
 }
 

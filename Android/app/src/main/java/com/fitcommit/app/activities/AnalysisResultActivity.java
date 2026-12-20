@@ -1,8 +1,7 @@
 package com.fitcommit.app.activities;
 
-import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -15,10 +14,12 @@ import android.widget.TextView;
 import com.fitcommit.app.R;
 import com.fitcommit.app.models.AnalysisResult;
 import com.fitcommit.app.services.ApiClient;
+import com.fitcommit.app.services.BackgroundRemover;
 import com.fitcommit.app.models.ClosetItem;
 import com.fitcommit.app.models.Wardrobe;
 import com.fitcommit.app.services.ClothesBackendService;
 import com.fitcommit.app.services.ClothingStorage;
+import com.fitcommit.app.services.TokenManager;
 import com.fitcommit.app.services.FashionAiService;
 import com.fitcommit.app.utils.UiUtils;
 
@@ -26,12 +27,18 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * CLIP/FashionCLIP 분석 결과를 확정 전 확인하고 수정하는 화면입니다.
  */
-public class AnalysisResultActivity extends Activity {
+public class AnalysisResultActivity extends ThemedActivity {
     public static final String EXTRA_IMAGE_PATH = "imagePath";
+    public static final String EXTRA_ORIGINAL_IMAGE_PATH = "originalImagePath";
+    public static final String EXTRA_CREATED_AT = "createdAt";
+    public static final String EXTRA_ORIGINAL_STORAGE_PATH = "originalStoragePath";
+    public static final String EXTRA_CUTOUT_STORAGE_PATH = "cutoutStoragePath";
+    public static final String EXTRA_BACKGROUND_REMOVED = "backgroundRemoved";
     public static final String EXTRA_CATEGORY_HINT = "categoryHint";
     public static final String EXTRA_EDIT_MODE = "editMode";
     public static final String EXTRA_LOCAL_ID = "localId";
@@ -44,23 +51,39 @@ public class AnalysisResultActivity extends Activity {
 
     private static final String[] CATEGORIES = {"top", "bottom", "outer", "shoes", "hat", "bag", "dress"};
     private static final String[] COLORS = {"black", "white", "gray", "navy", "blue", "brown", "beige", "red", "pink", "green", "yellow", "purple"};
+    private String[] categoryLabels;
+    private String[] colorLabels;
     private final FashionAiService fashionAiService = new FashionAiService();
-    private final ClothesBackendService clothesBackendService = new ClothesBackendService();
+    private ClothesBackendService clothesBackendService;
 
     private String imagePath;
+    private String originalImagePath;
+    private boolean backgroundRemoved;
     private String categoryHint;
     private String localItemId;
     private String serverClothingId;
     private String selectedWardrobeId = "";
     private final List<Wardrobe> wardrobes = new ArrayList<>();
     private AnalysisResult result;
+    private boolean detailsVisible;
+    private boolean wardrobesReady;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis_result);
+        clothesBackendService = new ClothesBackendService(this);
+        categoryLabels = getResources().getStringArray(R.array.clothing_category_labels);
+        colorLabels = getResources().getStringArray(R.array.clothing_color_labels);
 
         imagePath = getIntent().getStringExtra(EXTRA_IMAGE_PATH);
+        originalImagePath = valueOrDefault(
+                getIntent().getStringExtra(EXTRA_ORIGINAL_IMAGE_PATH),
+                imagePath
+        );
+        backgroundRemoved = getIntent().hasExtra(EXTRA_BACKGROUND_REMOVED)
+                ? getIntent().getBooleanExtra(EXTRA_BACKGROUND_REMOVED, false)
+                : imagePath != null && originalImagePath != null && !imagePath.equals(originalImagePath);
         categoryHint = valueOrDefault(getIntent().getStringExtra(EXTRA_CATEGORY_HINT), "top");
         localItemId = getIntent().getStringExtra(EXTRA_LOCAL_ID);
         serverClothingId = getIntent().getStringExtra(EXTRA_REMOTE_ID);
@@ -71,29 +94,60 @@ public class AnalysisResultActivity extends Activity {
 
         findViewById(R.id.resultBackText).setOnClickListener(v -> finish());
         ImageView preview = findViewById(R.id.resultPreviewImage);
-        if (imagePath != null && !imagePath.isEmpty()) {
-            preview.setImageBitmap(BitmapFactory.decodeFile(imagePath));
+        boolean editing = getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false);
+        if (editing) {
+            loadEditPreview(preview);
+        } else if (imagePath != null && !imagePath.isEmpty()) {
+            try {
+                preview.setImageBitmap(BackgroundRemover.loadOrientedBitmap(imagePath, 1600));
+            } catch (Exception error) {
+                System.out.println("[AnalysisResultActivity] Preview decode failed: " + error.getMessage());
+            }
         }
 
         setupStaticForm();
         loadWardrobes();
-        if (getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false)) {
+        if (editing) {
             setupEditMode();
         } else {
-            saveLocalPendingItem();
+            if (ApiClient.ENABLE_AI_ANALYSIS) {
+                saveLocalPendingItem();
+            }
             registerClothing();
         }
     }
 
+    private void loadEditPreview(ImageView preview) {
+        String accountId = new TokenManager(this).getUserId();
+        String local = imagePath;
+        String cutout = getIntent().getStringExtra(EXTRA_CUTOUT_STORAGE_PATH);
+        String original = getIntent().getStringExtra(EXTRA_ORIGINAL_STORAGE_PATH);
+        new Thread(() -> {
+            String resolved = clothesBackendService.resolvePhoto(local, cutout, original);
+            if (resolved.isEmpty()) return;
+            try {
+                Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(resolved, 1200);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()
+                            || !java.util.Objects.equals(accountId, new TokenManager(this).getUserId())) return;
+                    imagePath = resolved;
+                    preview.setImageBitmap(bitmap);
+                });
+            } catch (Exception ignored) {
+                // Editing name, color and category is still available without a decoded photo.
+            }
+        }).start();
+    }
+
     private void setupStaticForm() {
         Spinner categorySpinner = findViewById(R.id.categorySpinner);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, CATEGORIES);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, categoryLabels);
         categorySpinner.setAdapter(adapter);
         int hintIndex = Arrays.asList(CATEGORIES).indexOf(categoryHint);
         categorySpinner.setSelection(Math.max(hintIndex, 0));
 
         Spinner colorSpinner = findViewById(R.id.colorSpinner);
-        ArrayAdapter<String> colorAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, COLORS);
+        ArrayAdapter<String> colorAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, colorLabels);
         colorSpinner.setAdapter(colorAdapter);
         colorSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
@@ -106,19 +160,20 @@ public class AnalysisResultActivity extends Activity {
             }
         });
 
-        findViewById(R.id.editResultButton).setOnClickListener(v -> resetFields());
+        findViewById(R.id.editResultButton).setOnClickListener(v -> setDetailsVisible(!detailsVisible));
         findViewById(R.id.saveResultButton).setOnClickListener(v -> saveConfirmedResult());
+        findViewById(R.id.deleteResultButton).setOnClickListener(v -> confirmDeleteClothing());
         Spinner wardrobeSpinner = findViewById(R.id.wardrobeSpinner);
-        ArrayAdapter<String> wardrobeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new String[]{"기본 옷장"});
+        ArrayAdapter<String> wardrobeAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new String[]{getString(R.string.wardrobe_loading)});
         wardrobeSpinner.setAdapter(wardrobeAdapter);
+        wardrobeSpinner.setEnabled(false);
         wardrobeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                if (position <= 0 || position - 1 >= wardrobes.size()) {
-                    selectedWardrobeId = "";
+                if (wardrobes.isEmpty() || position < 0 || position >= wardrobes.size()) {
                     return;
                 }
-                selectedWardrobeId = wardrobes.get(position - 1).id;
+                selectedWardrobeId = wardrobes.get(position).id;
             }
 
             @Override
@@ -129,6 +184,10 @@ public class AnalysisResultActivity extends Activity {
 
     private void loadWardrobes() {
         if (!clothesBackendService.isConfigured()) {
+            wardrobesReady = true;
+            Spinner spinner = findViewById(R.id.wardrobeSpinner);
+            spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new String[]{getString(R.string.save_on_device)}));
+            spinner.setEnabled(false);
             return;
         }
         new Thread(() -> {
@@ -138,30 +197,47 @@ public class AnalysisResultActivity extends Activity {
                     wardrobes.clear();
                     wardrobes.addAll(fetched);
                     List<String> labels = new ArrayList<>();
-                    labels.add("기본 옷장");
                     int selectedIndex = 0;
                     for (int i = 0; i < wardrobes.size(); i++) {
                         Wardrobe wardrobe = wardrobes.get(i);
-                        labels.add(wardrobe.toString());
+                        labels.add(wardrobe.isDefault ? getString(R.string.default_suffix, wardrobe.name) : wardrobe.name);
                         if (!selectedWardrobeId.trim().isEmpty() && selectedWardrobeId.equals(wardrobe.id)) {
-                            selectedIndex = i + 1;
+                            selectedIndex = i;
+                        } else if (selectedWardrobeId.trim().isEmpty() && wardrobe.isDefault) {
+                            selectedIndex = i;
+                            selectedWardrobeId = wardrobe.id;
                         }
                     }
                     Spinner spinner = findViewById(R.id.wardrobeSpinner);
-                    spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
-                    spinner.setSelection(selectedIndex);
+                    if (labels.isEmpty()) {
+                        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, new String[]{getString(R.string.no_available_wardrobe)}));
+                        spinner.setEnabled(false);
+                        wardrobesReady = false;
+                        setLoading(false, getString(R.string.create_wardrobe_first));
+                    } else {
+                        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
+                        spinner.setSelection(selectedIndex);
+                        spinner.setEnabled(true);
+                        wardrobesReady = true;
+                        setLoading(false, "");
+                    }
                 });
             } catch (Exception error) {
                 System.out.println("[AnalysisResultActivity] Backend wardrobes fetch failed: " + error.getMessage());
+                runOnUiThread(() -> {
+                    wardrobesReady = false;
+                    setLoading(false, getString(R.string.wardrobe_load_failed_retry));
+                });
             }
         }).start();
     }
 
     private void setupEditMode() {
+        String savedColor = getIntent().getStringExtra(EXTRA_COLOR);
         result = new AnalysisResult(
                 categoryHint,
                 "",
-                valueOrDefault(getIntent().getStringExtra(EXTRA_COLOR), dominantColorName()),
+                savedColor == null || savedColor.trim().isEmpty() ? dominantColorName() : savedColor,
                 valueOrDefault(getIntent().getStringExtra(EXTRA_SEASON), "spring/summer/fall/winter"),
                 new String[0],
                 0,
@@ -169,37 +245,94 @@ public class AnalysisResultActivity extends Activity {
                 ""
         );
         bindResult(result);
-        ((EditText) findViewById(R.id.clothingNameEditText)).setText(valueOrDefault(getIntent().getStringExtra(EXTRA_NAME), defaultNameFor(categoryHint)));
+        ((EditText) findViewById(R.id.clothingNameEditText)).setText(
+                displayNameOrDefault(getIntent().getStringExtra(EXTRA_NAME), categoryHint)
+        );
         String note = getIntent().getStringExtra(EXTRA_NOTE);
-        if (note != null && note.contains("subcategory=")) {
-            ((EditText) findViewById(R.id.subcategoryEditText)).setText(extractNoteValue(note, "subcategory"));
+        if (note != null) {
+            if (note.contains("subcategory=")) {
+                ((EditText) findViewById(R.id.subcategoryEditText)).setText(extractNoteValue(note, "subcategory"));
+            }
+            if (note.contains("style_tags=")) {
+                ((EditText) findViewById(R.id.styleTagsEditText)).setText(extractNoteValue(note, "style_tags"));
+            }
         }
-        setLoading(false, "수정 후 저장하면 Backend PUT /clothes/{id}로 반영됩니다.");
+        setDetailsVisible(true);
+        findViewById(R.id.deleteResultButton).setVisibility(View.VISIBLE);
+        setLoading(false, "");
+    }
+
+    private void confirmDeleteClothing() {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.delete_item_title)
+                .setMessage(R.string.delete_item_message)
+                .setNegativeButton(R.string.action_cancel, null)
+                .setPositiveButton(R.string.action_delete, (prompt, which) -> deleteClothing())
+                .create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(getColor(R.color.fit_danger)));
+        dialog.show();
+    }
+
+    private void deleteClothing() {
+        boolean hasRemoteId = serverClothingId != null && !serverClothingId.trim().isEmpty();
+        if (!hasRemoteId) {
+            ClothingStorage.moveToTrash(this, localItemId, serverClothingId);
+            UiUtils.toast(this, getString(R.string.item_deleted));
+            finish();
+            return;
+        }
+        if (!clothesBackendService.isConfigured()) {
+            UiUtils.toast(this, getString(R.string.delete_requires_server));
+            return;
+        }
+        setLoading(true, getString(R.string.item_deleting));
+        new Thread(() -> {
+            try {
+                clothesBackendService.deleteClothing(serverClothingId);
+                ClothingStorage.moveToTrash(this, localItemId, serverClothingId);
+                runOnUiThread(() -> {
+                    UiUtils.toast(this, getString(R.string.item_deleted));
+                    finish();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    setLoading(false, getString(R.string.delete_retry));
+                    UiUtils.toast(this, getString(R.string.item_delete_failed, error.getMessage()));
+                });
+            }
+        }).start();
+    }
+
+    private void deleteLocalImage(String path) {
+        if (path == null || path.trim().isEmpty()) return;
+        try {
+            File file = new File(path);
+            String appFilesPath = getFilesDir().getCanonicalPath() + File.separator;
+            if (file.getCanonicalPath().startsWith(appFilesPath) && file.exists() && !file.delete()) {
+                System.out.println("[AnalysisResultActivity] Local image cleanup failed: " + path);
+            }
+        } catch (Exception error) {
+            System.out.println("[AnalysisResultActivity] Local image cleanup failed: " + error.getMessage());
+        }
     }
 
     private void registerClothing() {
-        setLoading(true, "Backend /clothes 저장을 먼저 진행 중입니다...");
+        if (!ApiClient.ENABLE_AI_ANALYSIS) {
+            result = AnalysisResult.fallback(categoryHint);
+            bindResult(result);
+            findViewById(R.id.resultConfidenceText).setVisibility(View.GONE);
+            setLoading(false, "");
+            return;
+        }
+        setLoading(true, getString(R.string.backend_saving_first));
 
         new Thread(() -> {
             try {
                 if (imagePath == null || imagePath.trim().isEmpty()) {
-                    throw new IllegalStateException("이미지 파일이 없습니다.");
+                    throw new IllegalStateException(getString(R.string.image_missing));
                 }
                 ensurePendingClothingRow();
-
-                if (!ApiClient.ENABLE_AI_ANALYSIS) {
-                    System.out.println("[AnalysisResultActivity] AI analysis skipped ENABLE_AI_ANALYSIS=false");
-                    runOnUiThread(() -> {
-                        result = AnalysisResult.fallback(categoryHint);
-                        bindResult(result);
-                        setLoading(false, "저장 완료. AI 분석은 나중에 다시 분석하기로 진행할 수 있습니다.");
-                        UiUtils.toast(this, serverClothingId == null || serverClothingId.trim().isEmpty()
-                                ? "기기에 저장되었습니다."
-                                : "Backend에 의류가 저장되었습니다.");
-                        finish();
-                    });
-                    return;
-                }
 
                 System.out.println("[AnalysisResultActivity] AI analysis attempt started");
                 AnalysisResult analyzed = fashionAiService.analyze(new File(imagePath), categoryHint);
@@ -216,30 +349,37 @@ public class AnalysisResultActivity extends Activity {
                 runOnUiThread(() -> {
                     result = AnalysisResult.fallback(categoryHint);
                     bindResult(result);
-                    setLoading(false, "분석 실패 상태로 저장되었습니다. 나중에 다시 분석할 수 있습니다.");
+                    setLoading(false, getString(R.string.analysis_failed_saved));
                 });
             }
         }).start();
     }
 
     private void bindResult(AnalysisResult result) {
-        ((TextView) findViewById(R.id.resultCategoryText)).setText(result.mainCategory);
-        ((TextView) findViewById(R.id.resultConfidenceText)).setText(Math.round(result.confidence * 100) + "% confidence");
+        int categoryIndex = Arrays.asList(CATEGORIES).indexOf(result.mainCategory);
+        ((TextView) findViewById(R.id.resultCategoryText)).setText(
+                categoryIndex >= 0 ? categoryLabels[categoryIndex] : result.mainCategory
+        );
+        ((TextView) findViewById(R.id.resultConfidenceText)).setText(
+                getString(R.string.analysis_confidence, Math.round(result.confidence * 100))
+        );
         String color = normalizeColor(result.mainColor);
-        ((TextView) findViewById(R.id.colorSummaryText)).setText("대표 색상  " + color);
+        int colorIndex = Arrays.asList(COLORS).indexOf(color);
+        String colorLabel = colorIndex >= 0 ? colorLabels[colorIndex] : color;
+        ((TextView) findViewById(R.id.colorSummaryText)).setText(
+                getString(R.string.analysis_color_summary, colorLabel)
+        );
         ((EditText) findViewById(R.id.clothingNameEditText)).setText(defaultNameFor(result.mainCategory));
         ((EditText) findViewById(R.id.subcategoryEditText)).setText(result.subcategory);
         ((EditText) findViewById(R.id.colorEditText)).setText(color);
         ((EditText) findViewById(R.id.styleTagsEditText)).setText(joinTags(result.styleTags));
         Spinner colorSpinner = findViewById(R.id.colorSpinner);
-        int colorIndex = Arrays.asList(COLORS).indexOf(color);
         if (colorIndex >= 0) {
             colorSpinner.setSelection(colorIndex);
         }
 
         Spinner categorySpinner = findViewById(R.id.categorySpinner);
-        int index = Arrays.asList(CATEGORIES).indexOf(result.mainCategory);
-        categorySpinner.setSelection(Math.max(index, 0));
+        categorySpinner.setSelection(Math.max(categoryIndex, 0));
 
         bindSeason(result.season);
     }
@@ -250,9 +390,25 @@ public class AnalysisResultActivity extends Activity {
         }
     }
 
+    private void setDetailsVisible(boolean visible) {
+        detailsVisible = visible;
+        findViewById(R.id.detailsContainer).setVisibility(visible ? View.VISIBLE : View.GONE);
+        ((android.widget.Button) findViewById(R.id.editResultButton)).setText(
+                visible ? getString(R.string.analysis_hide_details) : getString(R.string.ui_025)
+        );
+    }
+
     private void saveConfirmedResult() {
-        String name = valueOrDefault(((EditText) findViewById(R.id.clothingNameEditText)).getText().toString(), "새 의류");
-        String category = ((Spinner) findViewById(R.id.categorySpinner)).getSelectedItem().toString();
+        if (clothesBackendService.isConfigured() && selectedWardrobeId.trim().isEmpty()) {
+            UiUtils.toast(this, getString(R.string.select_wardrobe));
+            return;
+        }
+        int categoryPosition = ((Spinner) findViewById(R.id.categorySpinner)).getSelectedItemPosition();
+        String category = CATEGORIES[Math.max(0, Math.min(categoryPosition, CATEGORIES.length - 1))];
+        String enteredName = ((EditText) findViewById(R.id.clothingNameEditText)).getText().toString().trim();
+        String name = enteredName.isEmpty() || isGeneratedDefaultName(enteredName)
+                ? defaultNameFor(category)
+                : enteredName;
         String subcategory = ((EditText) findViewById(R.id.subcategoryEditText)).getText().toString().trim();
         String color = valueOrDefault(((EditText) findViewById(R.id.colorEditText)).getText().toString(), "gray");
         String styleTags = ((EditText) findViewById(R.id.styleTagsEditText)).getText().toString().trim();
@@ -261,26 +417,39 @@ public class AnalysisResultActivity extends Activity {
         saveLocally(name, category, subcategory, color, season, styleTags, false);
 
         if (clothesBackendService.isConfigured()) {
-            setLoading(true, "서버에 의류 정보를 저장 중입니다...");
+            setLoading(true, backgroundRemoved
+                    ? getString(R.string.saving_original_and_cutout)
+                    : getString(R.string.saving_original));
             new Thread(() -> {
                 try {
                     if (serverClothingId == null || serverClothingId.trim().isEmpty()) {
-                        org.json.JSONObject row = clothesBackendService.createCompleted(category, subcategory, color, season, styleTags, imagePath, result, selectedWardrobeId);
+                        org.json.JSONObject row = clothesBackendService.createCompleted(
+                                name,
+                                category,
+                                subcategory,
+                                color,
+                                season,
+                                styleTags,
+                                originalImagePath,
+                                backgroundRemoved ? imagePath : null,
+                                result,
+                                selectedWardrobeId
+                        );
                         Object id = row.opt("id");
                         serverClothingId = id == null ? null : String.valueOf(id);
                     } else {
-                        clothesBackendService.updateCompleted(serverClothingId, category, subcategory, color, season, styleTags, imagePath, result, selectedWardrobeId);
+                        clothesBackendService.updateCompleted(serverClothingId, name, category, subcategory, color, season, styleTags, imagePath, result, selectedWardrobeId);
                     }
                     ClothingStorage.updateSync(this, localItemId, serverClothingId, "synced", "");
                     runOnUiThread(() -> {
-                        UiUtils.toast(this, "서버에 의류가 저장되었습니다.");
+                        UiUtils.toast(this, getString(R.string.server_item_saved));
                         finish();
                     });
                 } catch (Exception error) {
                     runOnUiThread(() -> {
                         System.out.println("[AnalysisResultActivity] Backend save failed, local item retained: " + error.getMessage());
                         ClothingStorage.updateSync(this, localItemId, serverClothingId, "sync_failed", error.getMessage());
-                        UiUtils.toast(this, "서버 저장 실패, 기기에 임시 저장되었습니다.");
+                        UiUtils.toast(this, getString(R.string.server_save_local_fallback));
                         finish();
                     });
                 }
@@ -288,7 +457,7 @@ public class AnalysisResultActivity extends Activity {
             return;
         }
 
-        UiUtils.toast(this, "기기에 임시 저장되었습니다.");
+        UiUtils.toast(this, getString(R.string.saved_on_device));
         finish();
     }
 
@@ -319,6 +488,7 @@ public class AnalysisResultActivity extends Activity {
             syncStatus = "synced";
             syncError = "";
         }
+        boolean manualEntry = !ApiClient.ENABLE_AI_ANALYSIS;
         ClothingStorage.saveOrReplace(this, new ClosetItem(
                 localItemId,
                 serverClothingId,
@@ -329,15 +499,17 @@ public class AnalysisResultActivity extends Activity {
                 season,
                 note,
                 imagePath,
-                result == null ? "pending" : result.confidence > 0 ? "completed" : "failed",
+                manualEntry ? "completed" : result == null ? "pending" : result.confidence > 0 ? "completed" : "failed",
                 result == null ? "" : "",
-                result == null || result.confidence <= 0,
+                !manualEntry && (result == null || result.confidence <= 0),
                 syncStatus,
                 syncError,
-                System.currentTimeMillis()
+                current == null ? getIntent().getLongExtra(EXTRA_CREATED_AT, System.currentTimeMillis()) : current.createdAt,
+                getIntent().getStringExtra(EXTRA_ORIGINAL_STORAGE_PATH),
+                getIntent().getStringExtra(EXTRA_CUTOUT_STORAGE_PATH)
         ));
         if (finishAfterSave) {
-            UiUtils.toast(this, "확정한 의류 정보가 기기에 저장되었습니다.");
+            UiUtils.toast(this, getString(R.string.confirmed_info_saved));
             finish();
         }
     }
@@ -350,7 +522,7 @@ public class AnalysisResultActivity extends Activity {
                 defaultNameFor(categoryHint),
                 categoryHint,
                 dominantColorName(),
-                "분석 대기",
+                getString(R.string.analysis_pending),
                 "created_before_ai_analysis",
                 imagePath,
                 "pending",
@@ -376,7 +548,12 @@ public class AnalysisResultActivity extends Activity {
         }
         try {
             System.out.println("[AnalysisResultActivity] Backend /clothes request started");
-            org.json.JSONObject row = clothesBackendService.createPending(categoryHint, imagePath, selectedWardrobeId);
+            org.json.JSONObject row = clothesBackendService.createPending(
+                    categoryHint,
+                    originalImagePath,
+                    backgroundRemoved ? imagePath : null,
+                    selectedWardrobeId
+            );
             Object id = row.opt("id");
             serverClothingId = id == null ? null : String.valueOf(id);
             selectedWardrobeId = row.optString("wardrobe_id", selectedWardrobeId);
@@ -426,7 +603,7 @@ public class AnalysisResultActivity extends Activity {
                 defaultNameFor(categoryHint),
                 categoryHint,
                 "#CCCCCC",
-                "분석 실패",
+                getString(R.string.analysis_failed),
                 "retry_available=true",
                 imagePath,
                 "failed",
@@ -444,7 +621,7 @@ public class AnalysisResultActivity extends Activity {
         ((CheckBox) findViewById(R.id.seasonFall)).setChecked(false);
         ((CheckBox) findViewById(R.id.seasonWinter)).setChecked(false);
 
-        String normalized = season == null ? "" : season.toLowerCase();
+        String normalized = season == null ? "" : season.toLowerCase(Locale.ROOT);
         if (normalized.contains("all-season")) {
             ((CheckBox) findViewById(R.id.seasonSpring)).setChecked(true);
             ((CheckBox) findViewById(R.id.seasonSummer)).setChecked(true);
@@ -474,20 +651,37 @@ public class AnalysisResultActivity extends Activity {
         if (color == null || color.trim().isEmpty() || "#CCCCCC".equalsIgnoreCase(color.trim())) {
             return dominantColorName();
         }
-        return color.trim().toLowerCase();
+        return color.trim().toLowerCase(Locale.ROOT);
     }
 
     private String dominantColorName() {
         try {
-            Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
+            Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(imagePath, 128);
             if (bitmap == null) {
                 return "gray";
             }
-            Bitmap scaled = Bitmap.createScaledBitmap(bitmap, 1, 1, true);
-            int pixel = scaled.getPixel(0, 0);
-            int red = android.graphics.Color.red(pixel);
-            int green = android.graphics.Color.green(pixel);
-            int blue = android.graphics.Color.blue(pixel);
+            Bitmap scaled = Bitmap.createScaledBitmap(bitmap, 64, 64, true);
+            long redTotal = 0;
+            long greenTotal = 0;
+            long blueTotal = 0;
+            long alphaTotal = 0;
+            for (int y = 0; y < scaled.getHeight(); y++) {
+                for (int x = 0; x < scaled.getWidth(); x++) {
+                    int pixel = scaled.getPixel(x, y);
+                    int alpha = android.graphics.Color.alpha(pixel);
+                    if (alpha < 32) continue;
+                    redTotal += (long) android.graphics.Color.red(pixel) * alpha;
+                    greenTotal += (long) android.graphics.Color.green(pixel) * alpha;
+                    blueTotal += (long) android.graphics.Color.blue(pixel) * alpha;
+                    alphaTotal += alpha;
+                }
+            }
+            if (scaled != bitmap) scaled.recycle();
+            bitmap.recycle();
+            if (alphaTotal == 0) return "gray";
+            int red = (int) (redTotal / alphaTotal);
+            int green = (int) (greenTotal / alphaTotal);
+            int blue = (int) (blueTotal / alphaTotal);
             String bestName = "gray";
             double bestDistance = Double.MAX_VALUE;
             int[][] values = {
@@ -518,6 +712,7 @@ public class AnalysisResultActivity extends Activity {
         try {
             clothesBackendService.updateCompleted(
                     serverClothingId,
+                    null,
                     analyzed.mainCategory,
                     analyzed.subcategory,
                     analyzed.mainColor,
@@ -566,29 +761,47 @@ public class AnalysisResultActivity extends Activity {
         TextView statusText = findViewById(R.id.analysisStatusText);
         statusText.setText(message);
         statusText.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
-        findViewById(R.id.saveResultButton).setEnabled(!loading);
+        findViewById(R.id.saveResultButton).setEnabled(!loading && wardrobesReady);
         findViewById(R.id.editResultButton).setEnabled(!loading);
+        findViewById(R.id.deleteResultButton).setEnabled(!loading);
     }
 
     private String defaultNameFor(String category) {
         switch (category) {
             case "top":
-                return "새로운 상의";
+                return getString(R.string.new_top);
             case "bottom":
-                return "새로운 하의";
+                return getString(R.string.new_bottom);
             case "outer":
-                return "새로운 아우터";
+                return getString(R.string.new_outer);
             case "shoes":
-                return "새로운 신발";
+                return getString(R.string.new_shoes);
             case "hat":
-                return "새로운 모자";
+                return getString(R.string.new_hat);
             case "bag":
-                return "새로운 가방";
+                return getString(R.string.new_bag);
             case "dress":
-                return "새로운 원피스";
+                return getString(R.string.new_dress);
             default:
-                return "새 의류";
+                return getString(R.string.new_clothing);
         }
+    }
+
+    private boolean isGeneratedDefaultName(String name) {
+        for (String category : CATEGORIES) {
+            if (defaultNameFor(category).equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String displayNameOrDefault(String name, String category) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty() || Arrays.asList(CATEGORIES).contains(trimmed)) {
+            return defaultNameFor(category);
+        }
+        return trimmed;
     }
 
     private String valueOrDefault(String value, String fallback) {

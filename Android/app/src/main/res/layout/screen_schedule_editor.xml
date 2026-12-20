@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scheduleEditorRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <com.fitcommit.app.views.ResponsiveContentLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:focusableInTouchMode="true"
+        android:descendantFocusability="beforeDescendants"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="24dp">
+
+        <TextView
+            android:id="@+id/scheduleEditorHeading"
+            style="@style/FitPageHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            android:text="@string/schedule_add_event"
+            android:textColor="@color/fit_primary_dark" />
+
+        <TextView
+            style="@style/FitScheduleLabel"
+            android:labelFor="@id/scheduleEditorTitle"
+            android:text="@string/schedule_editor_title" />
+
+        <EditText
+            android:id="@+id/scheduleEditorTitle"
+            style="@style/FitScheduleField"
+            android:imeOptions="actionNext"
+            android:inputType="textCapSentences"
+            android:nextFocusForward="@id/scheduleEditorLocation"
+            android:singleLine="true" />
+
+        <TextView
+            style="@style/FitScheduleLabel"
+            android:labelFor="@id/scheduleEditorLocation"
+            android:text="@string/schedule_editor_location" />
+
+        <EditText
+            android:id="@+id/scheduleEditorLocation"
+            style="@style/FitScheduleField"
+            android:imeOptions="actionNext"
+            android:inputType="textCapSentences"
+            android:nextFocusForward="@id/scheduleEditorCompanion"
+            android:singleLine="true" />
+
+        <TextView
+            style="@style/FitScheduleLabel"
+            android:labelFor="@id/scheduleEditorCompanion"
+            android:text="@string/schedule_editor_companion" />
+
+        <EditText
+            android:id="@+id/scheduleEditorCompanion"
+            style="@style/FitScheduleField"
+            android:imeOptions="actionNext"
+            android:inputType="textPersonName"
+            android:nextFocusForward="@id/scheduleEditorNotes"
+            android:singleLine="true" />
+
+        <Button
+            android:id="@+id/scheduleEditorStart"
+            style="@style/FitButton.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:minHeight="44dp" />
+
+        <Button
+            android:id="@+id/scheduleEditorEnd"
+            style="@style/FitButton.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:minHeight="44dp" />
+
+        <TextView
+            style="@style/FitScheduleLabel"
+            android:labelFor="@id/scheduleEditorNotes"
+            android:text="@string/schedule_editor_notes" />
+
+        <EditText
+            android:id="@+id/scheduleEditorNotes"
+            style="@style/FitScheduleField"
+            android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences"
+            android:minLines="3" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/scheduleEditorCalendar"
+            android:text="@string/schedule_editor_calendar"
+            android:textAlignment="viewStart"
+            android:textColor="@color/fit_text"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/scheduleEditorCalendar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:minHeight="44dp" />
+
+        <TextView
+            android:id="@+id/scheduleEditorCalendarName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textAlignment="viewStart"
+            android:textColor="@color/fit_text_secondary"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/scheduleEditorError"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:accessibilityLiveRegion="polite"
+            android:textAlignment="viewStart"
+            android:textColor="@color/fit_danger"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/scheduleEditorSettings"
+            style="@style/FitButton.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="44dp"
+            android:text="@string/home_schedule_settings"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/scheduleEditorOpenCalendar"
+            style="@style/FitButton.Secondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="48dp"
+            android:text="@string/schedule_editor_open_calendar"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/scheduleEditorSave"
+            style="@style/FitButton.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:minHeight="48dp"
+            android:text="@string/schedule_editor_save" />
+
+        <Button
+            android:id="@+id/scheduleEditorCancel"
+            style="@style/FitButton.Tertiary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:minHeight="44dp"
+            android:text="@string/action_cancel" />
+
+        <Button
+            android:id="@+id/scheduleEditorDelete"
+            style="@style/FitButton.Danger"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="44dp"
+            android:text="@string/schedule_editor_delete"
+            android:visibility="gone" />
+    </com.fitcommit.app.views.ResponsiveContentLayout>
+</ScrollView>

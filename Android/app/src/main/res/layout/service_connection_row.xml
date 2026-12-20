@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/serviceConnectionName"
+        style="@style/FitPageHeading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/fit_primary_dark"
+        android:textSize="18sp" />
+
+    <TextView
+        android:id="@+id/serviceConnectionDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:textAlignment="viewStart"
+        android:textColor="@color/fit_text_secondary"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/serviceConnectionStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:accessibilityLiveRegion="polite"
+        android:textAlignment="viewStart"
+        android:textColor="@color/fit_text_secondary"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/serviceConnectionEnable"
+        style="@style/FitButton.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:minHeight="44dp" />
+
+    <Button
+        android:id="@+id/serviceConnectionDisable"
+        style="@style/FitButton.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:minHeight="44dp"
+        android:text="@string/service_connection_disconnect" />
+</LinearLayout>

@@ -79,7 +79,7 @@ struct SpaceScanView: View {
                 .padding()
             }
         }
-        .navigationTitle("공간 스캔")
+        .fitLocalizedNavigationTitle("공간 스캔")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             setFloatingTabBarVisible(false)

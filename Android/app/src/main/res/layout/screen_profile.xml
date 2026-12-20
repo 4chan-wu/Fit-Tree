@@ -1,126 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/profileScroll"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="none">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+    <com.fitcommit.app.views.ResponsiveContentLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal" android:orientation="vertical"
+        android:paddingHorizontal="20dp" android:paddingTop="16dp" android:paddingBottom="32dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:gravity="center_horizontal"
-            android:orientation="vertical">
+        <TextView style="@style/FitPageHeading"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/ui_078" />
 
-            <TextView
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:background="@drawable/bg_soft_button"
-                android:gravity="center"
-                android:text="👤"
-                android:textSize="36sp" />
+        <LinearLayout android:id="@+id/profileIdentity"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:background="@drawable/bg_card"
+            android:gravity="center_horizontal" android:orientation="vertical" android:padding="20dp">
 
-            <TextView
-                android:id="@+id/profileNameText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:gravity="center"
-                android:text="닉네임을 설정해주세요"
-                android:textColor="@color/fit_primary"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+            <ImageView android:id="@+id/profileAvatar"
+                android:layout_width="80dp" android:layout_height="80dp"
+                android:background="@drawable/bg_profile_avatar" android:clipToOutline="true"
+                android:importantForAccessibility="no" android:padding="17dp"
+                android:src="@drawable/ic_tab_user" tools:ignore="UseAppTint" android:tint="@color/fit_primary_dark"
+                android:scaleType="centerCrop" />
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="프로필 수정"
-                android:textColor="@color/fit_text_secondary"
-                android:textStyle="bold" />
+            <TextView android:id="@+id/profileDisplayName"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="16dp" android:text="@string/profile_missing_nickname"
+                android:textColor="@color/fit_text" android:textSize="20sp" android:textStyle="bold" />
+
+            <Button android:id="@+id/profileEditButton" style="@style/FitButton.Secondary"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:minHeight="44dp"
+                android:text="@string/profile_edit" android:textColor="@color/fit_primary_dark" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="내 활동"
-            android:textColor="@color/fit_text_secondary"
-            android:textStyle="bold" />
+        <TextView style="@style/FitProfileSection"
+            android:layout_marginTop="26dp" android:text="@string/profile_activity" />
 
-        <Button
-            android:id="@+id/scanHistoryButton"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:text="스캔 히스토리  ›"
-            android:textAllCaps="false"
-            android:textColor="@color/fit_text" />
+        <Button android:id="@+id/startBodyMeasurementButton" style="@style/FitProfileRow"
+            android:layout_marginTop="12dp" android:drawableStart="@drawable/ic_profile_measure" android:drawableEnd="@drawable/ic_schedule_chevron"
+            android:text="@string/profile_measure" />
 
-        <Button
-            android:id="@+id/profileChatHistoryButton"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="7dp"
-            android:background="@drawable/bg_card"
-            android:text="채팅 기록  ›"
-            android:textAllCaps="false"
-            android:textColor="@color/fit_text" />
+        <Button android:id="@+id/bodyMeasurementHistoryButton" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_history" android:drawableEnd="@drawable/ic_schedule_chevron"
+            android:text="@string/profile_history" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="앱 설정"
-            android:textColor="@color/fit_text_secondary"
-            android:textStyle="bold" />
+        <TextView style="@style/FitProfileSection"
+            android:layout_marginTop="24dp" android:text="@string/profile_app_settings" />
 
-        <Switch
-            android:id="@+id/faceIdSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_card"
-            android:paddingHorizontal="18dp"
-            android:text="측정 기록 접근 시 생체 인증 사용"
-            android:textColor="@color/fit_text" />
+        <LinearLayout android:id="@+id/profileThemeButton" style="@style/FitProfileRow"
+            android:layout_marginTop="12dp" android:orientation="horizontal">
 
-        <Switch
-            android:id="@+id/autoLoginSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="7dp"
-            android:background="@drawable/bg_card"
-            android:checked="true"
-            android:paddingHorizontal="18dp"
-            android:text="자동 로그인"
-            android:textColor="@color/fit_text" />
+            <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                android:importantForAccessibility="no" android:src="@drawable/ic_profile_theme" />
+            <TextView style="@style/FitProfileSettingTitle" android:text="@string/profile_theme" />
+            <TextView android:id="@+id/profileThemeButtonValue" style="@style/FitProfileSettingValue" />
+            <ImageView android:layout_width="14dp" android:layout_height="14dp"
+                android:layout_marginStart="8dp" android:importantForAccessibility="no"
+                android:src="@drawable/ic_schedule_chevron" />
+        </LinearLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="7dp"
-            android:background="@drawable/bg_card"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="18dp"
-            android:text="앱 버전 정보    1.0"
-            android:textColor="@color/fit_text" />
+        <Switch android:id="@+id/profileBiometricSwitch" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_lock"
+            android:switchPadding="12dp" android:text="@string/profile_biometric" />
 
-        <Button
-            android:id="@+id/logoutButton"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="32dp"
-            android:background="@drawable/bg_card"
-            android:text="로그아웃"
-            android:textAllCaps="false"
-            android:textColor="@color/fit_danger"
-            android:textStyle="bold" />
-    </LinearLayout>
+        <Button android:id="@+id/serviceConnectionsButton" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_link" android:drawableEnd="@drawable/ic_schedule_chevron"
+            android:text="@string/service_connections_title" />
+
+        <TextView style="@style/FitProfileSection"
+            android:layout_marginTop="24dp" android:text="@string/profile_other" />
+
+        <Switch android:id="@+id/profileAutoLoginSwitch" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_logout"
+            android:switchPadding="12dp" android:text="@string/profile_auto_login" />
+
+        <TextView style="@style/FitProfileSection"
+            android:layout_marginTop="24dp" android:text="@string/ui_121" />
+
+        <LinearLayout android:id="@+id/languageSettingsButton" style="@style/FitProfileRow"
+            android:layout_marginTop="12dp" android:orientation="horizontal">
+
+            <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                android:importantForAccessibility="no" android:src="@drawable/ic_profile_language" />
+            <TextView style="@style/FitProfileSettingTitle" android:text="@string/profile_language" />
+            <TextView android:id="@+id/languageSettingsButtonValue" style="@style/FitProfileSettingValue" />
+            <ImageView android:layout_width="14dp" android:layout_height="14dp"
+                android:layout_marginStart="8dp" android:importantForAccessibility="no"
+                android:src="@drawable/ic_schedule_chevron" />
+        </LinearLayout>
+
+        <Button android:id="@+id/privacyPolicyButton" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_policy" android:drawableEnd="@drawable/ic_schedule_chevron"
+            android:text="@string/privacy_policy_title" />
+
+        <LinearLayout android:id="@+id/profileVersion" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:orientation="horizontal">
+
+            <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                android:importantForAccessibility="no" android:src="@drawable/ic_profile_info" />
+            <TextView style="@style/FitProfileSettingTitle" android:text="@string/profile_app_version" />
+            <TextView android:id="@+id/profileVersionValue" style="@style/FitProfileSettingValue" />
+        </LinearLayout>
+
+        <Button android:id="@+id/logoutButton" style="@style/FitProfileRow"
+            android:layout_marginTop="26dp" android:drawableStart="@drawable/ic_profile_logout"
+            android:text="@string/ui_124" android:textColor="@color/fit_danger" android:drawableTint="@color/fit_danger" />
+
+        <Button android:id="@+id/deleteAccountButton" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_delete"
+            android:text="@string/ui_125" android:textColor="@color/fit_danger" android:drawableTint="@color/fit_danger" />
+
+    </com.fitcommit.app.views.ResponsiveContentLayout>
 </ScrollView>

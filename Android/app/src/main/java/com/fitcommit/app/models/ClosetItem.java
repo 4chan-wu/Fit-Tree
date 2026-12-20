@@ -14,6 +14,8 @@ public class ClosetItem {
     public final String season;
     public final String note;
     public final String imagePath;
+    public final String originalImageStoragePath;
+    public final String cutoutImageStoragePath;
     public final String analysisStatus;
     public final String analysisError;
     public final boolean needsAnalysis;
@@ -110,6 +112,16 @@ public class ClosetItem {
             String syncError,
             long createdAt
     ) {
+        this(localId, remoteId, wardrobeId, name, category, color, season, note, imagePath,
+                analysisStatus, analysisError, needsAnalysis, syncStatus, syncError, createdAt, "", "");
+    }
+
+    public ClosetItem(
+            String localId, String remoteId, String wardrobeId, String name, String category,
+            String color, String season, String note, String imagePath, String analysisStatus,
+            String analysisError, boolean needsAnalysis, String syncStatus, String syncError,
+            long createdAt, String originalImageStoragePath, String cutoutImageStoragePath
+    ) {
         this.localId = localId == null || localId.trim().isEmpty() ? java.util.UUID.randomUUID().toString() : localId;
         this.remoteId = remoteId == null ? "" : remoteId;
         this.wardrobeId = wardrobeId == null ? "" : wardrobeId;
@@ -119,6 +131,8 @@ public class ClosetItem {
         this.season = season;
         this.note = note;
         this.imagePath = imagePath;
+        this.originalImageStoragePath = originalImageStoragePath == null ? "" : originalImageStoragePath;
+        this.cutoutImageStoragePath = cutoutImageStoragePath == null ? "" : cutoutImageStoragePath;
         this.analysisStatus = analysisStatus == null || analysisStatus.trim().isEmpty() ? "completed" : analysisStatus;
         this.analysisError = analysisError == null ? "" : analysisError;
         this.needsAnalysis = needsAnalysis;

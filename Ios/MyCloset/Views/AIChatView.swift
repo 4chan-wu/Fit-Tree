@@ -87,7 +87,7 @@ struct AIChatView: View {
                 isTabBarHidden = false
             }
         }
-        .navigationTitle("AI 패트리")
+        .fitLocalizedNavigationTitle("AI 패트리")
         .navigationBarTitleDisplayMode(.inline)
         .photosPicker(
             isPresented: $isPhotoPickerPresented,

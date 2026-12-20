@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/serviceConnectionsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <com.fitcommit.app.views.ResponsiveContentLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <Button
+            android:id="@+id/serviceConnectionsBack"
+            style="@style/FitButton.Tertiary"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/service_connections_back" />
+
+        <TextView
+            style="@style/FitPageHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="16dp"
+            android:text="@string/service_connections_title" />
+
+        <include
+            android:id="@+id/serviceWeatherConnection"
+            layout="@layout/service_connection_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <include
+            android:id="@+id/serviceCalendarConnection"
+            layout="@layout/service_connection_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp" />
+    </com.fitcommit.app.views.ResponsiveContentLayout>
+</ScrollView>

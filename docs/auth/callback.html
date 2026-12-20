@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>이메일 인증 | Fittree</title>
+  <link rel="stylesheet" href="../assets/fitcommit-legal.css">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-card" id="auth-result" aria-labelledby="auth-title" aria-live="polite">
+      <div class="brand auth-brand">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span>FITTREE</span>
+      </div>
+      <div class="auth-visual" aria-hidden="true">
+        <span class="auth-check" id="auth-icon">?</span>
+      </div>
+      <p class="eyebrow auth-eyebrow">이메일 인증</p>
+      <h1 id="auth-title">인증 상태를 확인해 주세요</h1>
+      <p id="auth-message" class="auth-message">
+        메일함에 있는 인증 메일에서 링크를 열어주세요.
+      </p>
+      <p id="auth-help" class="auth-help">이미 인증했다면 핏트리 앱에서 로그인해 주세요.</p>
+    </section>
+  </main>
+  <script>
+    (() => {
+      const fragment = new URLSearchParams(window.location.hash.slice(1));
+      const query = new URLSearchParams(window.location.search);
+      const states = {
+        confirmed: ["✓", "이메일 인증이 완료됐어요",
+          "이제 핏트리 앱에서 가입한 이메일과 비밀번호로 로그인해 주세요.", ""],
+        expired: ["!", "이 인증 링크를 사용할 수 없어요",
+          "링크가 만료됐거나 이미 사용됐어요. 앞서 인증했다면 핏트리 앱에서 로그인할 수 있어요.",
+          "로그인 화면에서 이메일 인증이 필요하다고 나오면 가장 최근에 받은 인증 메일을 확인해 주세요."],
+        failed: ["!", "이메일 인증을 완료하지 못했어요",
+          "메일함에서 가장 최근에 받은 인증 링크를 확인해 주세요.",
+          "이미 인증했다면 핏트리 앱에서 로그인해 주세요."],
+        unknown: ["?", "인증 상태를 확인해 주세요",
+          "메일함에 있는 인증 메일에서 링크를 열어주세요.",
+          "이미 인증했다면 핏트리 앱에서 로그인해 주세요."]
+      };
+
+      let result = "unknown";
+      if ([fragment, query].some(params => params.get("error_code") === "otp_expired")) {
+        result = "expired";
+      } else if ([fragment, query].some(params =>
+        ["error", "error_code", "error_description"].some(key => params.has(key)))) {
+        result = "failed";
+      } else if (fragment.get("access_token") && fragment.get("refresh_token") &&
+        ["signup", "email"].includes(fragment.get("type"))) {
+        result = "confirmed";
+      } else if (!window.location.hash && !window.location.search &&
+        Object.hasOwn(states, history.state?.emailConfirmation)) {
+        result = history.state.emailConfirmation;
+      }
+
+      history.replaceState({ emailConfirmation: result }, "", window.location.pathname);
+      const [icon, title, message, help] = states[result];
+      document.getElementById("auth-result").dataset.state = result;
+      document.getElementById("auth-icon").textContent = icon;
+      document.getElementById("auth-title").textContent = title;
+      document.getElementById("auth-message").textContent = message;
+      document.getElementById("auth-help").textContent = help;
+    })();
+  </script>
+</body>
+</html>

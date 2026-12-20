@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 struct BackendClothesPayload: Encodable {
     let userID: String
@@ -23,6 +24,7 @@ struct BackendClothesPayload: Encodable {
     let needsAnalysis: Bool?
     let syncStatus: String?
     let memo: String?
+    var displayName: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case userID = "user_id"
@@ -47,6 +49,7 @@ struct BackendClothesPayload: Encodable {
         case needsAnalysis = "needs_analysis"
         case syncStatus = "sync_status"
         case memo
+        case displayName = "display_name"
     }
 }
 
@@ -72,6 +75,7 @@ struct BackendClothesUpdatePayload: Encodable {
     let needsAnalysis: Bool?
     let syncStatus: String?
     let memo: String?
+    var displayName: String? = nil
 
     private enum CodingKeys: String, CodingKey {
         case wardrobeID = "wardrobe_id"
@@ -95,6 +99,7 @@ struct BackendClothesUpdatePayload: Encodable {
         case needsAnalysis = "needs_analysis"
         case syncStatus = "sync_status"
         case memo
+        case displayName = "display_name"
     }
 }
 
@@ -128,22 +133,27 @@ struct BackendWardrobeRow: Decodable, Identifiable {
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let value = try? container.decode(String.self, forKey: .id) {
+            id = value
+        } else {
+            id = String(try container.decode(Int.self, forKey: .id))
+        }
+        userID = try container.decode(String.self, forKey: .userID)
+        name = try container.decode(String.self, forKey: .name)
+        description = try container.decodeIfPresent(String.self, forKey: .description)
+        isDefault = try container.decode(Bool.self, forKey: .isDefault)
+        createdAt = try container.decodeIfPresent(String.self, forKey: .createdAt)
+        updatedAt = try container.decodeIfPresent(String.self, forKey: .updatedAt)
+    }
 }
 
 enum BackendClothesService {
-    private static let defaultBackendBaseURL = "http://54.180.79.90:8000"
-    private static let defaultSupabaseUserID = "45482f0f-42d0-401e-a18a-77abeb0492cc"
-
+    private static let imageSession = URLSession(configuration: .ephemeral)
     static var configuredBaseURL: URL? {
-        if let value = ProcessInfo.processInfo.environment["FITCOMMIT_BACKEND_BASE_URL"],
-           value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return URL(string: value)
-        }
-        if let value = Bundle.main.object(forInfoDictionaryKey: "FITCOMMIT_BACKEND_BASE_URL") as? String,
-           value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return URL(string: value)
-        }
-        return URL(string: defaultBackendBaseURL)
+        SupabaseConfiguration.restURL
     }
 
     private static var baseURL: URL? {
@@ -151,31 +161,21 @@ enum BackendClothesService {
     }
 
     static var configuredUserID: String? {
-        if let value = ProcessInfo.processInfo.environment["FITCOMMIT_SUPABASE_USER_ID"],
-           value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return value
+        if let authenticatedUserID = AuthenticationManager.shared.currentUserID {
+            return authenticatedUserID
         }
-        if let value = Bundle.main.object(forInfoDictionaryKey: "FITCOMMIT_SUPABASE_USER_ID") as? String,
-           value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return value
-        }
-        return defaultSupabaseUserID
+        return nil
     }
 
     static var configuredAccessToken: String? {
-        if let value = ProcessInfo.processInfo.environment["FITCOMMIT_SUPABASE_ACCESS_TOKEN"],
-           value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return value
-        }
-        if let value = Bundle.main.object(forInfoDictionaryKey: "FITCOMMIT_SUPABASE_ACCESS_TOKEN") as? String,
-           value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return value
+        if let accessToken = AuthenticationManager.shared.accessToken {
+            return accessToken
         }
         return nil
     }
 
     static var isConfigured: Bool {
-        baseURL != nil && configuredUserID != nil
+        SupabaseConfiguration.isConfigured && configuredUserID != nil && configuredAccessToken != nil
     }
 
     static var isAIAnalysisEnabled: Bool {
@@ -200,29 +200,24 @@ enum BackendClothesService {
         fileName: String? = nil,
         mimeType: String = "image/jpeg"
     ) async throws -> BackendClothesUploadResponse {
-        guard let baseURL else {
+        guard let storageURL = SupabaseConfiguration.storageURL,
+              let token = try await AuthenticationManager.shared.validAccessToken(),
+              userID == configuredUserID else {
             throw URLError(.badURL)
         }
-
-        var request = URLRequest(url: baseURL.appending(path: "clothes/upload"))
+        let category = mainCategory.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
+        let objectPath = "\(userID)/\(category.isEmpty ? "uncategorized" : category)/\(UUID().uuidString).jpg"
+        let bucket = SupabaseConfiguration.clothingBucket
+        var request = URLRequest(url: storageURL.appending(path: "object/\(bucket)/\(objectPath)"))
         request.httpMethod = "POST"
-        applyAuthHeaders(to: &request)
-
-        let boundary = "fitcommit-\(UUID().uuidString)"
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue(SupabaseConfiguration.anonKey, forHTTPHeaderField: "apikey")
+        request.setValue(mimeType, forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.httpBody = multipartBody(
-            boundary: boundary,
-            fields: [
-                "user_id": userID,
-                "main_category": mainCategory,
-                "image_type": imageType
-            ],
-            fileField: "file",
-            fileName: fileName ?? "clothing-\(UUID().uuidString).jpg",
-            mimeType: mimeType,
-            fileData: imageData
-        )
+        request.setValue("false", forHTTPHeaderField: "x-upsert")
+        let uploadData = imageType == "original" ? optimizedJPEG(imageData) : imageData
+        guard uploadData.count <= 2 * 1024 * 1024 else { throw URLError(.dataLengthExceedsMaximum) }
+        request.httpBody = uploadData
 
         print("[BackendClothesService] Backend /clothes/upload request started category=\(mainCategory)")
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -235,7 +230,12 @@ enum BackendClothesService {
             throw URLError(.badServerResponse)
         }
 
-        let upload = try JSONDecoder().decode(BackendClothesUploadResponse.self, from: data)
+        guard let projectURL = SupabaseConfiguration.projectURL else { throw URLError(.badURL) }
+        let upload = BackendClothesUploadResponse(
+            imagePath: objectPath,
+            imageURL: projectURL.appending(path: "storage/v1/object/public/\(bucket)/\(objectPath)").absoluteString,
+            bucket: bucket
+        )
         print("[BackendClothesService] Upload succeeded bucket=\(upload.bucket) path=\(upload.imagePath)")
         return upload
     }
@@ -247,9 +247,10 @@ enum BackendClothesService {
 
         var request = URLRequest(url: baseURL.appending(path: "clothes"))
         request.httpMethod = "POST"
-        applyAuthHeaders(to: &request)
+        try await applyAuthHeaders(to: &request)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("return=representation", forHTTPHeaderField: "Prefer")
         request.httpBody = try jsonEncoder.encode(payload)
 
         print("[BackendClothesService] Backend /clothes request started method=POST category=\(payload.mainCategory) status=\(payload.analysisStatus ?? "nil")")
@@ -262,7 +263,9 @@ enum BackendClothesService {
             print("[BackendClothesService] Backend save failed status=\(httpResponse.statusCode) body=\(message)")
             throw URLError(.badServerResponse)
         }
-        let row = try JSONDecoder().decode(BackendClothesRow.self, from: data)
+        guard let row = try JSONDecoder().decode([BackendClothesRow].self, from: data).first else {
+            throw URLError(.cannotParseResponse)
+        }
         print("[BackendClothesService] Backend save succeeded id=\(row.id ?? "unknown") status=\(row.analysisStatus ?? "unknown")")
         return row
     }
@@ -275,11 +278,15 @@ enum BackendClothesService {
             throw URLError(.badURL)
         }
 
-        var request = URLRequest(url: baseURL.appending(path: "clothes/\(clothingID)"))
-        request.httpMethod = "PUT"
-        applyAuthHeaders(to: &request)
+        var components = URLComponents(url: baseURL.appending(path: "clothes"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "id", value: "eq.\(clothingID)")]
+        guard let updateURL = components?.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: updateURL)
+        request.httpMethod = "PATCH"
+        try await applyAuthHeaders(to: &request)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("return=representation", forHTTPHeaderField: "Prefer")
         request.httpBody = try jsonEncoder.encode(payload)
 
         print("[BackendClothesService] Backend /clothes request started method=PUT id=\(clothingID) status=\(payload.analysisStatus ?? "nil")")
@@ -292,7 +299,9 @@ enum BackendClothesService {
             print("[BackendClothesService] Update failed id=\(clothingID) status=\(httpResponse.statusCode) body=\(message)")
             throw URLError(.badServerResponse)
         }
-        let row = try JSONDecoder().decode(BackendClothesRow.self, from: data)
+        guard let row = try JSONDecoder().decode([BackendClothesRow].self, from: data).first else {
+            throw URLError(.cannotParseResponse)
+        }
         print("[BackendClothesService] Update succeeded id=\(row.id ?? clothingID) status=\(row.analysisStatus ?? "unknown")")
         return row
     }
@@ -303,15 +312,19 @@ enum BackendClothesService {
             throw URLError(.badURL)
         }
 
-        var components = URLComponents(url: baseURL.appending(path: "wardrobes/default"), resolvingAgainstBaseURL: false)
-        components?.queryItems = [URLQueryItem(name: "user_id", value: userID)]
+        var components = URLComponents(url: baseURL.appending(path: "wardrobes"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [
+            URLQueryItem(name: "select", value: "*"),
+            URLQueryItem(name: "is_default", value: "eq.true"),
+            URLQueryItem(name: "limit", value: "1")
+        ]
 
         guard let url = components?.url else {
             throw URLError(.badURL)
         }
 
         var request = URLRequest(url: url)
-        applyAuthHeaders(to: &request)
+        try await applyAuthHeaders(to: &request)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
         let (data, response) = try await URLSession.shared.data(for: request)
@@ -324,53 +337,87 @@ enum BackendClothesService {
             throw URLError(.badServerResponse)
         }
 
-        return try JSONDecoder().decode(BackendWardrobeRow.self, from: data)
+        guard let wardrobe = try JSONDecoder().decode([BackendWardrobeRow].self, from: data).first else {
+            throw URLError(.resourceUnavailable)
+        }
+        return wardrobe
+    }
+
+    static func removeFromCloset(clothingID: String) async throws {
+        guard let baseURL, let userID = configuredUserID else { throw URLError(.userAuthenticationRequired) }
+        let url = baseURL.appending(path: "clothes").appending(queryItems: [
+            URLQueryItem(name: "id", value: "eq.\(clothingID)"),
+            URLQueryItem(name: "user_id", value: "eq.\(userID)"),
+            URLQueryItem(name: "select", value: "id")
+        ])
+        var request = URLRequest(url: url)
+        request.httpMethod = "PATCH"
+        try await applyAuthHeaders(to: &request)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("return=representation", forHTTPHeaderField: "Prefer")
+        request.httpBody = try jsonEncoder.encode(["deleted_at": Date()])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
+              let rows = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+              !rows.isEmpty else {
+            throw URLError(.badServerResponse)
+        }
+    }
+
+    static func loadClothingImage(path: String) async throws -> Data {
+        guard let storageURL = SupabaseConfiguration.storageURL,
+              let userID = configuredUserID, path.hasPrefix("\(userID)/") else {
+            throw URLError(.userAuthenticationRequired)
+        }
+        var request = URLRequest(url: storageURL.appending(path: "object/authenticated/\(SupabaseConfiguration.clothingBucket)/\(path)"))
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        try await applyAuthHeaders(to: &request)
+        let (data, response) = try await imageSession.data(for: request)
+        guard configuredUserID == userID,
+              let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+        return data
     }
 
     static func fetchClothes(wardrobeID: String? = nil) async throws -> [ClosetItem] {
-        guard let baseURL,
-              let userID = configuredUserID else {
-            throw URLError(.badURL)
-        }
+        guard let baseURL, let userID = configuredUserID else { throw URLError(.userAuthenticationRequired) }
 
-        var components = URLComponents(url: baseURL.appending(path: "clothes"), resolvingAgainstBaseURL: false)
-        var queryItems = [URLQueryItem(name: "user_id", value: userID)]
+        var queryItems = [
+            URLQueryItem(name: "select", value: "*"),
+            URLQueryItem(name: "user_id", value: "eq.\(userID)"),
+            URLQueryItem(name: "deleted_at", value: "is.null"),
+            URLQueryItem(name: "order", value: "created_at.desc,id.desc")
+        ]
         if let wardrobeID, wardrobeID.isEmpty == false {
-            queryItems.append(URLQueryItem(name: "wardrobe_id", value: wardrobeID))
+            queryItems.append(URLQueryItem(name: "wardrobe_id", value: "eq.\(wardrobeID)"))
         }
-        components?.queryItems = queryItems
-
-        guard let url = components?.url else {
-            throw URLError(.badURL)
+        let endpoint = baseURL.appending(path: "clothes")
+        let pageSize = 100
+        var items: [ClosetItem] = []
+        while true {
+            let url = endpoint.appending(queryItems: queryItems + [
+                URLQueryItem(name: "limit", value: String(pageSize)),
+                URLQueryItem(name: "offset", value: String(items.count))
+            ])
+            var request = URLRequest(url: url)
+            try await applyAuthHeaders(to: &request)
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode),
+                  configuredUserID == userID else { throw URLError(.badServerResponse) }
+            let rows = try JSONDecoder().decode([BackendClothesRow].self, from: data)
+            if rows.isEmpty { return items }
+            items.append(contentsOf: rows.map(\.closetItem))
         }
-
-        var request = URLRequest(url: url)
-        applyAuthHeaders(to: &request)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
-        }
-        guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = String(data: data, encoding: .utf8) ?? "Unknown backend error"
-            print("[BackendClothesService] Fetch failed status=\(httpResponse.statusCode) body=\(message)")
-            throw URLError(.badServerResponse)
-        }
-
-        let rows = try JSONDecoder().decode([BackendClothesRow].self, from: data)
-        print("[BackendClothesService] Fetch succeeded count=\(rows.count)")
-        return rows.map { $0.closetItem }
     }
 }
 
-private func applyAuthHeaders(to request: inout URLRequest) {
-    if let token = BackendClothesService.configuredAccessToken {
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+private func applyAuthHeaders(to request: inout URLRequest) async throws {
+    guard let token = try await AuthenticationManager.shared.validAccessToken() else {
+        throw URLError(.userAuthenticationRequired)
     }
-    if let userID = BackendClothesService.configuredUserID {
-        request.setValue(userID, forHTTPHeaderField: "X-Test-User-Id")
-    }
+    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+    request.setValue(SupabaseConfiguration.anonKey, forHTTPHeaderField: "apikey")
 }
 
 private func boolValue(_ value: String) -> Bool {
@@ -420,6 +467,7 @@ private extension Data {
 struct BackendClothesRow: Decodable {
     let id: String?
     let wardrobeID: String?
+    let displayName: String?
     let mainCategory: String
     let subcategory: String?
     let mainColor: String?
@@ -445,6 +493,7 @@ struct BackendClothesRow: Decodable {
     private enum CodingKeys: String, CodingKey {
         case id
         case wardrobeID = "wardrobe_id"
+        case displayName = "display_name"
         case mainCategory = "main_category"
         case subcategory
         case mainColor = "main_color"
@@ -477,8 +526,15 @@ struct BackendClothesRow: Decodable {
         } else {
             id = nil
         }
-        wardrobeID = try container.decodeIfPresent(String.self, forKey: .wardrobeID)
+        if let value = try? container.decodeIfPresent(String.self, forKey: .wardrobeID) {
+            wardrobeID = value
+        } else if let value = try? container.decodeIfPresent(Int.self, forKey: .wardrobeID) {
+            wardrobeID = String(value)
+        } else {
+            wardrobeID = nil
+        }
         mainCategory = try container.decode(String.self, forKey: .mainCategory)
+        displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
         subcategory = try container.decodeIfPresent(String.self, forKey: .subcategory)
         mainColor = try container.decodeIfPresent(String.self, forKey: .mainColor)
         season = try container.decodeIfPresent([String].self, forKey: .season)
@@ -503,10 +559,13 @@ struct BackendClothesRow: Decodable {
 
     var closetItem: ClosetItem {
         let status = analysisStatus ?? "completed"
-        let displayName = subcategory?.isEmpty == false ? subcategory! : mainCategory
+        let name = [displayName, subcategory, mainCategory].compactMap {
+            $0?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }.first { !$0.isEmpty } ?? mainCategory
         let displaySeason = status == "completed" ? seasonLabel(from: season ?? []) : analysisStatusLabel(status)
         return ClosetItem(
-            name: displayName,
+            id: id.flatMap(UUID.init(uuidString:)) ?? UUID(),
+            name: name,
             category: mainCategory,
             wardrobeID: wardrobeID,
             subcategory: subcategory ?? "",
@@ -515,13 +574,13 @@ struct BackendClothesRow: Decodable {
             styleTags: styleTags ?? [],
             confidence: confidence ?? 0,
             imageURL: imageURL,
-            localImagePath: localImagePath ?? imagePath,
+            localImagePath: imagePath ?? localImagePath,
             backgroundRemovedImagePath: backgroundRemovedImagePath,
             backgroundRemovedImageURL: backgroundRemovedImageURL,
             backgroundRemovalStatus: backgroundRemovalStatus ?? "not_requested",
             backgroundRemovalError: backgroundRemovalError,
             imageData: Data(),
-            timestamp: parseDate(createdAt) ?? Date(),
+            timestamp: parseDate(createdAt) ?? Date(timeIntervalSince1970: 0),
             remoteID: id,
             syncStatus: syncStatus ?? "synced",
             syncError: nil,
@@ -558,7 +617,8 @@ struct BackendClothesRow: Decodable {
 
     private func parseDate(_ value: String?) -> Date? {
         guard let value else { return nil }
-        return ISO8601DateFormatter().date(from: value)
+        return (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(value))
+            ?? (try? Date.ISO8601FormatStyle().parse(value))
     }
 }
 
@@ -567,3 +627,18 @@ private let jsonEncoder: JSONEncoder = {
     encoder.dateEncodingStrategy = .iso8601
     return encoder
 }()
+
+private func optimizedJPEG(_ data: Data) -> Data {
+    guard let image = UIImage(data: data) else { return data }
+    let longest = max(image.size.width, image.size.height)
+    let target: UIImage
+    if longest > 1600 {
+        let ratio = 1600 / longest
+        let size = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        target = renderer.image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+    } else {
+        target = image
+    }
+    return target.jpegData(compressionQuality: 0.82) ?? data
+}

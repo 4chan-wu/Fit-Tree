@@ -55,22 +55,20 @@ final class SpaceScanViewModel {
     }
     
     func save(room: CapturedRoom) {
+        guard let userID = AuthenticationManager.shared.currentUserID else { return }
         Task {
             await MainActor.run { state = .processing }
             await updateLiveActivity(step: "3D 모델 생성 및 저장 중...", progress: 0.5)
             
-            let fileManager = FileManager.default
-            guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else {
-                await MainActor.run { state = .error("Document 디렉토리를 찾을 수 없습니다.") }
-                return
-            }
-            
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyyMMdd_HHmmss"
             let fileName = "RoomScan_\(formatter.string(from: Date())).usdz"
-            let destinationURL = documentsDirectory.appendingPathComponent(fileName)
             
             do {
+                guard AuthenticationManager.shared.currentUserID == userID else { return }
+                let directory = try AccountStorage.roomDirectory(userID: userID)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let destinationURL = directory.appending(path: fileName)
                 // UI 프레임 드롭 방지를 위해 백그라운드 스레드에서 내보내기가 실행
                 try room.export(to: destinationURL)
                 await MainActor.run {
@@ -87,7 +85,10 @@ final class SpaceScanViewModel {
     
     func fetchSavedFiles() {
         let fileManager = FileManager.default
-        guard let documentsDirectory = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        savedFiles = []
+        guard let userID = AuthenticationManager.shared.currentUserID,
+              let documentsDirectory = try? AccountStorage.roomDirectory(userID: userID),
+              fileManager.fileExists(atPath: documentsDirectory.path) else { return }
         
         do {
             let urls = try fileManager.contentsOfDirectory(at: documentsDirectory, includingPropertiesForKeys: nil)

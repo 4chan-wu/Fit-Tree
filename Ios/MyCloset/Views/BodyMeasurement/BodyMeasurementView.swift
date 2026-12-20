@@ -1,15 +1,21 @@
 import SwiftUI
 import SwiftData
+import ARKit
 
 // 4. 결과 리포트 뷰 (새로운 뷰)
 struct MeasurementResultView: View {
     // CRITICAL: ViewModel이 @Observable 매크로를 사용하므로 @ObservedObject 래퍼를 제거합니다.
     var viewModel: BodyMeasurementViewModel
+    let accountID: String
+    let onSaved: () -> Void
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) private var modelContext
 
     // 스태거 애니메이션을 위한 상태 배열 (이미지, 수치 카드, 제안 카드, 버튼)
     @State private var appearStagger: [Bool] = [false, false, false, false]
+    @State private var isSaving = false
+    @State private var saveFailed = false
+    @State private var savedLocally = false
 
     var body: some View {
         ZStack {
@@ -115,16 +121,11 @@ struct MeasurementResultView: View {
                             .foregroundColor(.accentColor)
                             .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.accentColor, lineWidth: 2))
                     }
+                    .disabled(isSaving)
                     
                     // 2. 저장 및 완료 (Accent Style)
-                    Button(action: {
-                        let success = viewModel.saveProfile(context: modelContext)
-                        if success {
-                            viewModel.reset()
-                            dismiss() // 성공적으로 저장되면 부드럽게 창을 닫아 메인으로 이동
-                        }
-                    }) {
-                        Text("저장 및 완료")
+                    Button(action: save) {
+                        Text(isSaving ? "저장 중" : "저장 및 완료")
                             .font(.headline).bold()
                             .frame(maxWidth: .infinity)
                             .padding()
@@ -132,6 +133,7 @@ struct MeasurementResultView: View {
                             .foregroundColor(.white)
                             .cornerRadius(15)
                     }
+                    .disabled(isSaving)
                 }
                 .padding(.horizontal, 30)
                 .padding(.bottom, 40)
@@ -140,6 +142,15 @@ struct MeasurementResultView: View {
             }
         }
         .accentColor(.blue)
+        .interactiveDismissDisabled(isSaving)
+        .alert("측정 기록을 저장하지 못했어요.", isPresented: $saveFailed) {
+            Button("확인", role: .cancel) {}
+        }
+        .alert("이 기기에 저장했어요.", isPresented: $savedLocally) {
+            Button("완료", action: finishSaving)
+        } message: {
+            Text("동기화할 수 있는 기록은 스캔 히스토리를 열면 다시 시도해요.")
+        }
         .onAppear {
             // 0.15초 간격으로 요소들이 아래에서 위로 올라오는 스태거(Stagger) 애니메이션
             for i in 0..<appearStagger.count {
@@ -148,6 +159,29 @@ struct MeasurementResultView: View {
                 }
             }
         }
+    }
+
+    private func save() {
+        guard !isSaving, AuthenticationManager.shared.currentUserID == accountID else { return }
+        isSaving = true
+        Task {
+            defer { isSaving = false }
+            do {
+                guard let profile = try viewModel.saveProfile(context: modelContext) else { return }
+                // The saved local record is retried from history if the network is unavailable.
+                try? await BodyMeasurementService.sync(profile, in: modelContext, accountID: accountID)
+                if profile.syncedToServer == true { finishSaving() }
+                else { savedLocally = true }
+            } catch {
+                saveFailed = true
+            }
+        }
+    }
+
+    private func finishSaving() {
+        viewModel.reset()
+        onSaved()
+        dismiss()
     }
 }
 
@@ -188,26 +222,34 @@ struct HealthCardRow: View {
 }
 
 struct BodyMeasurementView: View {
+    let accountID: String
     @State private var viewModel: BodyMeasurementViewModel?
     @State private var showResultView = false
     @State private var isARSessionActive = false
-    @Environment(\.modelContext) private var modelContext
+    @State private var finishedSaving = false
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.isFloatingTabBarVisible) private var isFloatingTabBarVisible
 
     var body: some View {
         Group {
-            if let viewModel {
+            if !ARBodyTrackingConfiguration.isSupported {
+                ContentUnavailableView(
+                    "이 기기는 신체 비율 측정을 지원하지 않아요.",
+                    systemImage: "figure.stand",
+                    description: Text("지원되는 iPhone에서 카메라로 측정할 수 있어요.")
+                )
+            } else if let viewModel {
                 measurementContent(viewModel: viewModel)
             } else {
                 Color(uiColor: .systemBackground)
                     .ignoresSafeArea()
             }
         }
-        .navigationTitle("신체 측정")
+        .fitLocalizedNavigationTitle("신체 측정")
         .onAppear {
             setFloatingTabBarVisible(false)
             isARSessionActive = true
-            if viewModel == nil {
+            if ARBodyTrackingConfiguration.isSupported, viewModel == nil {
                 viewModel = BodyMeasurementViewModel()
             }
         }
@@ -282,8 +324,12 @@ struct BodyMeasurementView: View {
                 showResultView = true
             }
         }
-        .fullScreenCover(isPresented: $showResultView) {
-            MeasurementResultView(viewModel: viewModel)
+        .fullScreenCover(isPresented: $showResultView, onDismiss: {
+            if finishedSaving { dismiss() }
+        }) {
+            MeasurementResultView(viewModel: viewModel, accountID: accountID) {
+                finishedSaving = true
+            }
         }
     }
 

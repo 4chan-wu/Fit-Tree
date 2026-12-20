@@ -2,8 +2,10 @@ package com.fitcommit.app.services;
 
 import android.content.Context;
 
+import com.fitcommit.app.R;
 import com.fitcommit.app.services.dto.LoginRequest;
 import com.fitcommit.app.services.dto.LoginResponse;
+import com.fitcommit.app.services.dto.RefreshTokenRequest;
 import com.fitcommit.app.services.dto.SignUpRequest;
 import com.fitcommit.app.services.dto.SignUpResponse;
 
@@ -12,6 +14,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -23,21 +26,35 @@ public class AuthService {
         void onError(String message);
     }
 
+    private final Context context;
     private final AuthApi authApi;
     private final TokenManager tokenManager;
 
     public AuthService(Context context) {
+        this.context = context.getApplicationContext();
         authApi = ApiClient.getRetrofit().create(AuthApi.class);
         tokenManager = new TokenManager(context);
     }
 
     public void login(String email, String password, AuthCallback<LoginResponse> callback) {
-        authApi.login(new LoginRequest(email, password)).enqueue(new Callback<LoginResponse>() {
+        if (!ApiClient.isConfigured()) {
+            callback.onError(context.getString(R.string.auth_error_not_configured));
+            return;
+        }
+        authApi.login("password", new LoginRequest(email, password)).enqueue(new Callback<LoginResponse>() {
             @Override
             public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
                 LoginResponse body = response.body();
                 if (response.isSuccessful() && body != null && body.getAccessToken() != null) {
-                    tokenManager.saveToken(body.getAccessToken(), body.getTokenType());
+                    if (!tokenManager.saveSupabaseSession(
+                            body.getAccessToken(),
+                            body.getRefreshToken(),
+                            body.getExpiresAt(),
+                            body.getUser() == null ? null : body.getUser().getId()
+                    )) {
+                        callback.onError(context.getString(R.string.auth_error_secure_storage));
+                        return;
+                    }
                     callback.onSuccess(body);
                     return;
                 }
@@ -64,12 +81,12 @@ public class AuthService {
                 email,
                 name,
                 nickname,
-                phone,
+                phone == null ? "" : phone.replaceAll("[^0-9]", ""),
                 password,
                 passwordConfirm
         );
 
-        authApi.signUp(request).enqueue(new Callback<SignUpResponse>() {
+        authApi.signUp(ApiClient.SIGN_UP_REDIRECT_URL, request).enqueue(new Callback<SignUpResponse>() {
             @Override
             public void onResponse(Call<SignUpResponse> call, Response<SignUpResponse> response) {
                 SignUpResponse body = response.body();
@@ -87,8 +104,77 @@ public class AuthService {
         });
     }
 
+    public void refreshSession(AuthCallback<LoginResponse> callback) {
+        String refreshToken = tokenManager.getRefreshToken();
+        if (refreshToken == null || refreshToken.trim().isEmpty()) {
+            callback.onError(context.getString(R.string.auth_error_session_expired));
+            return;
+        }
+
+        authApi.refresh("refresh_token", new RefreshTokenRequest(refreshToken)).enqueue(new Callback<LoginResponse>() {
+            @Override
+            public void onResponse(Call<LoginResponse> call, Response<LoginResponse> response) {
+                LoginResponse body = response.body();
+                if (response.isSuccessful() && body != null && body.getAccessToken() != null) {
+                    if (!tokenManager.saveSupabaseSession(
+                            body.getAccessToken(),
+                            body.getRefreshToken(),
+                            body.getExpiresAt(),
+                            body.getUser() == null ? tokenManager.getUserId() : body.getUser().getId()
+                    )) {
+                        callback.onError(context.getString(R.string.auth_error_secure_storage));
+                        return;
+                    }
+                    callback.onSuccess(body);
+                    return;
+                }
+                if (isSessionRejected(response.code())) {
+                    tokenManager.clear();
+                }
+                callback.onError(parseError(response));
+            }
+
+            @Override
+            public void onFailure(Call<LoginResponse> call, Throwable throwable) {
+                callback.onError(networkErrorMessage(throwable));
+            }
+        });
+    }
+
     public String getAccessToken() {
         return tokenManager.getAccessToken();
+    }
+
+    public void deleteAccount(AuthCallback<Void> callback) {
+        String accessToken = tokenManager.getAccessToken();
+        String userId = tokenManager.getUserId();
+        if (userId == null || accessToken == null || accessToken.trim().isEmpty()) {
+            callback.onError(context.getString(R.string.auth_error_login_required));
+            return;
+        }
+        authApi.deleteAccount(
+                ApiClient.FUNCTIONS_URL + "/delete-account",
+                "Bearer " + accessToken,
+                ApiClient.SUPABASE_ANON_KEY
+        ).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if (response.isSuccessful()) {
+                    ClothingStorage.clearAccount(context, userId);
+                    BodyMeasurementStorage.clearAccount(context, userId);
+                    ProfileStorage.clearAccount(context, userId);
+                    if (userId.equals(tokenManager.getUserId())) tokenManager.clear();
+                    callback.onSuccess(null);
+                    return;
+                }
+                callback.onError(parseError(response));
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable throwable) {
+                callback.onError(networkErrorMessage(throwable));
+            }
+        });
     }
 
     private String nicknameFromEmail(String email) {
@@ -101,37 +187,63 @@ public class AuthService {
     }
 
     private String parseError(Response<?> response) {
-        if (response.errorBody() == null) {
-            return "Request failed. HTTP " + response.code();
-        }
-
+        String errorCode = "";
+        String message = "";
         try {
-            String errorJson = response.errorBody().string();
-            JSONObject jsonObject = new JSONObject(errorJson);
-            Object detail = jsonObject.opt("detail");
-
-            if (detail instanceof String) {
-                return (String) detail;
-            }
-            if (detail instanceof JSONArray) {
-                JSONArray details = (JSONArray) detail;
-                if (details.length() > 0) {
-                    JSONObject firstError = details.optJSONObject(0);
-                    if (firstError != null) {
-                        return firstError.optString("msg", firstError.toString());
-                    }
+            if (response.errorBody() != null) {
+                JSONObject jsonObject = new JSONObject(response.errorBody().string());
+                errorCode = firstNonEmpty(
+                        jsonObject.optString("error_code", ""),
+                        jsonObject.optString("error", "")
+                );
+                message = detailMessage(jsonObject.opt("detail"));
+                if (message.isEmpty()) {
+                    message = firstNonEmpty(
+                            jsonObject.optString("msg", ""),
+                            jsonObject.optString("message", ""),
+                            jsonObject.optString("error_description", "")
+                    );
                 }
             }
-            return errorJson;
         } catch (Exception ignored) {
-            return "Request failed. HTTP " + response.code();
+            // 본문을 읽을 수 없으면 HTTP 상태 코드만으로 안내 문구를 고릅니다.
         }
+        return AuthErrorMessages.from(context, response.code(), errorCode, message);
+    }
+
+    private String detailMessage(Object detail) {
+        if (detail instanceof String) {
+            return (String) detail;
+        }
+        if (detail instanceof JSONArray) {
+            JSONArray details = (JSONArray) detail;
+            if (details.length() > 0) {
+                JSONObject firstError = details.optJSONObject(0);
+                if (firstError != null) {
+                    return firstError.optString("msg", "");
+                }
+            }
+        }
+        return "";
+    }
+
+    private String firstNonEmpty(String... values) {
+        for (String value : values) {
+            if (value != null && !value.trim().isEmpty() && !"null".equals(value)) {
+                return value;
+            }
+        }
+        return "";
     }
 
     private String networkErrorMessage(Throwable throwable) {
         if (throwable instanceof IOException) {
-            return "Cannot connect to FastAPI server. Check http://10.0.2.2:8001/health.";
+            return context.getString(R.string.auth_error_network);
         }
-        return throwable.getMessage() == null ? "Unexpected error occurred." : throwable.getMessage();
+        return context.getString(R.string.auth_error_generic);
+    }
+
+    private boolean isSessionRejected(int statusCode) {
+        return statusCode == 400 || statusCode == 401 || statusCode == 403;
     }
 }

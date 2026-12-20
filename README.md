@@ -1,6 +1,6 @@
-# Fitcommit
+# Fittree (핏트리)
 
-Fitcommit은 사용자가 가진 옷을 등록하고, AI가 옷 정보를 분석한 뒤, 사용자의 옷장 데이터를 기반으로 코디 추천을 제공하는 앱임.
+핏트리는 사용자가 가진 옷을 등록하고, AI가 옷 정보를 분석한 뒤, 사용자의 옷장 데이터를 기반으로 코디 추천을 제공하는 앱임.
 
 1차 프로토타입에서는 전신 사진 분석과 YOLO 기반 상하의 자동 분리를 제외함. 현재 구조는 사용자가 상의, 하의, 아우터, 신발, 모자, 가방, 원피스 같은 큰 카테고리를 먼저 고르고, 아이템별 사진을 따로 촬영하거나 업로드하는 방식으로 구성됨.
 
@@ -144,7 +144,7 @@ dress
 
 ## Supabase 설정
 
-Fitcommit은 Supabase의 `public.clothes` 테이블을 옷장 저장소로 사용함.
+핏트리는 Supabase의 `public.clothes` 테이블을 옷장 저장소로 사용함.
 
 - `user_id`는 `auth.users(id)`를 참조하는 `uuid` 타입임
 - 사용자 프로필은 `public.user_profiles`를 사용하며 `user_id uuid primary key references auth.users(id) on delete cascade` 구조로 연결함

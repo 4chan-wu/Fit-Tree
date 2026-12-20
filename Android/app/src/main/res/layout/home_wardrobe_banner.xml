@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_home_outfit_banner"
+        android:clipToOutline="true"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/outfitArtwork"
+            android:layout_width="match_parent"
+            android:layout_height="150dp"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/outfitJacketTile"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/outfitJacketArt"
+                    android:layout_width="126dp"
+                    android:layout_height="126dp"
+                    android:layout_gravity="center"
+                    android:rotation="-6"
+                    android:src="@drawable/outfit_banner_jacket" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="126dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="3dp"
+                android:orientation="vertical">
+
+                <FrameLayout
+                    android:id="@+id/outfitCapTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/outfitCapArt"
+                        android:layout_width="74dp"
+                        android:layout_height="74dp"
+                        android:layout_gravity="center"
+                        android:rotation="9"
+                        android:src="@drawable/outfit_banner_cap" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/outfitSneakerTile"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="3dp"
+                    android:layout_weight="1">
+
+                    <ImageView
+                        android:id="@+id/outfitSneakerArt"
+                        android:layout_width="83dp"
+                        android:layout_height="83dp"
+                        android:layout_gravity="center"
+                        android:rotation="-8"
+                        android:src="@drawable/outfit_banner_sneaker" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="19dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:gravity="center"
+                android:text="@string/home_outfit_title"
+                android:textColor="@color/fit_primary_dark"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/outfitCloset"
+                style="@style/FitButton.Primary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_home_outfit_cta"
+                android:minHeight="44dp"
+                android:paddingHorizontal="22dp"
+                android:paddingVertical="10dp"
+                android:text="@string/home_outfit_action"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>

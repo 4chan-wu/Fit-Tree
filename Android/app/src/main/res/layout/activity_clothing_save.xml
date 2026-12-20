@@ -5,9 +5,10 @@
     android:background="@drawable/bg_app_gradient"
     android:paddingTop="24dp">
 
-    <LinearLayout
+    <com.fitcommit.app.views.ResponsiveContentLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
         android:orientation="vertical"
         android:padding="20dp">
 
@@ -16,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="44dp"
             android:gravity="center_vertical"
-            android:text="← 내 옷장"
+            android:text="@string/ui_050"
             android:textColor="@color/fit_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -25,7 +26,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="새 의류 저장"
+            android:text="@string/ui_051"
             android:textColor="@color/fit_text"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -36,6 +37,7 @@
             android:layout_height="260dp"
             android:layout_marginTop="18dp"
             android:background="@drawable/bg_card"
+            android:contentDescription="@string/ui_007"
             android:padding="16dp"
             android:scaleType="fitCenter" />
 
@@ -45,7 +47,9 @@
             android:layout_height="54dp"
             android:layout_marginTop="18dp"
             android:background="@drawable/bg_input"
-            android:hint="의류 이름"
+            android:hint="@string/ui_052"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
             android:paddingHorizontal="16dp"
             android:singleLine="true" />
 
@@ -55,7 +59,9 @@
             android:layout_height="54dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_input"
-            android:hint="카테고리 예: 상의"
+            android:hint="@string/ui_053"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
             android:paddingHorizontal="16dp"
             android:singleLine="true" />
 
@@ -65,7 +71,9 @@
             android:layout_height="54dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_input"
-            android:hint="색상 예: 자동 분석 예정"
+            android:hint="@string/ui_054"
+            android:importantForAutofill="no"
+            android:inputType="textCapWords"
             android:paddingHorizontal="16dp"
             android:singleLine="true" />
 
@@ -76,26 +84,28 @@
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_input"
             android:gravity="top"
-            android:hint="메모"
+            android:hint="@string/ui_055"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences|textMultiLine"
             android:padding="16dp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="카테고리: 상의\n색상: 자동 분석 예정\n스타일: AI 분석 예정"
+            android:text="@string/ui_056"
             android:textColor="@color/fit_text_secondary"
             android:textSize="13sp" />
 
         <Button
             android:id="@+id/saveClothingButton"
+            style="@style/FitButton.Primary"
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="20dp"
-            android:background="@drawable/bg_primary_button"
-            android:text="저장"
+            android:text="@string/ui_057"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
             android:textStyle="bold" />
-    </LinearLayout>
+    </com.fitcommit.app.views.ResponsiveContentLayout>
 </ScrollView>

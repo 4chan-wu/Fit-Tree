@@ -99,6 +99,7 @@ struct AnalysisResult: Decodable, Equatable, Sendable {
 }
 
 enum AnalysisServiceError: LocalizedError {
+    case missingSecureEndpoint
     case invalidImageData
     case invalidResponse
     case server(statusCode: Int, message: String?)
@@ -109,6 +110,8 @@ enum AnalysisServiceError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
+        case .missingSecureEndpoint:
+            return "이미지 분석 서버의 HTTPS 주소가 설정되지 않았습니다."
         case .invalidImageData:
             return "이미지를 업로드 가능한 JPEG 데이터로 변환하지 못했습니다."
         case .invalidResponse:
@@ -145,7 +148,7 @@ enum AnalysisServiceError: LocalizedError {
         case .networkConnectionLost:
             return "요청 중 네트워크 연결이 끊어졌습니다. Wi-Fi 상태를 확인한 뒤 다시 시도해주세요."
         case .appTransportSecurityRequiresSecureConnection:
-            return "iOS App Transport Security가 HTTP 연결을 차단했습니다. HTTPS를 쓰거나 Info.plist에 예외 설정을 추가해주세요."
+            return "이미지 분석 서버에 HTTPS로 연결할 수 없습니다."
         default:
             return "네트워크 오류가 발생했습니다: \(error.localizedDescription) (\(error.code.rawValue))"
         }
@@ -159,28 +162,27 @@ final class AnalysisService {
     }
     
 
-    private let endpointURL: URL
+    private let endpointURL: URL?
     private var session: URLSession
     private let decoder: JSONDecoder
 
     init(
-        endpointURL: URL = URL(string: "http://169.254.32.10:8000/predict")!,
+        endpointURL: URL? = nil,
         session: URLSession = AnalysisService.makeDefaultSession(),
         decoder: JSONDecoder = JSONDecoder()
     ) {
-        self.endpointURL = Self.normalizedPredictURL(endpointURL)
+        let configured = ProcessInfo.processInfo.environment["FITCOMMIT_ANALYSIS_URL"]
+            ?? Bundle.main.object(forInfoDictionaryKey: "FITCOMMIT_ANALYSIS_URL") as? String
+        self.endpointURL = (endpointURL ?? configured.flatMap(URL.init(string:))).flatMap { url in
+            guard url.scheme?.lowercased() == "https", url.host?.isEmpty == false else { return nil }
+            return Self.normalizedPredictURL(url)
+        }
         self.session = session
         self.decoder = decoder
-
-        if self.endpointURL.host == "127.0.0.1" || self.endpointURL.host == "localhost" {
-            print("[AnalysisService][Warning] Physical iPhone cannot reach your Mac with localhost/127.0.0.1. Use the Mac's LAN IP instead.")
-        }
-        if self.endpointURL.scheme == "http" {
-            print("[AnalysisService][Warning] Using HTTP. Ensure ATS allows this endpoint in Info.plist or use HTTPS.")
-        }
     }
 
     func uploadImage(_ image: UIImage, categoryHint: String) async throws -> AnalysisResponse {
+        guard let endpointURL else { throw AnalysisServiceError.missingSecureEndpoint }
         print("[DEBUG][AnalysisService] uploadImage entered")
         print("[DEBUG][AnalysisService] Endpoint: \(endpointURL.absoluteString)")
 

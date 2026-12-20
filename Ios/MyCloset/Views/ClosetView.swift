@@ -11,97 +11,62 @@ enum ClosetInitialFilter {
 struct ClosetView: View {
     @Query(sort: \ClosetItem.timestamp, order: .reverse) private var items: [ClosetItem]
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.locale) private var locale
     @Environment(\.isFloatingTabBarVisible) private var rootTabBarVisible
     @State private var isTabBarVisible = true
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var activeSheet: ClosetActiveSheet?
     @State private var cameraErrorMessage: String?
     @State private var itemPendingDeletion: ClosetItem?
-    @State private var navigationPath: [ClosetDestination] = []
+    @State private var deletionError: String?
+    @State private var deletionInProgress: UUID?
+    @State private var removedRemoteIDs: Set<String> = []
+    @State private var refreshGeneration = UUID()
+    @State private var loadFailed = false
     @State private var backendItems: [ClosetItem] = []
     @State private var isUsingBackendItems = false
     @State private var wardrobes: [BackendWardrobeRow] = []
     @State private var selectedWardrobeID: String?
     @State private var wardrobeErrorMessage: String?
-    private let initialFilter: ClosetInitialFilter
+    @State private var search = ""
+    @State private var category: ClosetBrowseCategory?
+    @State private var season: ClosetBrowseSeason?
+    @State private var sort = ClosetBrowseSort.latest
+    @State private var isLoading = true
+    @State private var photoVersions: [UUID: Int] = [:]
+    @State private var showsUnworn: Bool
 
     init(initialFilter: ClosetInitialFilter = .all) {
-        self.initialFilter = initialFilter
+        _showsUnworn = State(initialValue: initialFilter == .unworn)
     }
 
     var body: some View {
-        NavigationStack(path: $navigationPath) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                        .padding(.top, 18)
-
-                    arFeatureHub
-
-                    closetInventoryHeader
-
-                    wardrobeFilterBar
-
-                    AddClothingListRow(
-                        onCameraTap: presentCamera,
-                        onPhotoLibraryTap: presentPhotoLibrary
-                    )
-
-                    if displayedItems.isEmpty {
-                        EmptyClosetPlaceholder()
-                    } else {
-                        closetItemsGrid
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 120)
-            }
-            .background(Color(uiColor: .systemBackground))
-            .navigationTitle("내 옷장")
-            .navigationBarTitleDisplayMode(.large)
+        NavigationStack {
+            ClosetWorkspace(
+                items: displayedItems,
+                hasFilters: showsFilteredResults,
+                isLoading: isLoading,
+                loadFailed: loadFailed,
+                wardrobeError: wardrobeErrorMessage != nil,
+                wardrobes: wardrobes,
+                isUnworn: $showsUnworn,
+                search: $search,
+                wardrobeID: $selectedWardrobeID,
+                category: $category,
+                season: $season,
+                sort: $sort,
+                photoVersions: photoVersions,
+                camera: presentCamera,
+                photoLibrary: presentPhotoLibrary,
+                manage: { activeSheet = .wardrobes },
+                open: { activeSheet = .detail($0) },
+                delete: { itemPendingDeletion = $0 },
+                isDeleting: deletionInProgress != nil,
+                reload: reload
+            )
+            .background(FitcommitDesign.canvas.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             .environment(\.isFloatingTabBarVisible, bridgedTabBarVisibility)
-            .navigationDestination(for: ClosetDestination.self) { destination in
-                switch destination {
-                case .spaceScan:
-                    SpaceScanView()
-                        .navigationBarBackButtonHidden(true)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button {
-                                    navigationPath.removeAll()
-                                } label: {
-                                    Label("내 옷장", systemImage: "chevron.left")
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .onAppear {
-                            setTabBarVisible(false)
-                        }
-                        .onDisappear {
-                            setTabBarVisible(true)
-                        }
-                case .bodyMeasurement:
-                    BodyMeasurementView()
-                        .navigationBarBackButtonHidden(true)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button {
-                                    navigationPath.removeAll()
-                                } label: {
-                                    Label("내 옷장", systemImage: "chevron.left")
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .onAppear {
-                            setTabBarVisible(false)
-                        }
-                        .onDisappear {
-                            setTabBarVisible(true)
-                        }
-                }
-            }
             .photosPicker(
                 isPresented: $isPhotoPickerPresented,
                 selection: $selectedPhotoItem,
@@ -122,48 +87,53 @@ struct ClosetView: View {
                         wardrobes: wardrobes
                     )
                 case .detail(let item):
-                    ClothingDetailView(item: item, wardrobes: wardrobes)
+                    ClothingDetailView(item: item, wardrobes: wardrobes) {
+                        try await removeItem(item)
+                    }
                 case .wardrobes:
                     WardrobeManagementView(wardrobes: wardrobes) {
-                        Task {
-                            await refreshWardrobes()
-                            await refreshBackendClothes()
-                        }
+                        Task { await reload() }
                     }
                 }
             }
             .alert("의류를 삭제할까요?", isPresented: deleteConfirmationBinding) {
                 Button("삭제하기", role: .destructive) {
-                    deletePendingItem()
+                    if let item = itemPendingDeletion {
+                        Task {
+                            do { try await removeItem(item) }
+                            catch { deletionError = error.localizedDescription }
+                        }
+                    }
                 }
                 Button("취소", role: .cancel) {}
             } message: {
                 Text("삭제한 의류는 복구할 수 없습니다.")
+            }
+            .alert("의류 삭제 실패", isPresented: Binding(
+                get: { deletionError != nil },
+                set: { if !$0 { deletionError = nil } }
+            )) {
+                Button("확인", role: .cancel) {}
+            } message: {
+                Text(deletionError ?? "")
             }
             .alert("카메라를 사용할 수 없습니다", isPresented: cameraErrorBinding) {
                 Button("확인", role: .cancel) {}
             } message: {
                 Text(cameraErrorMessage ?? "")
             }
-            .onAppear {
-                setTabBarVisible(true)
-                Task {
-                    await refreshWardrobes()
-                    await refreshBackendClothes()
-                }
-            }
+            .onAppear { setTabBarVisible(true) }
+            .task { await reload() }
             .onChange(of: isTabBarVisible) { _, isVisible in
                 rootTabBarVisible.wrappedValue = isVisible
             }
             .onChange(of: selectedPhotoItem) { _, item in
                 loadPhotoPickerItem(item)
             }
-            .onChange(of: activeSheet?.id) { _, sheetID in
-                if sheetID == nil {
-                    Task {
-                        await refreshBackendClothes()
-                    }
-                }
+            .onChange(of: activeSheet?.id) { oldID, newID in
+                guard newID == nil, let oldID, let itemID = UUID(uuidString: oldID) else { return }
+                photoVersions[itemID, default: 0] += 1
+                Task { await refreshBackendClothes() }
             }
         }
     }
@@ -201,192 +171,55 @@ struct ClosetView: View {
         )
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("공간과 신체 데이터를 기반으로")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-
-            Text("오늘의 핏을 더 정확하게 준비해요.")
-                .font(.system(size: 28, weight: .bold, design: .rounded))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var arFeatureHub: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("나의 공간 & 신체")
-                .font(.headline)
-                .foregroundStyle(.primary)
-
-            VStack(spacing: 12) {
-                Button {
-                    navigationPath = [.spaceScan]
-                } label: {
-                    ClosetFeatureCard(
-                        iconName: "cube.transparent",
-                        title: "3D 공간 스캔 (Beta)",
-                        subtitle: "방 구조를 스캔해 가상 피팅 공간을 준비합니다.",
-                        tint: .secondary
-                    )
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    navigationPath = [.bodyMeasurement]
-                } label: {
-                    ClosetFeatureCard(
-                        iconName: "figure.stand",
-                        title: "신체 비율 측정",
-                        subtitle: "키와 어깨 비율을 측정해 코디 추천 정확도를 높입니다.",
-                        tint: .secondary
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private var closetInventoryHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(initialFilter == .unworn ? "안 입는 옷" : "내 옷 목록")
-                    .font(.headline)
-                    .foregroundStyle(.primary)
-
-                Spacer()
-
-                Text("\(displayedItems.count)개")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-
-            Button {
-                activeSheet = .wardrobes
-            } label: {
-                Label("옷장 관리", systemImage: "folder.badge.gearshape")
-                    .font(.subheadline.weight(.semibold))
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
-        }
-        .padding(16)
-        .fitcommitCardStyle()
-    }
-
-    private var wardrobeFilterBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    wardrobeFilterButton(title: "전체", id: nil, isDefault: false)
-                    ForEach(wardrobes) { wardrobe in
-                        wardrobeFilterButton(title: wardrobe.name, id: wardrobe.id, isDefault: wardrobe.isDefault)
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-
-            if let wardrobeErrorMessage {
-                Text(wardrobeErrorMessage)
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
-        }
-    }
-
-    private func wardrobeFilterButton(title: String, id: String?, isDefault: Bool) -> some View {
-        Button {
-            selectedWardrobeID = id
-            Task {
-                await refreshBackendClothes()
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Text(title)
-                if isDefault {
-                    Text("기본")
-                        .font(.caption2.weight(.bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.accentColor.opacity(0.12), in: Capsule())
-                }
-            }
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(
-                selectedWardrobeID == id ? Color.accentColor.opacity(0.16) : Color(uiColor: .secondarySystemBackground),
-                in: Capsule()
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var closetItemsGrid: some View {
-        LazyVGrid(
-            columns: [
-                GridItem(.flexible(), spacing: 16),
-                GridItem(.flexible(), spacing: 16),
-            ],
-            spacing: 16
-        ) {
-            ForEach(displayedItems) { item in
-                ClosetItemCard(item: item)
-                    .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .onTapGesture {
-                        activeSheet = .detail(item)
-                    }
-                    .contextMenu {
-                        Button {
-                            activeSheet = .detail(item)
-                        } label: {
-                            Label("수정하기", systemImage: "pencil")
-                        }
-
-                        Button(role: .destructive) {
-                            itemPendingDeletion = item
-                        } label: {
-                            Label("삭제하기", systemImage: "trash")
-                        }
-                    }
-            }
-        }
+    private var showsFilteredResults: Bool {
+        selectedWardrobeID != nil || category != nil || season != nil
+            || !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || showsUnworn
     }
 
     private var displayedItems: [ClosetItem] {
-        let sourceItems = mergedClosetItems
-        let wardrobeFilteredItems: [ClosetItem]
-        if let selectedWardrobeID {
-            wardrobeFilteredItems = sourceItems.filter { $0.wardrobeID == selectedWardrobeID }
-        } else {
-            wardrobeFilteredItems = sourceItems
+        let tokens = search.split(whereSeparator: \.isWhitespace).map {
+            String($0).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: locale)
         }
-        switch initialFilter {
-        case .all:
-            return wardrobeFilteredItems
-        case .unworn:
-            let cutoffDate = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
-            return wardrobeFilteredItems.filter { $0.timestamp < cutoffDate }
+        let cutoff = showsUnworn
+            ? Calendar.current.date(byAdding: .month, value: -3, to: .now)
+            : nil
+        let matches = mergedClosetItems.filter { item in
+            if let selectedWardrobeID, item.wardrobeID != selectedWardrobeID { return false }
+            if let cutoff, item.timestamp >= cutoff { return false }
+            if let category, ClosetBrowseCategory.match(item.category) != category { return false }
+            if let season, !season.matches(item.season) { return false }
+            if !tokens.isEmpty {
+                let searchable = ClosetItemPresentation.searchText(for: item, locale: locale)
+                return tokens.allSatisfy { searchable.contains($0) }
+            }
+            return true
         }
+        return sort.ordered(matches, locale: locale)
     }
 
     private var mergedClosetItems: [ClosetItem] {
+        let localItems = items.filter { item in
+            item.remoteID.map { !removedRemoteIDs.contains($0) } ?? true
+        }
         guard isUsingBackendItems else {
-            return items
+            return localItems
         }
 
-        var merged = items
-        let localRemoteIDs = Set(items.compactMap(\.remoteID).filter { $0.isEmpty == false })
-        let backendOnlyItems = backendItems.filter { item in
-            guard let remoteID = item.remoteID, remoteID.isEmpty == false else {
-                return false
+        var merged = localItems.filter { $0.remoteID?.isEmpty != false }
+        let cachedByRemoteID = Dictionary(
+            localItems.compactMap { item in item.remoteID.map { ($0, item) } },
+            uniquingKeysWith: { newest, _ in newest }
+        )
+        for remoteItem in backendItems {
+            guard let id = remoteItem.remoteID, !removedRemoteIDs.contains(id) else { continue }
+            if let cached = cachedByRemoteID[id], cached.syncStatus == "sync_failed" {
+                merged.append(cached)
+            } else {
+                // Server state wins so moves, edits and deletions from other devices are visible.
+                merged.append(remoteItem)
             }
-            return localRemoteIDs.contains(remoteID) == false
         }
-        merged.append(contentsOf: backendOnlyItems)
-        return merged.sorted { $0.timestamp > $1.timestamp }
+        return merged
     }
 
     private func setTabBarVisible(_ isVisible: Bool) {
@@ -450,34 +283,69 @@ struct ClosetView: View {
         }
     }
 
-    private func deletePendingItem() {
-        guard let itemPendingDeletion else { return }
-        modelContext.delete(itemPendingDeletion)
-        try? modelContext.save()
-        self.itemPendingDeletion = nil
+    @MainActor
+    private func removeItem(_ item: ClosetItem) async throws {
+        guard deletionInProgress == nil else { throw URLError(.resourceUnavailable) }
+        deletionInProgress = item.id
+        defer { deletionInProgress = nil }
+        if let remoteID = item.remoteID, !remoteID.isEmpty {
+            try await BackendClothesService.removeFromCloset(clothingID: remoteID)
+            removedRemoteIDs.insert(remoteID)
+            backendItems.removeAll { $0.remoteID == remoteID }
+            for cached in items where cached.remoteID == remoteID {
+                modelContext.delete(cached)
+            }
+        } else {
+            modelContext.delete(item)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
+    @MainActor
+    private func reload() async {
+        async let wardrobeUpdate: Void = refreshWardrobes()
+        await refreshBackendClothes()
+        await wardrobeUpdate
     }
 
     @MainActor
     private func refreshBackendClothes() async {
+        let generation = UUID()
+        refreshGeneration = generation
+        isLoading = true
+        defer {
+            if generation == refreshGeneration { isLoading = false }
+        }
         do {
-            let fetchedItems = try await BackendClothesService.fetchClothes(wardrobeID: selectedWardrobeID)
+            let fetchedItems = try await BackendClothesService.fetchClothes()
+            guard generation == refreshGeneration else { return }
             backendItems = fetchedItems
             isUsingBackendItems = true
+            loadFailed = false
         } catch {
-            print("[ClosetView] Backend clothes fetch failed, using local SwiftData: \(error.localizedDescription)")
-            backendItems = []
-            isUsingBackendItems = false
+            guard generation == refreshGeneration, !Task.isCancelled else { return }
+            loadFailed = true
         }
     }
 
     @MainActor
     private func refreshWardrobes() async {
         do {
-            wardrobes = try await WardrobeBackendService.fetchWardrobes()
+            let fetched = try await WardrobeBackendService.fetchWardrobes()
+            guard !Task.isCancelled else { return }
+            wardrobes = fetched
+            if let selectedWardrobeID, !fetched.contains(where: { $0.id == selectedWardrobeID }) {
+                self.selectedWardrobeID = nil
+            }
             wardrobeErrorMessage = nil
         } catch {
             print("[ClosetView] Backend wardrobes fetch failed: \(error.localizedDescription)")
-            wardrobes = []
+            guard !Task.isCancelled else { return }
             wardrobeErrorMessage = "옷장 목록을 불러오지 못했습니다. 저장 시 기본 옷장으로 연결됩니다."
         }
     }
@@ -502,11 +370,6 @@ private enum ClosetActiveSheet: Identifiable {
             return "wardrobes"
         }
     }
-}
-
-private enum ClosetDestination: Hashable {
-    case spaceScan
-    case bodyMeasurement
 }
 
 private struct UploadImage {
@@ -546,268 +409,6 @@ enum ClosetItemEditOptions {
         "yellow",
         "purple",
     ]
-}
-
-private struct ClosetFeatureCard: View {
-    let iconName: String
-    let title: String
-    let subtitle: String
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color.primary.opacity(0.06))
-                    .frame(width: 56, height: 56)
-
-                Image(systemName: iconName)
-                    .symbolRenderingMode(.monochrome)
-                    .font(.system(size: 24, weight: .light))
-                    .foregroundStyle(tint)
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title)
-                    .font(.system(size: 17, weight: .bold, design: .rounded))
-                    .foregroundStyle(.primary)
-
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 8)
-
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color(uiColor: .tertiaryLabel))
-        }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle(borderOpacity: 0.07)
-    }
-}
-
-private struct EmptyClosetPlaceholder: View {
-    var body: some View {
-        VStack(spacing: 18) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(Color.primary.opacity(0.06))
-                    .frame(width: 78, height: 78)
-
-                Image(systemName: "hanger")
-                    .symbolRenderingMode(.monochrome)
-                    .font(.system(size: 34, weight: .light))
-                    .foregroundStyle(.secondary)
-            }
-
-            VStack(spacing: 7) {
-                Text("내 옷 목록이 비어 있습니다")
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(.primary)
-
-                Text("위의 옷 추가하기 버튼으로 옷을 등록할 수 있습니다.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 26)
-        .frame(maxWidth: .infinity)
-        .fitcommitCardStyle(borderOpacity: 0.07)
-    }
-}
-
-private struct AddClothingListRow: View {
-    let onCameraTap: () -> Void
-    let onPhotoLibraryTap: () -> Void
-
-    var body: some View {
-        Menu {
-            Button {
-                onCameraTap()
-            } label: {
-                Label("사진 촬영하기", systemImage: "camera")
-            }
-
-            Button {
-                onPhotoLibraryTap()
-            } label: {
-                Label("갤러리에서 선택하기", systemImage: "photo.on.rectangle")
-            }
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(Color.primary, in: Circle())
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("옷 추가하기")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(.primary)
-
-                    Text("사진 촬영 또는 앨범에서 등록")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(16)
-            .fitcommitCardStyle(borderOpacity: 0.07)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("옷 추가하기")
-    }
-}
-
-private struct ClosetItemCard: View {
-    let item: ClosetItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color(uiColor: .tertiarySystemBackground))
-
-                if let image = UIImage(data: item.imageData) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 150)
-                        .clipped()
-                } else {
-                    VStack(spacing: 8) {
-                        Image(systemName: "tshirt")
-                            .font(.system(size: 34, weight: .light))
-                            .foregroundStyle(.secondary)
-
-                        Text("이미지 없음")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                statusOverlay
-            }
-            .frame(height: 150)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 7) {
-                Text(displayName)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-
-                Text(item.category)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-
-                statusBadges
-
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(Color(hexString: item.color) ?? Color(uiColor: .secondarySystemBackground))
-                        .frame(width: 13, height: 13)
-                        .overlay {
-                            Circle().stroke(Color.primary.opacity(0.12), lineWidth: 1)
-                        }
-
-                    Text(item.season)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(Color(uiColor: .tertiaryLabel))
-                        .lineLimit(1)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.top, 10)
-            .padding(.bottom, 12)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle(borderOpacity: 0.07)
-    }
-
-    private var displayName: String {
-        if item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return item.name
-        }
-        if item.subcategory.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-            return item.subcategory
-        }
-        return item.category
-    }
-
-    private var statusOverlay: some View {
-        VStack {
-            HStack {
-                Spacer()
-                if let primaryBadge {
-                    StatusBadge(text: primaryBadge.text, color: primaryBadge.color)
-                }
-            }
-            Spacer()
-        }
-        .padding(8)
-    }
-
-    @ViewBuilder
-    private var statusBadges: some View {
-        let badges = allBadges
-        if badges.isEmpty == false {
-            VStack(alignment: .leading, spacing: 5) {
-                ForEach(badges, id: \.text) { badge in
-                    StatusBadge(text: badge.text, color: badge.color)
-                }
-            }
-        }
-    }
-
-    private var primaryBadge: (text: String, color: Color)? {
-        allBadges.first
-    }
-
-    private var allBadges: [(text: String, color: Color)] {
-        var badges: [(text: String, color: Color)] = []
-        if item.analysisStatus == "pending" {
-            badges.append(("분석 대기", .secondary))
-        } else if item.analysisStatus == "failed" {
-            badges.append(("분석 실패", .orange))
-        }
-        if item.syncStatus == "sync_failed" {
-            badges.append(("동기화 실패", .red))
-        }
-        return badges
-    }
-}
-
-private struct StatusBadge: View {
-    let text: String
-    let color: Color
-
-    var body: some View {
-        Text(text)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.82)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 4)
-            .background(color, in: Capsule())
-    }
 }
 
 private enum AnalysisRequestState {
@@ -875,7 +476,7 @@ private struct ClothesUploadView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Color(uiColor: .systemBackground))
-            .navigationTitle("의류 등록")
+            .fitLocalizedNavigationTitle("의류 등록")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -1266,7 +867,8 @@ private struct ClothesUploadView: View {
                     analyzedAt: nil,
                     needsAnalysis: true,
                     syncStatus: "synced",
-                    memo: "created_before_ai_analysis"
+                    memo: "created_before_ai_analysis",
+                    displayName: localItem?.name
                 )
             )
             serverClothingID = row.id
@@ -1325,7 +927,8 @@ private struct ClothesUploadView: View {
                     analyzedAt: Date(),
                     needsAnalysis: false,
                     syncStatus: "synced",
-                    memo: "ai_analysis_completed"
+                    memo: "ai_analysis_completed",
+                    displayName: localItem?.name
                 )
             )
         } catch {
@@ -1437,11 +1040,13 @@ private struct ClothingDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var item: ClosetItem
     let wardrobes: [BackendWardrobeRow]
+    let onDelete: @MainActor () async throws -> Void
     @State private var isShowingDeleteAlert = false
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var selectedSeasonValues: Set<String> = []
     @State private var selectedWardrobeSelection = ""
     @State private var isSaving = false
+    @State private var isDeleting = false
     @State private var isRemovingBackground = false
     @State private var saveMessage: String?
     @State private var changedImageData: Data?
@@ -1565,7 +1170,15 @@ private struct ClothingDetailView: View {
                     }
                 }
             }
-            .navigationTitle("의류 정보")
+            .fitLocalizedNavigationTitle("의류 정보")
+            .disabled(isDeleting)
+            .interactiveDismissDisabled(isDeleting)
+            .task(id: item.localImagePath) {
+                guard item.imageData.isEmpty, let path = item.localImagePath,
+                      let data = try? await BackendClothesService.loadClothingImage(path: path),
+                      !Task.isCancelled, item.imageData.isEmpty else { return }
+                item.imageData = data
+            }
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 selectedSeasonValues = seasonValues(from: item.season)
@@ -1576,7 +1189,7 @@ private struct ClothingDetailView: View {
             }
             .alert("의류를 삭제할까요?", isPresented: $isShowingDeleteAlert) {
                 Button("삭제하기", role: .destructive) {
-                    deleteItem()
+                    Task { await deleteItem() }
                 }
                 Button("취소", role: .cancel) {}
             } message: {
@@ -1626,6 +1239,7 @@ private struct ClothingDetailView: View {
 
         var imagePathForUpdate = item.localImagePath
         var imageURLForUpdate = item.imageURL
+        var replacedPhoto = false
 
         if let changedImageData,
            let userID = BackendClothesService.configuredUserID {
@@ -1639,6 +1253,7 @@ private struct ClothingDetailView: View {
                 imageURLForUpdate = upload.imageURL
                 item.localImagePath = upload.imagePath
                 item.imageURL = upload.imageURL
+                replacedPhoto = true
             } catch {
                 print("[ClothingDetailView] Image upload failed, keeping local edit: \(error.localizedDescription)")
                 saveMessage = "이미지 업로드 실패, 기존 서버 이미지는 유지됩니다."
@@ -1658,10 +1273,10 @@ private struct ClothingDetailView: View {
                     imageURL: imageURLForUpdate,
                     imagePath: imagePathForUpdate,
                     localImagePath: item.localImagePath,
-                    backgroundRemovedImagePath: item.backgroundRemovedImagePath,
-                    backgroundRemovedImageURL: item.backgroundRemovedImageURL,
-                    backgroundRemovalStatus: item.backgroundRemovalStatus,
-                    backgroundRemovalError: item.backgroundRemovalError,
+                    backgroundRemovedImagePath: replacedPhoto ? "" : item.backgroundRemovedImagePath,
+                    backgroundRemovedImageURL: replacedPhoto ? "" : item.backgroundRemovedImageURL,
+                    backgroundRemovalStatus: replacedPhoto ? "not_requested" : item.backgroundRemovalStatus,
+                    backgroundRemovalError: replacedPhoto ? "" : item.backgroundRemovalError,
                     confidence: nil,
                     analysisMethod: "manual",
                     analysisStatus: item.analysisStatus,
@@ -1669,7 +1284,8 @@ private struct ClothingDetailView: View {
                     analyzedAt: nil,
                     needsAnalysis: item.needsAnalysis,
                     syncStatus: "synced",
-                    memo: "manual_edit"
+                    memo: "manual_edit",
+                    displayName: item.name
                 )
             )
             apply(row: row)
@@ -1689,10 +1305,16 @@ private struct ClothingDetailView: View {
         }
     }
 
-    private func deleteItem() {
-        modelContext.delete(item)
-        try? modelContext.save()
-        dismiss()
+    private func deleteItem() async {
+        guard !isDeleting, !isSaving, !isRemovingBackground else { return }
+        isDeleting = true
+        defer { isDeleting = false }
+        do {
+            try await onDelete()
+            dismiss()
+        } catch {
+            saveMessage = "의류 삭제에 실패했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요."
+        }
     }
 
     private func seasonIconName(for season: String) -> String {
@@ -1744,6 +1366,9 @@ private struct ClothingDetailView: View {
 
     private func apply(row: BackendClothesRow) {
         item.remoteID = row.id ?? item.remoteID
+        if let name = row.displayName, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            item.name = name
+        }
         item.wardrobeID = row.wardrobeID ?? item.wardrobeID
         item.category = row.mainCategory
         item.subcategory = row.subcategory ?? item.subcategory
@@ -2073,7 +1698,7 @@ private struct WardrobeManagementView: View {
                     }
                 }
             }
-            .navigationTitle("옷장 관리")
+            .fitLocalizedNavigationTitle("옷장 관리")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

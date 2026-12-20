@@ -4,180 +4,111 @@ import Combine
 
 @main
 struct FitcommitApp: App {
-    @StateObject private var modelContainerLoader = SwiftDataModelContainerLoader()
     @StateObject private var authenticationManager = AuthenticationManager.shared
+    @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = .system
+
+    @AppStorage("onboarding.completed") private var completedOnboarding = false
 
     var body: some Scene {
         WindowGroup {
-            FitcommitBootstrapView()
-                .environmentObject(modelContainerLoader)
-                .environmentObject(authenticationManager)
-                .task {
-                    await modelContainerLoader.prepareIfNeeded()
+            Group {
+                if authenticationManager.isLoggedIn,
+                   let userID = authenticationManager.currentUserID {
+                    AccountContentView(userID: userID)
+                        .id(userID)
+                        .onAppear { completedOnboarding = true }
+                } else if !completedOnboarding {
+                    OnboardingView { completedOnboarding = true }
+                } else {
+                    LoginView()
                 }
+            }
+            .environmentObject(authenticationManager)
+            .environment(\.locale, appLanguage.locale)
         }
     }
 }
 
-private struct FitcommitBootstrapView: View {
-    @EnvironmentObject private var modelContainerLoader: SwiftDataModelContainerLoader
-
-    var body: some View {
-        switch modelContainerLoader.state {
-        case .loading:
-            FitcommitLaunchLoadingView()
-        case .ready(let modelContainer):
-            FitcommitRootContentView()
-                .modelContainer(modelContainer)
-        }
-    }
-}
-
-private struct FitcommitRootContentView: View {
-    @Environment(\.modelContext) private var modelContext
+private struct AccountContentView: View {
+    let userID: String
+    @State private var container: ModelContainer?
+    @State private var didFail = false
+    @State private var retryCount = 0
     @EnvironmentObject private var authenticationManager: AuthenticationManager
 
     var body: some View {
         Group {
-            if authenticationManager.isLoggedIn {
-                MainTabView()
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            if let container {
+                MainTabView(accountID: userID)
+                    .modelContainer(container)
+            } else if didFail {
+                ContentUnavailableView {
+                    Label("옷장을 열 수 없습니다", systemImage: "externaldrive.badge.exclamationmark")
+                } description: {
+                    Text("기기에 저장된 데이터에 접근할 수 없습니다.")
+                } actions: {
+                    Button("다시 시도") { retryCount += 1 }
+                    Button("로그아웃") { authenticationManager.logout() }
+                }
             } else {
-                LoginView()
-                    .transition(.opacity.combined(with: .scale(scale: 1.02)))
+                ProgressView("옷장 데이터를 확인하고 있습니다.")
             }
         }
-        .animation(.spring(response: 0.45, dampingFraction: 0.86), value: authenticationManager.isLoggedIn)
-        .onAppear {
-            modelContext.autosaveEnabled = false
-            authenticationManager.refreshLoginStateFromStorage()
-        }
-    }
-}
-
-private struct FitcommitLaunchLoadingView: View {
-    var body: some View {
-        VStack(spacing: 14) {
-            ProgressView()
-                .controlSize(.large)
-
-            Text("FitCommit 준비 중")
-                .font(.headline)
-                .foregroundStyle(.primary)
-
-            Text("옷장 데이터를 확인하고 있습니다.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(uiColor: .systemBackground))
-    }
-}
-
-@MainActor
-private final class SwiftDataModelContainerLoader: ObservableObject {
-    enum State {
-        case loading
-        case ready(ModelContainer)
-    }
-
-    @Published private(set) var state: State = .loading
-    private var isPreparing = false
-
-    func prepareIfNeeded() async {
-        guard isPreparing == false else { return }
-        isPreparing = true
-
-        let modelContainer = await Task.detached(priority: .userInitiated) {
-            FitcommitModelContainerFactory.makeModelContainer()
-        }.value
-
-        state = .ready(modelContainer)
-    }
-}
-
-private enum FitcommitModelContainerFactory {
-    nonisolated static func makeModelContainer() -> ModelContainer {
-        do {
-            return try makePersistentModelContainer()
-        } catch {
-            logContainerLoadFailure(error)
-            resetPersistentStoreFiles()
-
+        .task(id: retryCount) {
+            didFail = false
             do {
-                print("[SwiftData] Retrying with a clean persistent store after reset.")
-                return try makePersistentModelContainer()
+                let userID = self.userID
+                let loaded = try await Task.detached(priority: .userInitiated) {
+                    try AccountStorage.makeModelContainer(userID: userID)
+                }.value
+                try Task.checkCancellation()
+                loaded.mainContext.autosaveEnabled = false
+                container = loaded
+            } catch is CancellationError {
+                return
             } catch {
-                logContainerLoadFailure(error)
-            }
-
-            do {
-                let fallbackConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-                print("[SwiftData] Persistent store failed to load. Falling back to an in-memory store for this launch.")
-                return try ModelContainer(for: schema, configurations: [fallbackConfiguration])
-            } catch {
-                print("[SwiftData] In-memory fallback also failed: \(error)")
-                fatalError("SwiftData ModelContainer could not be created: \(error)")
+                didFail = true
             }
         }
     }
+}
 
-    private nonisolated static var schema: Schema {
-        Schema([
-            UserProfile.self,
-            BodyProfile.self,
-            ClosetItem.self
-        ])
+enum AccountStorage {
+    nonisolated static func calendarConnectionKey(userID: String) -> String { "home.calendar.\(userID)" }
+    nonisolated static func weatherConnectionKey(userID: String) -> String { "home.weather.\(userID)" }
+
+    nonisolated static func directory(userID: String) throws -> URL {
+        guard let id = UUID(uuidString: userID) else { throw URLError(.userAuthenticationRequired) }
+        let root = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        return root.appending(path: "FitcommitAccounts", directoryHint: .isDirectory)
+            .appending(path: id.uuidString, directoryHint: .isDirectory)
     }
 
-    private nonisolated static func makePersistentModelContainer() throws -> ModelContainer {
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+    nonisolated static func makeModelContainer(userID: String) throws -> ModelContainer {
+        let directory = try directory(userID: userID)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let schema = Schema([UserProfile.self, BodyProfile.self, ClosetItem.self])
+        let configuration = ModelConfiguration(schema: schema, url: directory.appending(path: "account.store"))
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
-    private nonisolated static func logContainerLoadFailure(_ error: Error) {
-        print("[SwiftData] Failed to load persistent ModelContainer.")
-        print("[SwiftData] Error: \(error)")
-        print("[SwiftData] Localized description: \(error.localizedDescription)")
-
-        if let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-            print("[SwiftData] Application Support directory: \(appSupportURL.path)")
-        }
-
-        let nsError = error as NSError
-        print("[SwiftData] NSError domain: \(nsError.domain), code: \(nsError.code)")
-        print("[SwiftData] NSError userInfo: \(nsError.userInfo)")
+    nonisolated static func roomDirectory(userID: String) throws -> URL {
+        try directory(userID: userID).appending(path: "Rooms", directoryHint: .isDirectory)
     }
 
-    private nonisolated static func resetPersistentStoreFiles() {
-        guard let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            print("[SwiftData] Could not locate Application Support directory for store reset.")
-            return
+    static func deleteLocalData(userID: String, context: ModelContext) throws {
+        UserDefaults.standard.removeObject(forKey: "home.outfit.\(userID)")
+        UserDefaults.standard.removeObject(forKey: calendarConnectionKey(userID: userID))
+        UserDefaults.standard.removeObject(forKey: weatherConnectionKey(userID: userID))
+        let rooms = try roomDirectory(userID: userID)
+        if FileManager.default.fileExists(atPath: rooms.path) {
+            try FileManager.default.removeItem(at: rooms)
         }
-
-        do {
-            let storeFiles = try FileManager.default.contentsOfDirectory(
-                at: appSupportURL,
-                includingPropertiesForKeys: nil
-            )
-            .filter { url in
-                let name = url.lastPathComponent
-                return name.hasSuffix(".store")
-                    || name.hasSuffix(".store-shm")
-                    || name.hasSuffix(".store-wal")
-            }
-
-            guard storeFiles.isEmpty == false else {
-                print("[SwiftData] No persistent store files found to reset in: \(appSupportURL.path)")
-                return
-            }
-
-            for fileURL in storeFiles {
-                try FileManager.default.removeItem(at: fileURL)
-                print("[SwiftData] Removed incompatible store file: \(fileURL.lastPathComponent)")
-            }
-        } catch {
-            print("[SwiftData] Failed to reset persistent store files: \(error)")
-        }
+        try context.delete(model: ClosetItem.self)
+        try context.delete(model: BodyProfile.self)
+        try context.delete(model: UserProfile.self)
+        try context.save()
     }
 }

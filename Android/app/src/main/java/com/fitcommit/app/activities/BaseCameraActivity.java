@@ -6,16 +6,16 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
-import androidx.activity.ComponentActivity;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.Preview;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
+import androidx.core.content.ContextCompat;
 
 import com.fitcommit.app.R;
 import com.google.common.util.concurrent.ListenableFuture;
 
-public abstract class BaseCameraActivity extends ComponentActivity {
+public abstract class BaseCameraActivity extends ThemedComponentActivity {
     private static final int CAMERA_PERMISSION_REQUEST = 4101;
 
     private PreviewView previewView;
@@ -40,7 +40,7 @@ public abstract class BaseCameraActivity extends ComponentActivity {
         if (hasCameraPermission()) {
             startCamera();
         } else {
-            statusText.setText("카메라 권한이 필요합니다.");
+            statusText.setText(R.string.camera_permission_required);
             requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_PERMISSION_REQUEST);
         }
     }
@@ -50,7 +50,7 @@ public abstract class BaseCameraActivity extends ComponentActivity {
     }
 
     private void startCamera() {
-        statusText.setText("카메라를 준비하고 있습니다...");
+        statusText.setText(R.string.camera_preparing);
 
         ListenableFuture<ProcessCameraProvider> cameraProviderFuture = ProcessCameraProvider.getInstance(this);
         cameraProviderFuture.addListener(() -> {
@@ -66,9 +66,9 @@ public abstract class BaseCameraActivity extends ComponentActivity {
                 onCameraReady();
             } catch (Exception e) {
                 statusText.setVisibility(View.VISIBLE);
-                statusText.setText("카메라를 시작할 수 없습니다.\n" + e.getMessage());
+                statusText.setText(getString(R.string.body_camera_failed, e.getMessage()));
             }
-        }, getMainExecutor());
+        }, ContextCompat.getMainExecutor(this));
     }
 
     @Override
@@ -81,7 +81,7 @@ public abstract class BaseCameraActivity extends ComponentActivity {
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startCamera();
         } else {
-            statusText.setText("카메라 권한이 없어 기능을 사용할 수 없습니다.");
+            statusText.setText(R.string.camera_permission_denied);
         }
     }
 

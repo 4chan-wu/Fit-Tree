@@ -1,41 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/fit_bg"
     android:clipToPadding="false"
-    android:paddingTop="24dp">
+    tools:ignore="MergeRootFrame">
 
     <FrameLayout
         android:id="@+id/contentFrame"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:paddingBottom="92dp" />
+        android:paddingBottom="80dp" />
 
     <FrameLayout
         android:id="@+id/bottomTabWrapper"
         android:layout_width="match_parent"
-        android:layout_height="88dp"
+        android:layout_height="80dp"
         android:layout_gravity="bottom"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="8dp"
+        tools:ignore="UselessParent">
 
         <LinearLayout
             android:id="@+id/bottomTabBar"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="64dp"
             android:layout_gravity="bottom"
             android:background="@drawable/bg_tab_bar"
-            android:elevation="10dp"
             android:gravity="center"
             android:orientation="horizontal"
             android:padding="6dp">
 
-            <TextView android:id="@+id/tabHome" style="@style/FitTabText" android:text="홈" />
-            <TextView android:id="@+id/tabCloset" style="@style/FitTabText" android:text="내 옷장" />
-            <TextView android:id="@+id/tabAi" style="@style/FitTabText" android:text="AI 코디" />
-            <TextView android:id="@+id/tabProfile" style="@style/FitTabText" android:text="마이" />
+            <TextView android:id="@+id/tabHome" style="@style/FitTabText" android:text="@string/ui_075" />
+            <TextView android:id="@+id/tabCloset" style="@style/FitTabText" android:text="@string/ui_076" />
+            <TextView
+                android:id="@+id/tabAi"
+                style="@style/FitTabText"
+                android:text="@string/ui_077"
+                android:visibility="gone" />
+            <TextView android:id="@+id/tabProfile" style="@style/FitTabText" android:text="@string/ui_078" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

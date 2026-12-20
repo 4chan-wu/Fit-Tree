@@ -2,485 +2,436 @@ import SwiftUI
 import SwiftData
 
 struct HomeView: View {
-    @State private var feedbackTrigger = 0
-    @Environment(\.colorScheme) private var colorScheme
+    var accountID: String?
+    var onOpenCloset: () -> Void = {}
 
-    @Query(sort: \ClosetItem.timestamp, order: .reverse) private var items: [ClosetItem]
-    @Query private var userProfiles: [UserProfile]
-    
-    // 더미 추천 코디 데이터 (향후 백엔드 연동 시 교체)
-    @State private var dummyOutfits = [
-        ("오피스 캐주얼", "네이비 리넨 셔츠", "그레이 슬랙스", Color.blue),
-        ("주말 데이트", "화이트 오버핏 티셔츠", "연청 데님", Color.pink),
-        ("운동 러닝", "블랙 기능성 반팔", "조거 팬츠", Color.green)
-    ]
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage private var weatherConnected: Bool
+    @StateObject private var location = HomeWeatherLocation()
+    @State private var weather: HomeWeather?
+    @State private var loadedPlace: WeatherPlace?
+    @State private var loadFailed = false
+    @State private var attempt = 0
+    @State private var scheduleRefresh = 0
+    @State private var scheduleNotice: ScheduleNotice?
+    @ScaledMetric(relativeTo: .largeTitle) private var temperatureSize = 57.0
+
+    private let weatherTint = Color(red: 220 / 255, green: 230 / 255, blue: 1)
+    private var currentWeather: HomeWeather? { weatherConnected && loadedPlace == location.place ? weather : nil }
+
+    init(accountID: String? = nil, onOpenCloset: @escaping () -> Void = {}) {
+        self.accountID = accountID
+        self.onOpenCloset = onOpenCloset
+        _weatherConnected = AppStorage(wrappedValue: true, AccountStorage.weatherConnectionKey(userID: accountID ?? "preview"))
+    }
+
+    private struct RequestID: Equatable {
+        let place: WeatherPlace?
+        let attempt: Int
+    }
+
+    private struct ScheduleNotice: Identifiable {
+        let id = UUID()
+        let change: ScheduleEditorChange
+    }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                Color(uiColor: .systemBackground)
-                    .ignoresSafeArea()
-
-                AnimatedMeshBackground()
-                    .ignoresSafeArea()
-
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 36) {
-
-                        // 1. 커스텀 헤더 (인사말 & 날씨 코디)
-                        VStack(alignment: .leading, spacing: 18) {
-                            Text("안녕하세요, \(displayNickname)님!")
-                                .font(.system(size: 29, weight: .heavy, design: .rounded))
-                                .tracking(1.2)
-                                .foregroundColor(.primary)
-
-                            WeatherInsightCard()
-                        }
-                        .padding(.top, 20)
-                        .padding(.horizontal, 20)
-
-                        // 2. AI 스타일 인사이트 (Daily Tip)
-                        Button {
-                            feedbackTrigger += 1
-                        } label: {
-                            VStack(alignment: .leading, spacing: 14) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "sparkles")
-                                        .symbolRenderingMode(.monochrome)
-                                        .font(.system(.subheadline, design: .rounded).weight(.light))
-                                        .foregroundStyle(.secondary)
-
-                                    Text("Daily Insight")
-                                        .font(.system(.subheadline, design: .rounded).weight(.heavy))
-                                        .tracking(1.4)
-                                        .foregroundColor(.primary)
-                                }
-
-                                Text("자외선이 강하고 다소 덥습니다.\n통기성이 좋은 밝은 톤의 셔츠로\n시원하고 세련된 스타일을 연출해보세요.")
-                                    .font(.system(size: 15, weight: .regular, design: .rounded))
-                                    .foregroundColor(.primary)
-                                    .lineSpacing(6)
-                                    .multilineTextAlignment(.leading)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("오늘의 날씨")
+                            .font(.title3.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        if weatherConnected {
+                            weatherCard
+                        } else {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text("날씨 연동이 꺼져 있어요.").font(.headline)
+                                Text("마이페이지의 서비스 연동에서 다시 연결할 수 있어요.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
                             }
-                            .padding(20)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .fitcommitCardStyle()
+                            .padding(16)
+                            .fitSurfaceCard(cornerRadius: 16)
                         }
-                        .buttonStyle(PremiumPressButtonStyle())
-                        .sensoryFeedback(.impact(weight: .light, intensity: 0.65), trigger: feedbackTrigger)
+                        if let weather = currentWeather {
+                            weatherTip(weather.summary)
+                        }
+                    }
+
+                    HomeScheduleCard(accountID: accountID, refresh: scheduleRefresh) { change in
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                            scheduleNotice = ScheduleNotice(change: change)
+                        }
+                    }
+                    HomeWardrobeBanner(onOpenCloset: onOpenCloset)
+                }
+                .padding(.horizontal, FitcommitDesign.horizontalPadding)
+                .padding(.top, 12)
+                .padding(.bottom, 104)
+                .fitResponsiveContent()
+            }
+            .background(FitcommitDesign.canvas.ignoresSafeArea())
+            .overlay(alignment: .top) {
+                if let notice = scheduleNotice {
+                    Label(AppLanguage.text(notice.change.message, locale: locale), systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(FitcommitDesign.cardTitle)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 11)
+                        .background(.regularMaterial, in: Capsule())
+                        .overlay { Capsule().strokeBorder(.primary.opacity(0.10)) }
                         .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                }
+            }
+            .task(id: scheduleNotice?.id) {
+                guard let notice = scheduleNotice else { return }
+                AccessibilityNotification.Announcement(AppLanguage.text(notice.change.message, locale: locale)).post()
+                try? await Task.sleep(for: .seconds(2.3))
+                guard !Task.isCancelled, scheduleNotice?.id == notice.id else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    scheduleNotice = nil
+                }
+            }
+            .onDisappear { scheduleNotice = nil }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(FitcommitDesign.canvas, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .toolbarColorScheme(colorScheme, for: .navigationBar)
+            .toolbar {
+                if #available(iOS 26, *) {
+                    ToolbarItem(placement: .principal) { wordmark }
+                        .sharedBackgroundVisibility(.hidden)
+                } else {
+                    ToolbarItem(placement: .principal) { wordmark }
+                }
+            }
+            .onAppear { if weatherConnected { location.locate() } }
+            .onDisappear { location.cancel() }
+            .onChange(of: scenePhase) { _, phase in
+                if weatherConnected, phase == .active, location.failure == .denied { location.locate() }
+            }
+            .onChange(of: weatherConnected) { _, connected in
+                if connected {
+                    location.locate()
+                } else {
+                    location.cancel()
+                    weather = nil
+                    loadedPlace = nil
+                    loadFailed = false
+                }
+            }
+            .refreshable {
+                scheduleRefresh += 1
+                guard weatherConnected else { return }
+                if location.place == nil { location.locate() }
+                else { await loadWeather(for: location.place) }
+            }
+            .task(id: RequestID(place: weatherConnected ? location.place : nil, attempt: attempt)) {
+                let place = weatherConnected ? location.place : nil
+                await loadWeather(for: place)
+            }
+        }
+    }
 
-                        // 3. 베스트 코디 제안 (Carousel)
-                        VStack(alignment: .leading, spacing: 16) {
-                            SectionIconTitle(
-                                iconName: "wand.and.stars",
-                                title: "AI 베스트 코디",
-                                tint: .secondary
-                            )
+    private var wordmark: some View {
+        Image("FittreeWordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 112)
+            .foregroundStyle(colorScheme == .dark ? FitcommitDesign.primarySoft : FitcommitDesign.primaryDark)
+            .accessibilityLabel("Fittree")
+            .accessibilityAddTraits(.isHeader)
+    }
 
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 16) {
-                                    ForEach(dummyOutfits.indices, id: \.self) { index in
-                                        let outfit = dummyOutfits[index]
-                                        Button {
-                                            feedbackTrigger += 1
-                                        } label: {
-                                            OutfitCardView(title: outfit.0, top: outfit.1, bottom: outfit.2, tint: outfit.3)
-                                        }
-                                        .buttonStyle(PremiumPressButtonStyle())
-                                    }
-                                }
-                                .padding(.horizontal, 24)
-                                .padding(.bottom, 10)
-                            }
+    private var weatherCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if let weather = currentWeather {
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        locationLabel.fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 10)
+                        attribution(weather)
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        attribution(weather)
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                        locationLabel
+                    }
+                }
+            } else {
+                locationLabel
+            }
+
+            if let weather = currentWeather {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center) {
+                        temperature(weather)
+                        Spacer(minLength: 8)
+                        weatherIcon(weather)
+                    }
+                    VStack(spacing: 8) {
+                        weatherIcon(weather)
+                        temperature(weather)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        weatherMetric("체감온도", value: "\(weather.feelsLike)°", icon: "thermometer.medium")
+                        if let chance = weather.rainChance {
+                            weatherMetric("강수확률 · 6시간", value: "\(chance)%", icon: "drop")
                         }
-
-                        // 4. 내 옷장 리포트 (My Closet Analytics)
-                        VStack(alignment: .leading, spacing: 16) {
-                            SectionIconTitle(
-                                iconName: "chart.pie",
-                                title: "내 옷장 리포트",
-                                tint: .secondary
-                            )
-
-                            ClosetAnalyticsCard(
-                                frequentItems: frequentClosetItems,
-                                unwornRatio: unwornRatio,
-                                feedbackTrigger: $feedbackTrigger
-                            )
-                            .padding(.horizontal, 20)
+                    }
+                    VStack(spacing: 8) {
+                        weatherMetric("체감온도", value: "\(weather.feelsLike)°", icon: "thermometer.medium")
+                        if let chance = weather.rainChance {
+                            weatherMetric("강수확률 · 6시간", value: "\(chance)%", icon: "drop")
                         }
-
-                        Spacer(minLength: 120)
                     }
-                    .padding(.bottom, 24)
+                }
+            } else if let failure = location.failure {
+                weatherStatus(failure == .denied
+                              ? "위치를 허용하면 주변 날씨를 자동으로 보여드려요."
+                              : "현재 위치를 확인할 수 없어요. 위치 서비스가 켜져 있는지 확인해 주세요.") {
+                    Button(failure == .denied ? "위치 설정 열기" : "위치 다시 확인") {
+                        if failure == .denied, let url = URL(string: UIApplication.openSettingsURLString) {
+                            openURL(url)
+                        } else {
+                            location.locate()
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                }
+            } else if loadFailed && loadedPlace == location.place {
+                weatherStatus("날씨를 불러올 수 없어요.") {
+                    Button("다시 시도") { attempt += 1 }
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                }
+            } else {
+                weatherStatus(location.place == nil ? "현재 위치 확인 중" : "날씨 불러오는 중", animates: true) {
+                    ProgressView()
+                        .tint(weatherTint)
+                        .accessibilityHidden(true)
                 }
             }
         }
-    }
-
-    private var frequentClosetItems: [ClosetFrequencyItem] {
-        let fallbackItems = [
-            ClosetFrequencyItem(name: "네이비 셔츠", iconName: "tshirt", tint: .blue, count: 12),
-            ClosetFrequencyItem(name: "그레이 슬랙스", iconName: "hanger", tint: .indigo, count: 9),
-            ClosetFrequencyItem(name: "러닝 탑", iconName: "figure.run", tint: .green, count: 7)
-        ]
-
-        let generatedItems = items.prefix(3).enumerated().map { index, item in
-            ClosetFrequencyItem(
-                name: item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? item.category : item.name,
-                iconName: iconName(for: item.category),
-                tint: tint(for: item, index: index),
-                count: max(3, 12 - index * 3)
-            )
-        }
-
-        return generatedItems.isEmpty ? fallbackItems : Array(generatedItems)
-    }
-
-    private var displayNickname: String {
-        let nickname = userProfiles.first?.nickname.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return nickname.isEmpty ? "핏커밋" : nickname
-    }
-
-    private var unwornRatio: Double {
-        guard !items.isEmpty else {
-            return 0.34
-        }
-
-        let cutoffDate = Calendar.current.date(byAdding: .month, value: -3, to: Date()) ?? Date()
-        let staleItemCount = items.filter { $0.timestamp < cutoffDate }.count
-        return Double(staleItemCount) / Double(items.count)
-    }
-
-    private func iconName(for category: String) -> String {
-        switch category.lowercased() {
-        case "pants":
-            return "pants.fill"
-        case "skirt", "dress":
-            return "figure.dress.line.vertical.figure"
-        case "outerwear":
-            return "coat"
-        case "hoodie", "sweater":
-            return "jacket"
-        default:
-            return "tshirt"
-        }
-    }
-
-    private func tint(for item: ClosetItem, index: Int) -> Color {
-        Color(hexString: item.color) ?? [.blue, .purple, .green][index % 3]
-    }
-}
-
-// MARK: - Subviews
-
-struct AnimatedMeshBackground: View {
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
-            GeometryReader { geometry in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                let cycle = time / 20
-                let width = max(geometry.size.width, 1)
-                let height = max(geometry.size.height, 1)
-
-                ZStack {
-                    Circle()
-                        .fill(Color.blue.opacity(0.28))
-                        .frame(width: 260, height: 260)
-                        .blur(radius: 92)
-                        .position(
-                            x: width * (0.20 + 0.10 * sin(cycle * .pi * 2)),
-                            y: height * (0.18 + 0.08 * cos(cycle * .pi * 2))
-                        )
-
-                    Circle()
-                        .fill(Color.purple.opacity(0.26))
-                        .frame(width: 320, height: 320)
-                        .blur(radius: 104)
-                        .position(
-                            x: width * (0.72 + 0.12 * cos(cycle * .pi * 2 + 0.9)),
-                            y: height * (0.44 + 0.10 * sin(cycle * .pi * 2 + 0.9))
-                        )
-
-                    Circle()
-                        .fill(Color.pink.opacity(0.24))
-                        .frame(width: 280, height: 280)
-                        .blur(radius: 96)
-                        .position(
-                            x: width * (0.48 + 0.16 * sin(cycle * .pi * 2 + 1.8)),
-                            y: height * (0.78 + 0.08 * cos(cycle * .pi * 2 + 1.8))
-                        )
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-    }
-}
-
-struct WeatherInsightCard: View {
-    var body: some View {
-        HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(Color.primary.opacity(0.06))
-                    .frame(width: 52, height: 52)
-
-                Image(systemName: "sun.max")
-                    .symbolRenderingMode(.monochrome)
-                    .font(.system(size: 23, weight: .light, design: .rounded))
-                    .foregroundStyle(.primary)
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("24°C")
-                        .font(.system(size: 24, weight: .bold, design: .rounded))
-                        .foregroundStyle(.primary)
-
-                    Text("맑음")
-                        .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                        .foregroundStyle(.secondary)
-                }
-
-                Text("외출 시 추천 아이템\n 썬크림")
-                    .font(.system(.subheadline, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 22)
+        .padding(.top, currentWeather == nil ? 22 : 10)
+        .padding(.bottom, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle()
-    }
-}
-
-struct ClosetFrequencyItem {
-    let name: String
-    let iconName: String
-    let tint: Color
-    let count: Int
-}
-
-struct ClosetAnalyticsCard: View {
-    var frequentItems: [ClosetFrequencyItem]
-    var unwornRatio: Double
-    @Binding var feedbackTrigger: Int
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("방치된 옷을 정리하고 옷장을 가볍게 만드세요.")
-                    .font(.system(.subheadline, design: .rounded))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 8) {
-                    Image(systemName: "chart.pie")
-                        .symbolRenderingMode(.monochrome)
-                        .font(.system(.subheadline, design: .rounded).weight(.light))
-                        .foregroundStyle(.secondary)
-
-                    Text("요즘 자주 찾는 옷")
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .foregroundStyle(.primary)
-                }
-
-                HStack(spacing: 10) {
-                    ForEach(frequentItems.indices, id: \.self) { index in
-                        FrequentClosetItemView(item: frequentItems[index])
-                    }
-                }
-            }
-
-            Divider()
-                .opacity(0.45)
-
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 8) {
-                    Image(systemName: "archivebox")
-                        .symbolRenderingMode(.monochrome)
-                        .font(.system(.subheadline, design: .rounded).weight(.light))
-                        .foregroundStyle(.secondary)
-
-                    Text("정리가 필요한 옷")
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .foregroundStyle(.primary)
-
-                    Spacer()
-
-                    Text("\(Int((unwornRatio * 100).rounded()))%")
-                        .font(.system(.subheadline, design: .rounded).weight(.bold))
-                        .foregroundStyle(.secondary)
-                }
-
-                ProgressView(value: unwornRatio)
-                    .tint(.secondary)
-
-                NavigationLink {
-                    ClosetView(initialFilter: .unworn)
-                } label: {
-                    HStack(spacing: 6) {
-                        Text("비우기 제안")
-                            .font(.system(.subheadline, design: .rounded).weight(.bold))
-
-                        Image(systemName: "arrow.right")
-                            .font(.footnote.weight(.light))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(Color.accentColor)
-                    .clipShape(Capsule(style: .continuous))
-                }
-                .buttonStyle(PremiumPressButtonStyle())
-                .simultaneousGesture(TapGesture().onEnded {
-                    feedbackTrigger += 1
-                })
-            }
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 28)
+            shape.fill(LinearGradient(
+                colors: [Color(red: 48 / 255, green: 75 / 255, blue: 160 / 255),
+                         Color(red: 27 / 255, green: 45 / 255, blue: 108 / 255),
+                         Color(red: 17 / 255, green: 28 / 255, blue: 67 / 255)],
+                startPoint: .topTrailing, endPoint: .bottomLeading
+            ))
+            .overlay { shape.strokeBorder(.white.opacity(0.18), lineWidth: 1) }
         }
-        .padding(20)
+    }
+
+    private func weatherTip(_ message: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("오늘의 꿀팁")
+                .font(.headline.bold())
+                .foregroundStyle(FitcommitDesign.cardTitle)
+                .accessibilityAddTraits(.isHeader)
+            Text(message)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle()
-    }
-}
-
-struct FrequentClosetItemView: View {
-    var item: ClosetFrequencyItem
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(item.tint.opacity(0.12))
-                    .frame(height: 54)
-
-                Image(systemName: item.iconName)
-                    .symbolRenderingMode(.monochrome)
-                    .font(.system(size: 23, weight: .light, design: .rounded))
-                    .foregroundStyle(.secondary)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.name)
-                    .font(.system(.caption, design: .rounded).weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-
-                Text("\(item.count)회")
-                    .font(.system(.caption2, design: .rounded).weight(.bold))
-                    .foregroundStyle(.secondary)
-            }
-        }
         .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .fitcommitCardStyle(borderOpacity: 0.06)
+        .fitSurfaceCard(cornerRadius: 16)
     }
-}
 
-// AI 코디 추천 카드 (가로 스크롤용)
-struct OutfitCardView: View {
-    var title: String
-    var top: String
-    var bottom: String
-    var tint: Color
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 3D 옷장 썸네일 플레이스홀더
-            ZStack {
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(tint.opacity(0.1))
-                    .frame(width: 140, height: 140)
-                
-                Image(systemName: "tshirt")
-                    .symbolRenderingMode(.monochrome)
-                    .font(.system(size: 40, weight: .light))
-                    .foregroundStyle(.secondary)
+    private var locationLabel: some View {
+        Label {
+            if let area = location.areaName {
+                Text(verbatim: area)
+            } else {
+                Text(location.place == nil ? "현재 위치" : "내 위치 주변")
             }
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(.caption, design: .rounded).weight(.bold))
-                    .foregroundColor(tint)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(tint.opacity(0.15))
-                    .clipShape(Capsule())
-                
-                Text(top)
-                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                
-                Text(bottom)
-                    .font(.system(.caption, design: .rounded))
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
+        } icon: {
+            Image(systemName: "location.fill")
         }
-        .padding(16)
-        .fitcommitCardStyle()
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(weatherTint)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 7)
+            .background(.white.opacity(0.12), in: Capsule())
     }
-}
 
-struct SectionIconTitle: View {
-    var iconName: String
-    var title: String
-    var tint: Color
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: iconName)
-                .symbolRenderingMode(.monochrome)
-                .font(.system(.subheadline, design: .rounded).weight(.light))
-                .foregroundStyle(tint)
-
+    private func weatherStatus<Accessory: View>(
+        _ title: LocalizedStringKey, animates: Bool = false, @ViewBuilder accessory: () -> Accessory
+    ) -> some View {
+        VStack(spacing: 10) {
+            WeatherArtwork(image: "weather_badge_partly_cloudy", size: 86, animates: animates)
             Text(title)
-                .font(.system(.headline, design: .rounded).weight(.semibold))
-                .foregroundColor(.primary)
+                .font(.subheadline.weight(.medium))
+                .multilineTextAlignment(.center)
+                .foregroundStyle(weatherTint)
+            accessory()
         }
-        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, minHeight: 140)
+    }
+
+    private func temperature(_ weather: HomeWeather) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(weather.temperature)°")
+                .font(.system(size: temperatureSize, weight: .bold, design: .rounded))
+                .accessibilityLabel("현재 기온 \(weather.temperature)도")
+            Text(weather.conditionDisplay.title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(weatherTint)
+        }
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private func weatherIcon(_ weather: HomeWeather) -> some View {
+        WeatherArtwork(image: weather.conditionDisplay.image, size: 132, animates: true)
+    }
+
+    private func weatherMetric(_ title: LocalizedStringKey, value: String, icon: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(weatherTint)
+            Text(value).font(.title3.weight(.semibold))
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 15))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func attribution(_ weather: HomeWeather) -> some View {
+        Link(destination: weather.attributionUrl) {
+            AsyncImage(url: weather.logoUrl) { image in
+                image.resizable().scaledToFit().frame(width: 92, height: 13, alignment: .trailing)
+            } placeholder: {
+                Text("Apple Weather").font(.caption2).foregroundStyle(.white)
+            }
+            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Apple Weather 날씨 출처")
+    }
+
+    private func loadWeather(for place: WeatherPlace?) async {
+        loadFailed = false
+        guard weatherConnected, let place else { return }
+        do {
+            let result = try await HomeWeather.fetch(for: place)
+            try Task.checkCancellation()
+            guard weatherConnected, place == location.place else { return }
+            weather = result
+            loadedPlace = place
+        } catch {
+            guard weatherConnected, !Task.isCancelled, place == location.place else { return }
+            weather = nil
+            loadedPlace = place
+            loadFailed = true
+        }
     }
 }
 
-struct PremiumPressButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.975 : 1)
-            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
-    }
-}
+private struct WeatherArtwork: View {
+    let image: String
+    let size: CGFloat
+    let animates: Bool
 
-struct PremiumGlassCardModifier: ViewModifier {
-    var cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var playTap = false
 
-    func body(content: Content) -> some View {
-        content
-            .fitcommitCardStyle(cornerRadius: cornerRadius)
-    }
-}
-
-extension View {
-    func premiumGlassCard(cornerRadius: CGFloat) -> some View {
-        modifier(PremiumGlassCardModifier(cornerRadius: cornerRadius))
+    private struct Motion {
+        var mascotOffset = 0.0
+        var mascotOpacity = 1.0
+        var badgeScale = 1.0
+        var sparkOpacity = 0.0
     }
 
-    func minimalMaterialCard(cornerRadius: CGFloat) -> some View {
-        fitcommitCardStyle(cornerRadius: cornerRadius, borderOpacity: 0.07)
+    var body: some View {
+        Group {
+            if animates && !reduceMotion {
+                Self.artwork(image: image, size: size, motion: Motion())
+                    .keyframeAnimator(initialValue: Motion(), trigger: playTap) { _, motion in
+                        Self.artwork(image: image, size: size, motion: motion)
+                    } keyframes: { _ in
+                        KeyframeTrack(\.mascotOffset) {
+                            MoveKeyframe(0.12)
+                            CubicKeyframe(0, duration: 0.24)
+                            CubicKeyframe(-0.075, duration: 0.14)
+                            SpringKeyframe(0, duration: 0.30)
+                        }
+                        KeyframeTrack(\.mascotOpacity) {
+                            MoveKeyframe(0)
+                            LinearKeyframe(1, duration: 0.2)
+                        }
+                        KeyframeTrack(\.badgeScale) {
+                            LinearKeyframe(1, duration: 0.24)
+                            CubicKeyframe(0.92, duration: 0.14)
+                            SpringKeyframe(1, duration: 0.30)
+                        }
+                        KeyframeTrack(\.sparkOpacity) {
+                            LinearKeyframe(0, duration: 0.34)
+                            LinearKeyframe(1, duration: 0.04)
+                            LinearKeyframe(0, duration: 0.23)
+                        }
+                    }
+                    .task(id: image) { playTap.toggle() }
+            } else {
+                Self.artwork(image: image, size: size, motion: Motion())
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private nonisolated static func artwork(image: String, size: CGFloat, motion: Motion) -> some View {
+        ZStack(alignment: .topLeading) {
+            Image(image)
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 0.75, height: size * 0.75)
+                .scaleEffect(motion.badgeScale)
+                .position(x: size * 0.38, y: size * 0.41)
+
+            Image("weather_fitcommit_mascot")
+                .resizable()
+                .scaledToFit()
+                .frame(width: size * 0.54, height: size * 0.54)
+                .position(x: size * (0.73 + motion.mascotOffset), y: size * 0.70)
+                .opacity(motion.mascotOpacity)
+
+            Image(systemName: "sparkle")
+                .font(.system(size: size * 0.14, weight: .semibold))
+                .foregroundStyle(Color(red: 1, green: 0.88, blue: 0.65))
+                .position(x: size * 0.59, y: size * 0.59)
+                .opacity(motion.sparkOpacity)
+        }
+        .clipped()
     }
 }
 
 #Preview {
-    NavigationStack {
-        HomeView()
-    }
-    .modelContainer(for: [UserProfile.self, BodyProfile.self, ClosetItem.self], inMemory: true)
+    HomeView()
+        .modelContainer(for: [UserProfile.self, BodyProfile.self, ClosetItem.self], inMemory: true)
 }
