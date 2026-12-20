@@ -157,4 +157,21 @@ OpenCV/KMeans 기반 대표 색상 추출을 위해 기존 이미지 처리 패�
 - style tag와 season 규칙을 실제 앱 데이터 기준으로 보정해야 함
 - 이미지 품질이 낮은 경우의 오류 메시지와 fallback 기준을 더 세밀하게 만들어야 함
 - Supabase Storage `clothing-images` 업로드 후 저장된 이미지를 `/predict`로 다시 보낼 수 있게 연동해야 함
-- 업로드된 이미지 기반 AI 재분석과 벡터화를 연결해야 함
+## 옷장 CLIP 인덱싱
+
+Supabase 프로젝트에 `Backend/app/db/closet_clip_migration.sql`을 한 번 적용한 뒤 서버의 Python 3.11 환경에서 실행한다.
+서버 환경 변수 또는 `Backend/.env`에서 같은 프로젝트의 `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`를 읽는다.
+DB 연결에는 비공개 스키마와 Storage 메타데이터를 읽고 임베딩을 쓸 수 있는 서버 권한이 필요하다.
+
+```bash
+python -m pip install -r AI/requirements-clip.txt
+python AI/clip_worker.py
+```
+
+서버에서 주기적으로 실행하려면 `python AI/clip_worker.py --interval 600`을 사용한다.
+최초 실행 시 고정된 CLIP ViT-B/32 모델과 20개 상황·스타일 문구를 준비한다.
+비공개 clothing-images 버킷의 계정별 경로에서 배경 제거본을 우선 읽고, 원본도 없으면 건너뛴다.
+의류 ID와 Storage 객체 ID·수정 시각을 대조해 변경분만 처리한다. 실패한 사진은 다음 실행 때 재시도한다.
+소프트 삭제되거나 원본이 교체된 항목은 즉시 검색에서 빠진다. 영구 삭제 시 의류 벡터도 함께 삭제된다.
+`patri_clip_matches`는 로그인한 사용자의 옷장에서만 코사인 유사도 순으로 최대 100개를 반환한다.
+`p_label`에는 `work.clean` 등의 문구 키를, 특정 옷과 유사한 항목을 찾으려면 `p_anchor`에 해당 의류 UUID를 지정한다.

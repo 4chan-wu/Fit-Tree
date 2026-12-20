@@ -18,7 +18,6 @@ const preferences: Record<string, RegExp> = {
   clean: /미니멀|무지|셔츠|슬랙스|단정|minimal|plain|slacks|classic/i,
   relaxed: /캐주얼|와이드|루즈|후드|편한|casual|wide|loose|hood/i,
   bold: /포인트|패턴|스트릿|프린트|pattern|street|print|graphic/i,
-
 };
 
 export function validChoice(occasion: unknown, style: unknown) {
@@ -33,14 +32,43 @@ function neutral(color = "") {
   return Math.max(...channels) - Math.min(...channels) < 38;
 }
 
-export function rankOutfits(rows: Garment[], occasion: string, style: string) {
+export type ClipMatch = { clothing_id: string; category: string; similarity: number };
+
+const itemTerms: Record<string, RegExp> = {
+  top: /상의|셔츠|니트|블라우스|후드|shirt|knit|blouse|hoodie/i,
+  bottom: /하의|팬츠|슬랙스|바지|스커트|데님|pants|slacks|jeans|skirt|trousers/i,
+  shoes: /신발|스니커즈|로퍼|운동화|부츠|shoes|sneakers|loafers|boots/i,
+  dress: /원피스|드레스|dress/i,
+  outer: /아우터|재킷|자켓|코트|가디건|jacket|coat|blazer|cardigan/i,
+};
+
+export function suggestedSlot(category: string, answer: string) {
+  return Object.hasOwn(itemTerms, category) && itemTerms[category].test(answer);
+}
+
+export function promptLabel(text: string) {
+  const occasion = /출근|면접|회사|office|interview|workwear/i.test(text) ? "work"
+    : /학교|등교|캠퍼스|school|campus/i.test(text) ? "school"
+    : /데이트|date night/i.test(text) ? "date"
+    : /산책|외출|walk/i.test(text) ? "walk" : "auto";
+  const style = /깔끔|미니멀|단정|minimal|polished/i.test(text) ? "clean"
+    : /편안|편하게|캐주얼|relaxed|casual/i.test(text) ? "relaxed"
+    : /포인트|화려|bold/i.test(text) ? "bold" : "auto";
+  return occasion + "." + style;
+}
+
+export function rankOutfits(rows: Garment[], occasion: string, style: string, matches: ClipMatch[] = []) {
+  const scores = new Map(matches.map(match => [match.clothing_id, match.similarity]));
   const slots = ["top", "bottom", "dress", "shoes", "outer"];
   const month = new Date().getUTCMonth();
   const season = ["winter", "spring", "summer", "fall"][Math.floor(((month + 1) % 12) / 3)];
   const ranked = rows.filter(row => slots.includes(row.main_category)).map(row => {
     const labels = [row.display_name, row.subcategory, ...(row.style_tags ?? [])].join(" ");
     const basic = neutral(row.main_color ?? "");
-    const score = (preferences[occasion]?.test(labels) ? 4 : 0)
+    // A .05 cosine difference contributes one point. Unindexed items retain their rule score.
+    const similarity = scores.get(String(row.id));
+    const visual = similarity == null ? 0 : Math.max(-2, Math.min(2, (similarity - 0.23) * 20));
+    const score = visual + (preferences[occasion]?.test(labels) ? 4 : 0)
       + (preferences[style]?.test(labels) ? 3 : 0)
       + (row.season?.includes(season) ? 2 : 0)
       + (style === "clean" && basic ? 2 : 0)

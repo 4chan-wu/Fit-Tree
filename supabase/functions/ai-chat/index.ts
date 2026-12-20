@@ -1,4 +1,4 @@
-import { rankOutfits, validChoice } from "./outfits.ts";
+import { type ClipMatch, promptLabel, suggestedSlot, rankOutfits, validChoice } from "./outfits.ts";
 import { corsHeaders, errorMessage, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
 
@@ -51,6 +51,15 @@ Deno.serve(async (req) => {
 
   try {
     const { user, userClient, adminClient } = await requireUser(req);
+    async function matches(label: string): Promise<ClipMatch[]> {
+      const { data, error } = await userClient.rpc("patri_clip_matches", { p_label: label });
+      if (error) {
+        console.warn("Closet vector search unavailable", error.code);
+        return [];
+      }
+      return data ?? [];
+    }
+
     const body = await readRequest(req);
     if (new URL(req.url).pathname.endsWith("/outfits")) {
       const { occasion, style } = body ?? {};
@@ -66,7 +75,8 @@ Deno.serve(async (req) => {
         rows.push(...data);
         if (data.length < 100) break;
       }
-      return json(rankOutfits(rows, occasion, style));
+      const visual = await matches(occasion + "." + style);
+      return json(rankOutfits(rows, occasion, style, visual));
     }
     if (!body || typeof body.room_id !== "number" || !Number.isSafeInteger(body.room_id)
       || body.room_id <= 0 || typeof body.content !== "string" || !body.content.trim()) {
@@ -94,10 +104,12 @@ Deno.serve(async (req) => {
       .in("sender_type", ["user", "assistant"]).order("id", { ascending: false }).limit(20);
     if (messagesError) throw messagesError;
 
-    const input = (messages ?? []).reverse().map((message) => ({
-      role: message.sender_type === "assistant" ? "assistant" : "user",
-      content: typeof message.content === "string" ? message.content.slice(0, 2000) : "",
-    }));
+    const input = (messages ?? []).reverse().map((message) => {
+      const assistant = message.sender_type === "assistant";
+      const text = typeof message.content === "string" ? message.content : "";
+      const previous = assistant ? text.split(/\n\n(?:내 옷장 후보|From your closet) · /)[0] : text;
+      return { role: assistant ? "assistant" : "user", content: previous.slice(0, 2000) };
+    });
     const current = photo ? [
       { type: "text", text: content },
       { type: "image_url", image_url: { url: "data:image/jpeg;base64," + photo, detail: "low" } },
@@ -110,13 +122,32 @@ Deno.serve(async (req) => {
         model: chatModel,
         reasoning_effort: "none",
         max_completion_tokens: 300,
-        messages: [{ role: "system", content: "You are 패트리, a friendly personal stylist. Reply concisely in the language of the user. Use the conversation for follow-up questions. When given a photo, briefly identify the garment and color before giving advice. Earlier photos are unavailable. Ask about the occasion, clothes or weather when needed." }, ...input, { role: "user", content: current }],
+        messages: [{ role: "system", content: "You are 패트리, a friendly personal stylist. Reply concisely in the language of the user. Use the conversation for follow-up questions. When given a photo, briefly identify the garment and color before giving advice. Earlier photos are unavailable. Give styling advice without assuming ownership. Closet matches are displayed separately. Ask about the occasion, clothes or weather when needed." }, ...input, { role: "user", content: current }],
       }),
     });
     if (!openAIResponse.ok) throw new Error(`OpenAI request failed: ${openAIResponse.status}`);
     const openAI = await openAIResponse.json();
-    const answer = openAI.choices?.[0]?.message?.content?.trim();
+    let answer = openAI.choices?.[0]?.message?.content?.trim();
     if (!answer) throw new Error("OpenAI response was empty.");
+
+    if (photo || /내 옷장|내 옷으로|보유한 옷|my (closet|wardrobe)/i.test(content)) {
+      // Match the suggested style locally. Keep private names out of OpenAI requests.
+      const visual = await matches(promptLabel(content + " " + answer));
+      const categories = new Set<string>();
+      const ids = visual.filter(item => {
+        if (categories.has(item.category)) return false;
+        categories.add(item.category);
+        return true;
+      }).map(item => item.clothing_id);
+      if (ids.length) {
+        const { data } = await userClient.from("clothes").select("main_category,display_name,subcategory")
+          .eq("user_id", user.id).is("deleted_at", null).in("id", ids);
+        const names = (data ?? []).filter(row => suggestedSlot(row.main_category, answer))
+          .map(row => (row.display_name || row.subcategory || "").replace(/[\r\n]/g, " ").slice(0, 40))
+          .filter(Boolean).slice(0, 3);
+        if (names.length) answer += "\n\n" + (/[가-힣]/.test(answer) ? "내 옷장 후보 · " : "From your closet · ") + names.join(" · ");
+      }
+    }
 
     const { error: insertError } = await adminClient.from("chat_messages").insert([
       { chat_room_id: body.room_id, sender_type: "user", message_type: "text", content: photo ? "📷 " + content : content },
