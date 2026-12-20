@@ -82,8 +82,8 @@ android {
         applicationId "intellispace.Fittree"
         minSdk 24
         targetSdk 36
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1.0"
 
         buildConfigField "String", "SUPABASE_URL", "\"${supabaseValue('SUPABASE_URL', 'https://iuplvspexcgvhonqgfag.supabase.co')}\""
         buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseValue('SUPABASE_ANON_KEY')}\""
@@ -114,7 +114,7 @@ android {
             buildConfigField "boolean", "AI_CHAT_ENABLED", "true"
         }
         release {
-            buildConfigField "boolean", "AI_CHAT_ENABLED", providers.gradleProperty("enableAiChat").orElse("false").get().toBoolean().toString()
+            buildConfigField "boolean", "AI_CHAT_ENABLED", providers.gradleProperty("enableAiChat").orElse("true").get().toBoolean().toString()
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }
