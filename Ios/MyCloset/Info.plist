@@ -8,6 +8,8 @@
 	<string>현재 위치 주변의 날씨와 옷차림 팁을 보여드리기 위해 위치를 사용합니다.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>홈에서 오늘 일정을 보여드리고, 사용자가 요청한 일정 추가·편집·삭제를 기기 캘린더에 반영합니다. 일정은 핏트리 서버로 보내지 않습니다.</string>
+	<key>FITCOMMIT_AI_CHAT_ENABLED</key>
+	<string>$(FITCOMMIT_AI_CHAT_ENABLED)</string>
 	<key>FITCOMMIT_SUPABASE_ANON_KEY</key>
 	<string>$(FITCOMMIT_SUPABASE_ANON_KEY)</string>
 	<key>FITCOMMIT_ANALYSIS_URL</key>

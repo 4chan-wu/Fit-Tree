@@ -507,4 +507,18 @@
     <string name="closet_no_results_instruction">Change your search or filters to see more clothes.</string>
     <string name="closet_clear_filters">Clear Search and Filters</string>
     <string name="closet_loading_items">Loading clothes…</string>
+    <string name="patri_history">Chat history</string>
+    <string name="patri_empty">No conversations yet.</string>
+    <string name="patri_loading">Loading conversations…</string>
+    <string name="patri_sending">Patri is writing a reply…</string>
+    <string name="patri_retry">Try again</string>
+    <string name="patri_limit">Keep your message to 1,000 characters or fewer.</string>
+    <string name="patri_error">Could not connect to chat. Please try again shortly.</string>
+    <string name="patri_consent">To generate a reply, recent messages in this conversation are sent to OpenAI. Your chat history is saved to your account.</string>
+    <string name="patri_agree">Agree and send</string>
+    <string name="patri_new">New conversation</string>
+    <string name="patri_quota">Chat limit reached. Please try again later.</string>
+    <string name="patri_disabled">AI chat is currently unavailable.</string>
+    <string name="patri_occasion">Plan an outfit for tomorrow</string>
+    <string name="patri_quiz">Try a fashion quiz</string>
 </resources>

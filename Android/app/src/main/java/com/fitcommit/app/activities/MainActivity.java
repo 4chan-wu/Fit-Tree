@@ -124,6 +124,7 @@ public class MainActivity extends ThemedActivity {
 
         tabHome.setOnClickListener(v -> showHome());
         tabCloset.setOnClickListener(v -> showCloset());
+        tabAi.setVisibility(BuildConfig.AI_CHAT_ENABLED ? View.VISIBLE : View.GONE);
         tabAi.setOnClickListener(v -> showAiLanding());
         tabProfile.setOnClickListener(v -> showProfile());
 
@@ -1072,7 +1073,11 @@ public class MainActivity extends ThemedActivity {
         setSelectedTab(tabAi);
         View view = inflate(R.layout.screen_ai_landing);
         view.findViewById(R.id.startChatButton).setOnClickListener(v -> startActivity(new Intent(this, AIChatActivity.class)));
-        view.findViewById(R.id.chatHistoryButton).setOnClickListener(v -> UiUtils.toast(this, getString(R.string.chat_history_later)));
+        view.findViewById(R.id.chatHistoryButton).setOnClickListener(v -> openChatHistory());
+    }
+
+    private void openChatHistory() {
+        startActivity(new Intent(this, AIChatActivity.class).putExtra(AIChatActivity.EXTRA_HISTORY, true));
     }
 
     private void showProfile() {
@@ -1090,6 +1095,9 @@ public class MainActivity extends ThemedActivity {
                 startActivity(new Intent(this, ProfileEditActivity.class)));
         view.findViewById(R.id.startBodyMeasurementButton).setOnClickListener(v ->
                 startActivity(new Intent(this, BodyMeasureActivity.class)));
+        View chatHistory = view.findViewById(R.id.profileChatHistory);
+        chatHistory.setVisibility(BuildConfig.AI_CHAT_ENABLED ? View.VISIBLE : View.GONE);
+        chatHistory.setOnClickListener(v -> openChatHistory());
         view.findViewById(R.id.bodyMeasurementHistoryButton).setOnClickListener(v ->
                 startActivity(new Intent(this, BodyMeasurementHistoryActivity.class)));
 

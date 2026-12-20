@@ -46,6 +46,10 @@
             android:layout_marginTop="12dp" android:drawableStart="@drawable/ic_profile_measure" android:drawableEnd="@drawable/ic_schedule_chevron"
             android:text="@string/profile_measure" />
 
+        <Button android:id="@+id/profileChatHistory" style="@style/FitProfileRow"
+            android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_tab_sparkles" android:drawableEnd="@drawable/ic_schedule_chevron"
+            android:visibility="gone" android:text="@string/patri_history" />
+
         <Button android:id="@+id/bodyMeasurementHistoryButton" style="@style/FitProfileRow"
             android:layout_marginTop="7dp" android:drawableStart="@drawable/ic_profile_history" android:drawableEnd="@drawable/ic_schedule_chevron"
             android:text="@string/profile_history" />

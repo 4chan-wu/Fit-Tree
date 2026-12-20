@@ -2,11 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:id="@+id/chatRoot"
     android:background="@drawable/bg_app_gradient"
     android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingTop="24dp"
-    android:paddingBottom="8dp">
+    android:paddingBottom="0dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -26,6 +26,7 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/chatTitle"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -56,6 +57,25 @@
             android:orientation="vertical" />
     </ScrollView>
 
+    <TextView
+        android:id="@+id/chatStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="@color/fit_text"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/chatRetry"
+        style="@style/FitButton.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:text="@string/patri_retry"
+        android:visibility="gone" />
+
     <com.fitcommit.app.views.ResponsiveContentLayout
         android:id="@+id/chatInputContainer"
         android:layout_width="match_parent"
@@ -67,17 +87,6 @@
         android:paddingBottom="16dp"
         android:clipToPadding="false">
 
-        <Button
-            android:id="@+id/attachButton"
-            style="@style/FitButton.Secondary"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:padding="0dp"
-            android:text="@string/ui_003"
-            android:textAllCaps="false"
-            android:textColor="@color/fit_text"
-            android:textSize="20sp" />
-
         <EditText
             android:id="@+id/messageEditText"
             android:layout_width="0dp"
@@ -87,7 +96,8 @@
             android:background="@drawable/bg_input"
             android:hint="@string/ui_004"
             android:importantForAutofill="no"
-            android:inputType="textCapSentences|textMultiLine"
+            android:inputType="textCapSentences"
+            android:imeOptions="actionSend"
             android:paddingHorizontal="14dp"
             android:singleLine="true" />
 

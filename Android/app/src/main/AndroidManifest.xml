@@ -60,6 +60,7 @@
             android:exported="false" />
         <activity
             android:name=".activities.AIChatActivity"
+            android:windowSoftInputMode="adjustResize"
             android:exported="false" />
         <activity
             android:name=".activities.ProfileEditActivity"

@@ -509,4 +509,18 @@
     <string name="closet_no_results_instruction">검색어나 필터를 바꿔 다시 찾아보세요.</string>
     <string name="closet_clear_filters">검색·필터 초기화</string>
     <string name="closet_loading_items">옷 불러오는 중…</string>
+    <string name="patri_history">채팅 기록</string>
+    <string name="patri_empty">아직 대화 기록이 없어요.</string>
+    <string name="patri_loading">대화 기록을 불러오는 중…</string>
+    <string name="patri_sending">패트리가 답변을 작성하고 있어요…</string>
+    <string name="patri_retry">다시 시도</string>
+    <string name="patri_limit">메시지는 1000자 이하로 입력해주세요.</string>
+    <string name="patri_error">채팅에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.</string>
+    <string name="patri_consent">답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다.</string>
+    <string name="patri_agree">동의하고 보내기</string>
+    <string name="patri_new">새 대화</string>
+    <string name="patri_quota">채팅 요청 한도에 도달했습니다. 잠시 후 다시 시도해주세요.</string>
+    <string name="patri_disabled">현재 AI 채팅을 사용할 수 없습니다.</string>
+    <string name="patri_occasion">내일 일정 맞춤 코디</string>
+    <string name="patri_quiz">패션 상식 퀴즈</string>
 </resources>

@@ -1,1 +1,3 @@
+FITCOMMIT_AI_CHAT_ENABLED = NO
+FITCOMMIT_AI_CHAT_ENABLED[config=Debug] = YES
 #include? "Supabase.local.xcconfig"

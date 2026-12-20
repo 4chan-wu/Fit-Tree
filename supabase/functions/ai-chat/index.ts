@@ -59,27 +59,16 @@ Deno.serve(async (req) => {
     if (quotaError) throw quotaError;
     if (reserved !== true) return json({ error: "채팅 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." }, 429);
 
-    const { error: insertError } = await adminClient.from("chat_messages").insert({
-      chat_room_id: body.room_id,
-      sender_type: "user",
-      message_type: "text",
-      content,
-    });
-    if (insertError) throw insertError;
-
-    if (!room.title) {
-      await userClient.from("chat_rooms").update({ title: content.slice(0, 30) }).eq("id", body.room_id);
-    }
-
     const { data: messages, error: messagesError } = await userClient
-      .from("chat_messages").select("content").eq("chat_room_id", body.room_id).eq("sender_type", "user")
-      .order("id", { ascending: false }).limit(20);
+      .from("chat_messages").select("sender_type,content").eq("chat_room_id", body.room_id)
+      .in("sender_type", ["user", "assistant"]).order("id", { ascending: false }).limit(20);
     if (messagesError) throw messagesError;
 
     const input = (messages ?? []).reverse().map((message) => ({
-      role: "user",
-      content: typeof message.content === "string" ? message.content.slice(0, 1000) : "",
+      role: message.sender_type === "assistant" ? "assistant" : "user",
+      content: typeof message.content === "string" ? message.content.slice(0, 2000) : "",
     }));
+    input.push({ role: "user", content });
     const openAIResponse = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       signal: AbortSignal.timeout(15000),
@@ -87,7 +76,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         model: "gpt-4o-mini",
         max_tokens: 300,
-        messages: [{ role: "system", content: "You are a concise Korean fashion coordinator." }, ...input],
+        messages: [{ role: "system", content: "You are 패트리, a friendly personal stylist. Reply concisely in the language of the user. Use the conversation for follow-up questions. You only see chat text. Ask about the occasion, clothes or weather when needed." }, ...input],
       }),
     });
     if (!openAIResponse.ok) throw new Error(`OpenAI request failed: ${openAIResponse.status}`);
@@ -95,15 +84,15 @@ Deno.serve(async (req) => {
     const answer = openAI.choices?.[0]?.message?.content?.trim();
     if (!answer) throw new Error("OpenAI response was empty.");
 
-    const { error: aiInsertError } = await adminClient.from("chat_messages").insert({
-      chat_room_id: body.room_id,
-      sender_type: "assistant",
-      message_type: "text",
-      content: answer,
-      model_name: "gpt-4o-mini",
-    });
-    if (aiInsertError) throw aiInsertError;
-    await userClient.from("chat_rooms").update({ updated_at: new Date().toISOString() }).eq("id", body.room_id);
+    const { error: insertError } = await adminClient.from("chat_messages").insert([
+      { chat_room_id: body.room_id, sender_type: "user", message_type: "text", content },
+      { chat_room_id: body.room_id, sender_type: "assistant", message_type: "text", content: answer, model_name: "gpt-4o-mini" },
+    ]);
+    if (insertError) throw insertError;
+    await userClient.from("chat_rooms").update({
+      updated_at: new Date().toISOString(),
+      ...(!room.title && { title: content.slice(0, 30) }),
+    }).eq("id", body.room_id);
     await adminClient.from("ai_request_logs").insert({
       user_id: user.id,
       chat_room_id: body.room_id,

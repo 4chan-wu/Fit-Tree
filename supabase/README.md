@@ -40,6 +40,8 @@ CASCADE 마이그레이션을 확인함. 테스트 계정 두 개로 다른 계�
 AI 채팅은 서버에서 기본적으로 비활성화됨. 공개하기 전에
 `Backend/app/db/ai_chat_launch_hardening_migration.sql`을 적용하고, 클라이언트의 메시지 직접 쓰기가
 거부되는지 확인함. 활성화는 `AI_CHAT_ENABLED=true`를 별도로 설정했을 때에만 이뤄짐.
+iOS의 AI 코디 탭은 Debug 빌드에서 표시됨. 테스트 계정으로 대화 전송과 기록 재열기를 확인한 뒤 배포용 빌드 설정에서 `FITCOMMIT_AI_CHAT_ENABLED=YES`로 활성화함.
+Android에서도 Debug 빌드에서 패트리 채팅과 기록을 확인할 수 있으며, 배포 빌드에서는 Gradle 옵션 `-PenableAiChat=true`로 활성화함.
 초기 호출 한도는 계정당 분당 5회, 전체 UTC 하루 500회이며 초과 시 OpenAI에 요청을 보내지 않음.
 
 ## 이메일 가입 인증

@@ -1,24 +1,22 @@
 import SwiftUI
-import PhotosUI
-import UniformTypeIdentifiers
-import UIKit
 
 struct AIChatView: View {
-    let chatRoomID: UUID?
+    let chatRoomID: Int64?
     @Binding private var isTabBarHidden: Bool
     private let hidesTabBarOnAppear: Bool
 
     @State private var messages: [Message] = [.patriWelcome]
     @State private var draftMessage = ""
-    @State private var pendingAttachments: [ChatAttachment] = []
-    @State private var selectedPhotoItems: [PhotosPickerItem] = []
-    @State private var isPhotoPickerPresented = false
-    @State private var isFileImporterPresented = false
-    @State private var isCameraPresented = false
+    @State private var activeRoom: Int64?
+    @State private var isSending = false
+    @State private var historyReady = false
+    @State private var errorText: String?
+    @State private var consentPrompt: String?
+    @State private var hasConsented = false
     @State private var feedbackTrigger = 0
 
     init(
-        chatRoomID: UUID? = nil,
+        chatRoomID: Int64? = nil,
         isTabBarHidden: Binding<Bool> = .constant(false),
         hidesTabBarOnAppear: Bool = false
     ) {
@@ -35,9 +33,9 @@ struct AIChatView: View {
                         if message.id == messages.first?.id && !message.isUser {
                             WelcomeMessageBubble(
                                 message: message,
-                                showsSuggestions: messages.count == 1
+                                showsSuggestions: messages.count == 1 && historyReady && !isSending
                             ) { suggestion in
-                                sendSuggestion(suggestion)
+                                prepareToSend(suggestion.title)
                             }
                             .id(message.id)
                             .messageTransition()
@@ -56,14 +54,18 @@ struct AIChatView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
-                ComposerDock(
-                    text: $draftMessage,
-                    attachments: $pendingAttachments,
-                    onCamera: presentCamera,
-                    onPhotoLibrary: { isPhotoPickerPresented = true },
-                    onFile: { isFileImporterPresented = true },
-                    onSend: sendDraftMessage
-                )
+                VStack(spacing: 8) {
+                    if let errorText {
+                        Text(errorText).font(.footnote).foregroundStyle(.secondary)
+                        if !historyReady {
+                            Button("다시 시도") { Task { await loadHistory() } }
+                        }
+                    } else if isSending || !historyReady {
+                        ProgressView()
+                    }
+                    ChatInputBar(text: $draftMessage) { prepareToSend(draftMessage) }
+                        .disabled(isSending || !historyReady)
+                }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
                 .padding(.bottom, 8)
@@ -89,114 +91,69 @@ struct AIChatView: View {
         }
         .fitLocalizedNavigationTitle("AI 패트리")
         .navigationBarTitleDisplayMode(.inline)
-        .photosPicker(
-            isPresented: $isPhotoPickerPresented,
-            selection: $selectedPhotoItems,
-            maxSelectionCount: 8,
-            matching: .images
-        )
-        .onChange(of: selectedPhotoItems) { _, items in
-            Task {
-                await loadPhotoAttachments(from: items)
+        .task { await loadHistory() }
+        .alert("패트리와 대화하기", isPresented: Binding(
+            get: { consentPrompt != nil }, set: { if !$0 { consentPrompt = nil } }
+        ), presenting: consentPrompt) { prompt in
+            Button("취소", role: .cancel) {}
+            Button("동의하고 보내기") {
+                hasConsented = true
+                send(prompt)
             }
-        }
-        .fileImporter(
-            isPresented: $isFileImporterPresented,
-            allowedContentTypes: [.image, .pdf, .text, .plainText, .item],
-            allowsMultipleSelection: true
-        ) { result in
-            handleImportedFiles(result)
-        }
-        .sheet(isPresented: $isCameraPresented) {
-            CameraPicker { image in
-                pendingAttachments.append(ChatAttachment(image: image, fileName: "카메라 사진"))
-            }
-            .ignoresSafeArea()
+        } message: { _ in
+            Text("답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다.")
         }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.65), trigger: feedbackTrigger)
     }
 
-    private func presentCamera() {
-        guard UIImagePickerController.isSourceTypeAvailable(.camera) else { return }
-        isCameraPresented = true
+    private func loadHistory() async {
+        guard !historyReady else { return }
+        errorText = nil
+        do {
+            if let chatRoomID {
+                activeRoom = chatRoomID
+                let history = try await PatriChatService.messages(in: chatRoomID)
+                messages = [.patriWelcome] + history.map { Message(content: $0.content, isUser: $0.sender_type == "user") }
+            }
+            historyReady = true
+        } catch {
+            errorText = error.localizedDescription
+        }
     }
 
-    private func sendDraftMessage() {
-        let content = draftMessage.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !content.isEmpty || !pendingAttachments.isEmpty else { return }
-
-        let attachments = pendingAttachments
-        draftMessage = ""
-        pendingAttachments.removeAll()
-
-        appendConversation(
-            userContent: content,
-            attachments: attachments,
-            patriContent: response(for: content, attachmentCount: attachments.count)
-        )
+    private func prepareToSend(_ text: String) {
+        let content = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard historyReady, !isSending, !content.isEmpty else { return }
+        guard content.utf16.count <= 1000 else {
+            errorText = String(localized: "메시지는 1000자 이하로 입력해주세요.")
+            return
+        }
+        if hasConsented { send(content) } else { consentPrompt = content }
     }
 
-    private func sendSuggestion(_ suggestion: PatriSuggestion) {
-        appendConversation(userContent: suggestion.title, patriContent: suggestion.response)
-    }
-
-    private func appendConversation(
-        userContent: String,
-        attachments: [ChatAttachment] = [],
-        patriContent: String
-    ) {
+    private func send(_ content: String) {
+        guard !isSending else { return }
+        isSending = true
+        errorText = nil
         feedbackTrigger += 1
-
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
-            messages.append(Message(content: userContent, isUser: true, attachments: attachments))
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-            withAnimation(.spring(response: 0.48, dampingFraction: 0.84)) {
-                messages.append(Message(content: patriContent, isUser: false))
-            }
-        }
-    }
-
-    private func response(for content: String, attachmentCount: Int) -> String {
-        if attachmentCount > 0 {
-            return "첨부해주신 \(attachmentCount)개 자료를 확인했어요. 사진의 실루엣과 색감을 기준으로 보면, 전체 톤을 하나로 묶고 작은 포인트만 남기는 쪽이 가장 세련돼 보여요."
-        }
-
-        return "좋은 질문이에요. 지금 옷장 데이터와 오늘의 분위기를 함께 보면, 한 가지 포인트만 선명하게 잡는 스타일이 가장 좋아 보여요. 원하시면 상의, 하의, 신발까지 바로 조합해드릴게요."
-    }
-
-    @MainActor
-    private func loadPhotoAttachments(from items: [PhotosPickerItem]) async {
-        for item in items {
-            guard let data = try? await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data) else { continue }
-
-            pendingAttachments.append(ChatAttachment(image: image, fileName: "사진"))
-        }
-
-        selectedPhotoItems.removeAll()
-    }
-
-    private func handleImportedFiles(_ result: Result<[URL], Error>) {
-        guard case .success(let urls) = result else { return }
-
-        for url in urls {
-            let isAccessing = url.startAccessingSecurityScopedResource()
-            defer {
-                if isAccessing {
-                    url.stopAccessingSecurityScopedResource()
+        draftMessage = ""
+        let outgoing = Message(content: content, isUser: true)
+        messages.append(outgoing)
+        Task {
+            defer { isSending = false }
+            do {
+                let room: Int64
+                if let activeRoom { room = activeRoom } else {
+                    room = try await PatriChatService.createRoom(for: content)
+                    activeRoom = room
                 }
+                let answer = try await PatriChatService.send(content, to: room)
+                messages.append(Message(content: answer, isUser: false))
+            } catch {
+                messages.removeAll { $0.id == outgoing.id }
+                draftMessage = content
+                errorText = error.localizedDescription
             }
-
-            let image = UIImage(contentsOfFile: url.path)
-            pendingAttachments.append(
-                ChatAttachment(
-                    image: image,
-                    fileURL: url,
-                    fileName: url.lastPathComponent
-                )
-            )
         }
     }
 
@@ -213,49 +170,25 @@ struct Message: Identifiable {
     let id = UUID()
     let content: String
     let isUser: Bool
-    let attachments: [ChatAttachment]
-
-    init(content: String, isUser: Bool, attachments: [ChatAttachment] = []) {
-        self.content = content
-        self.isUser = isUser
-        self.attachments = attachments
-    }
-
     static let patriWelcome = Message(
         content: "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요.",
         isUser: false
     )
 }
 
-struct ChatAttachment: Identifiable {
-    let id = UUID()
-    var image: UIImage?
-    var fileURL: URL?
-    var fileName: String
-
-    init(image: UIImage? = nil, fileURL: URL? = nil, fileName: String) {
-        self.image = image
-        self.fileURL = fileURL
-        self.fileName = fileName
-    }
-}
-
 private struct PatriSuggestion: Identifiable {
     let id = UUID()
     let iconName: String
     let title: String
-    let response: String
 
     static let all: [PatriSuggestion] = [
         PatriSuggestion(
             iconName: "calendar",
-            title: "내일 일정 맞춤 코디",
-            response: "좋아요. 내일 일정과 날씨를 기준으로 차분하게 맞춰볼게요.\n\n오전 이동이 있고 저녁 약속까지 이어진다면, 구김이 적은 셔츠형 아우터에 와이드 슬랙스, 가벼운 스니커즈 조합을 추천해요. 낮에는 산뜻하고, 밤에는 너무 캐주얼해 보이지 않는 균형이 좋아요."
+            title: "내일 일정 맞춤 코디"
         ),
         PatriSuggestion(
             iconName: "lightbulb",
-            title: "패션 상식 퀴즈",
-            response: "좋아요, 패트리의 첫 번째 패션 퀴즈입니다.\n\nQ. 같은 컬러 계열 안에서 명도와 소재감을 다르게 조합해 깊이를 만드는 스타일링을 무엇이라고 부를까요?\n\n1. 톤온톤\n2. 컬러블로킹\n3. 애슬레저\n\n정답 번호를 골라주세요."
+            title: "패션 상식 퀴즈"
         )
     ]
 }
@@ -317,15 +250,6 @@ private struct MessageBubble: View {
             }
 
             VStack(alignment: message.isUser ? .trailing : .leading, spacing: 4) {
-                if !message.attachments.isEmpty {
-                    MessageAttachmentGrid(attachments: message.attachments)
-                        .mediaCardBackground()
-                        .frame(
-                            maxWidth: ChatBubbleLayout.maxBubbleWidth,
-                            alignment: message.isUser ? .trailing : .leading
-                        )
-                }
-
                 if !message.content.isEmpty {
                     Text(message.content)
                         .font(.system(.body, design: .rounded))
@@ -417,167 +341,16 @@ private struct SuggestionRow: View {
     }
 }
 
-private struct ComposerDock: View {
-    @Binding var text: String
-    @Binding var attachments: [ChatAttachment]
-    var onCamera: () -> Void
-    var onPhotoLibrary: () -> Void
-    var onFile: () -> Void
-    var onSend: () -> Void
-
-    var body: some View {
-        VStack(spacing: 10) {
-            if !attachments.isEmpty {
-                AttachmentPreviewBar(attachments: $attachments)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-
-            ChatInputBar(
-                text: $text,
-                hasAttachments: !attachments.isEmpty,
-                onCamera: onCamera,
-                onPhotoLibrary: onPhotoLibrary,
-                onFile: onFile,
-                onSend: onSend
-            )
-        }
-        .animation(.spring(response: 0.3, dampingFraction: 0.82), value: attachments.count)
-    }
-}
-
-private struct AttachmentPreviewBar: View {
-    @Binding var attachments: [ChatAttachment]
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(attachments) { attachment in
-                    AttachmentPreviewItem(attachment: attachment) {
-                        attachments.removeAll { $0.id == attachment.id }
-                    }
-                }
-            }
-            .padding(.horizontal, 4)
-            .padding(.vertical, 2)
-        }
-    }
-}
-
-private struct AttachmentPreviewItem: View {
-    let attachment: ChatAttachment
-    var onRemove: () -> Void
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            AttachmentThumbnail(attachment: attachment)
-                .frame(width: 74, height: 74)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.09), lineWidth: 1)
-                }
-
-            Button(action: onRemove) {
-                LucideSymbol("xmark.circle", size: 18, color: .primary)
-                    .padding(5)
-                    .background(.ultraThinMaterial)
-                    .clipShape(Circle())
-            }
-            .buttonStyle(PressButtonStyle())
-            .offset(x: 7, y: -7)
-        }
-        .padding(.top, 7)
-        .padding(.trailing, 7)
-    }
-}
-
-private struct AttachmentThumbnail: View {
-    let attachment: ChatAttachment
-
-    var body: some View {
-        ZStack {
-            if let image = attachment.image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.ultraThinMaterial)
-
-                VStack(spacing: 7) {
-                    LucideSymbol("doc", size: 22, color: .secondary)
-
-                    Text(attachment.fileName)
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 6)
-                }
-            }
-        }
-    }
-}
-
-private struct MessageAttachmentGrid: View {
-    let attachments: [ChatAttachment]
-
-    private var columns: [GridItem] {
-        Array(
-            repeating: GridItem(.fixed(ChatBubbleLayout.attachmentItemWidth), spacing: 8),
-            count: columnCount
-        )
-    }
-
-    private var columnCount: Int {
-        min(max(attachments.count, 1), 2)
-    }
-
-    private var gridWidth: CGFloat {
-        let itemWidth = ChatBubbleLayout.attachmentItemWidth * CGFloat(columnCount)
-        let spacing = CGFloat(columnCount - 1) * 8
-        return itemWidth + spacing
-    }
-
-    var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
-            ForEach(attachments) { attachment in
-                AttachmentThumbnail(attachment: attachment)
-                    .frame(
-                        width: ChatBubbleLayout.attachmentItemWidth,
-                        height: attachment.image == nil ? 82 : 104
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
-                    }
-            }
-        }
-        .frame(width: gridWidth, alignment: .leading)
-    }
-}
-
 private struct ChatInputBar: View {
     @Binding var text: String
-    let hasAttachments: Bool
-    var onCamera: () -> Void
-    var onPhotoLibrary: () -> Void
-    var onFile: () -> Void
     var onSend: () -> Void
 
     private var canSend: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasAttachments
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         HStack(spacing: 10) {
-            AttachmentMenuButton(
-                onCamera: onCamera,
-                onPhotoLibrary: onPhotoLibrary,
-                onFile: onFile
-            )
-
             TextField("패트리에게 물어보기", text: $text, axis: .vertical)
                 .font(.system(.body, design: .rounded))
                 .lineLimit(1...4)
@@ -607,35 +380,6 @@ private struct ChatInputBar: View {
     }
 }
 
-private struct AttachmentMenuButton: View {
-    var onCamera: () -> Void
-    var onPhotoLibrary: () -> Void
-    var onFile: () -> Void
-
-    var body: some View {
-        Menu {
-            Button(action: onCamera) {
-                Label("카메라 촬영", systemImage: "camera")
-            }
-
-            Button(action: onPhotoLibrary) {
-                Label("사진 보관함", systemImage: "photo.on.rectangle")
-            }
-
-            Button(action: onFile) {
-                Label("파일 첨부", systemImage: "doc")
-            }
-        } label: {
-            LucideSymbol("plus", size: 20, color: .secondary)
-                .frame(width: 34, height: 34)
-                .contentShape(Circle())
-        }
-        .menuOrder(.fixed)
-        .buttonStyle(PressButtonStyle())
-        .accessibilityLabel("첨부 메뉴 열기")
-    }
-}
-
 private struct LucideSymbol: View {
     let name: String
     let size: CGFloat
@@ -657,7 +401,6 @@ private struct LucideSymbol: View {
 
 private enum ChatBubbleLayout {
     static let maxBubbleWidth: CGFloat = 300
-    static let attachmentItemWidth: CGFloat = 118
 }
 
 private struct PressButtonStyle: ButtonStyle {
@@ -691,25 +434,9 @@ private struct BubbleBackgroundModifier: ViewModifier {
     }
 }
 
-private struct MediaCardBackgroundModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(3)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.09), lineWidth: 1)
-            }
-    }
-}
-
 private extension View {
     func bubbleBackground(isUser: Bool) -> some View {
         modifier(BubbleBackgroundModifier(isUser: isUser))
-    }
-
-    func mediaCardBackground() -> some View {
-        modifier(MediaCardBackgroundModifier())
     }
 
     func messageTransition() -> some View {
@@ -717,48 +444,6 @@ private extension View {
             insertion: .move(edge: .bottom).combined(with: .opacity),
             removal: .opacity
         ))
-    }
-}
-
-private struct CameraPicker: UIViewControllerRepresentable {
-    var onImagePicked: (UIImage) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> UIImagePickerController {
-        let picker = UIImagePickerController()
-        picker.sourceType = .camera
-        picker.delegate = context.coordinator
-        picker.allowsEditing = false
-        return picker
-    }
-
-    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) { }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(parent: self)
-    }
-
-    final class Coordinator: NSObject, UINavigationControllerDelegate, UIImagePickerControllerDelegate {
-        private let parent: CameraPicker
-
-        init(parent: CameraPicker) {
-            self.parent = parent
-        }
-
-        func imagePickerController(
-            _ picker: UIImagePickerController,
-            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
-        ) {
-            if let image = info[.originalImage] as? UIImage {
-                parent.onImagePicked(image)
-            }
-
-            parent.dismiss()
-        }
-
-        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-            parent.dismiss()
-        }
     }
 }
 

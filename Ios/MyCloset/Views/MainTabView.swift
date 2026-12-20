@@ -24,7 +24,9 @@ enum FitcommitTab: CaseIterable, Identifiable {
     case aiChat
     case profile
 
-    static let isAIChatEnabled = false
+    static var isAIChatEnabled: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "FITCOMMIT_AI_CHAT_ENABLED") as? String == "YES"
+    }
 
     static var visibleTabs: [Self] {
         allCases.filter { isAIChatEnabled || $0 != .aiChat }

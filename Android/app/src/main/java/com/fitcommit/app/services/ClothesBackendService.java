@@ -806,6 +806,16 @@ public class ClothesBackendService {
         connection.setRequestProperty("apikey", ApiClient.SUPABASE_ANON_KEY);
     }
 
+    String accessTokenForAccount(String owner) throws Exception {
+        synchronized (SESSION_REFRESH) {
+            if (!requireAuthenticatedUserId().equals(owner)) throw new java.io.IOException("Account changed");
+            refreshExpiredSession();
+            String token = tokenManager.getAccessToken();
+            if (!requireAuthenticatedUserId().equals(owner)) throw new java.io.IOException("Account changed");
+            return token;
+        }
+    }
+
     private void refreshSessionIfNeeded() throws Exception {
         synchronized (SESSION_REFRESH) {
             refreshExpiredSession();

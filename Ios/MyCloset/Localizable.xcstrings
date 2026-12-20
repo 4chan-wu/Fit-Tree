@@ -1,6 +1,76 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "패트리 채팅에서 전송에 동의하면 입력한 메시지와 같은 채팅방의 최근 대화를 OpenAI에 전달해 답변을 생성합니다. 채팅방 제목과 대화 기록은 Supabase에 계정별로 저장됩니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you agree to send a message in Patri chat, your message and recent messages in that conversation are sent to OpenAI to generate a reply. Conversation titles and messages are stored in Supabase under your account."
+          }
+        }
+      }
+    },
+    "메시지는 1000자 이하로 입력해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please keep your message to 1,000 characters or fewer."
+          }
+        }
+      }
+    },
+    "검색 결과가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No search results."
+          }
+        }
+      }
+    },
+    "아직 대화 기록이 없어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conversations yet."
+          }
+        }
+      }
+    },
+    "답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To generate a reply, recent messages in this conversation are sent to OpenAI. Your chat history is saved to your account."
+          }
+        }
+      }
+    },
+    "동의하고 보내기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agree and Send"
+          }
+        }
+      }
+    },
+    "패트리와 대화하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat with Patri"
+          }
+        }
+      }
+    },
     "신체 치수를 기록하고 내 옷장에 있는 옷으로 AI 코디를 추천받으세요." : {
       "localizations" : {
         "en" : {
