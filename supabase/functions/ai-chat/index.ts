@@ -2,6 +2,7 @@ import { corsHeaders, errorMessage, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
 
 type ChatRequest = { room_id: number; content: string };
+const chatModel = "gpt-6-luna";
 const maxBodyBytes = 8192;
 
 async function readChatRequest(req: Request): Promise<ChatRequest | null> {
@@ -74,8 +75,9 @@ Deno.serve(async (req) => {
       signal: AbortSignal.timeout(15000),
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
-        max_tokens: 300,
+        model: chatModel,
+        reasoning_effort: "none",
+        max_completion_tokens: 300,
         messages: [{ role: "system", content: "You are 패트리, a friendly personal stylist. Reply concisely in the language of the user. Use the conversation for follow-up questions. You only see chat text. Ask about the occasion, clothes or weather when needed." }, ...input],
       }),
     });
@@ -86,7 +88,7 @@ Deno.serve(async (req) => {
 
     const { error: insertError } = await adminClient.from("chat_messages").insert([
       { chat_room_id: body.room_id, sender_type: "user", message_type: "text", content },
-      { chat_room_id: body.room_id, sender_type: "assistant", message_type: "text", content: answer, model_name: "gpt-4o-mini" },
+      { chat_room_id: body.room_id, sender_type: "assistant", message_type: "text", content: answer, model_name: chatModel },
     ]);
     if (insertError) throw insertError;
     await userClient.from("chat_rooms").update({
@@ -97,7 +99,7 @@ Deno.serve(async (req) => {
       user_id: user.id,
       chat_room_id: body.room_id,
       request_type: "chat",
-      model_name: "gpt-4o-mini",
+      model_name: chatModel,
       request_payload: { room_id: body.room_id },
       response_payload: { success: true },
       success: true,

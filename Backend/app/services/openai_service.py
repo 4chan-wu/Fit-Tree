@@ -2,7 +2,7 @@ import os
 
 from openai import OpenAI
 
-MODEL_NAME = "gpt-4o-mini"
+MODEL_NAME = "gpt-6-luna"
 
 
 def call_openai_chat(messages: list[dict]) -> str:
@@ -16,6 +16,7 @@ def call_openai_chat(messages: list[dict]) -> str:
     response = client.responses.create(
         model=MODEL_NAME,
         input=messages,
+        reasoning={"effort": "none"},
         max_output_tokens=300,
     )
 

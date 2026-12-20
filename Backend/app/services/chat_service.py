@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-MODEL_NAME = "gpt-4o-mini"
+from app.services.openai_service import MODEL_NAME
 
 
 def make_chat_title(content: str) -> str:
