@@ -28,7 +28,6 @@ struct ClosetWorkspace: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
                 HStack(spacing: 8) {
                     searchField
                     seasonMenu
@@ -72,34 +71,31 @@ struct ClosetWorkspace: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await reload() }
-    }
-
-    private var header: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
-
-        return layout {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(isUnworn ? "안 입는 옷" : "내 옷장")
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(.primary)
-                    .accessibilityAddTraits(.isHeader)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
                 Text("\(items.count)개")
                     .font(.footnote.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            addMenu
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    addActions
+                } label: {
+                    Label("옷 추가", systemImage: "plus")
+                }
+            }
         }
+    }
+
+    @ViewBuilder private var addActions: some View {
+        Button(action: camera) { Label("사진 촬영하기", systemImage: "camera") }
+        Button(action: photoLibrary) { Label("갤러리에서 선택하기", systemImage: "photo.on.rectangle") }
     }
 
     private var addMenu: some View {
         Menu {
-            Button(action: camera) { Label("사진 촬영하기", systemImage: "camera") }
-            Button(action: photoLibrary) { Label("갤러리에서 선택하기", systemImage: "photo.on.rectangle") }
+            addActions
         } label: {
             Label("옷 추가", systemImage: "plus")
                 .font(.subheadline.weight(.bold))

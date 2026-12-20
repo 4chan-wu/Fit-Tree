@@ -65,7 +65,8 @@ struct ClosetView: View {
                 reload: reload
             )
             .background(FitcommitDesign.canvas.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .fitLocalizedNavigationTitle(showsUnworn ? "안 입는 옷" : "내 옷장")
+            .navigationBarTitleDisplayMode(.inline)
             .environment(\.isFloatingTabBarVisible, bridgedTabBarVisibility)
             .photosPicker(
                 isPresented: $isPhotoPickerPresented,

@@ -1,632 +1,6 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
-    "내 옷장으로 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Style my closet"
-          }
-        }
-      }
-    },
-    "내일 일정 맞춤 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plan an outfit for tomorrow"
-          }
-        }
-      }
-    },
-    "패션 상식 퀴즈" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try a fashion quiz"
-          }
-        }
-      }
-    },
-    "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hi, I’m Patri, your AI stylist. What would you like to wear today?"
-          }
-        }
-      }
-    },
-    "출근 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outfit for the office"
-          }
-        }
-      }
-    },
-    "학교 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outfit for school"
-          }
-        }
-      }
-    },
-    "비 오는 날 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outfit for a rainy day"
-          }
-        }
-      }
-    },
-    "쌀쌀한 날 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outfit for a chilly day"
-          }
-        }
-      }
-    },
-    "더운 날 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outfit for a hot day"
-          }
-        }
-      }
-    },
-    "사진 첨부" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attach photo"
-          }
-        }
-      }
-    },
-    "사진 제거" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove photo"
-          }
-        }
-      }
-    },
-    "카메라로 촬영" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take a photo"
-          }
-        }
-      }
-    },
-    "갤러리에서 선택" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose from gallery"
-          }
-        }
-      }
-    },
-    "사진 속 옷에 어울리는 코디를 추천해줘." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suggest an outfit for the clothing in this photo."
-          }
-        }
-      }
-    },
-    "선택한 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부한 사진은 핏트리 채팅 기록에 저장하지 않습니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your photo and recent general messages go to OpenAI. Attached photos are excluded from Fittree chat history."
-          }
-        }
-      }
-    },
-    "사진을 불러오지 못했어요. 다른 사진을 골라주세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could not load the photo. Please choose another."
-          }
-        }
-      }
-    },
-    "카메라를 사용할 수 없어요. 기기 설정에서 카메라 권한을 확인해주세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Camera unavailable. Check camera access in Settings."
-          }
-        }
-      }
-    },
-    "전송" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send"
-          }
-        }
-      }
-    },
-    "오늘 어디 가세요?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Where are you headed?"
-          }
-        }
-      }
-    },
-    "내 옷장에서 어울리는 조합을 찾아드릴게요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Let’s put together a look from your closet."
-          }
-        }
-      }
-    },
-    "학교" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "School"
-          }
-        }
-      }
-    },
-    "출근" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Work"
-          }
-        }
-      }
-    },
-    "데이트" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date"
-          }
-        }
-      }
-    },
-    "가벼운 외출" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Day out"
-          }
-        }
-      }
-    },
-    "패트리에게 맡기기" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surprise me"
-          }
-        }
-      }
-    },
-    "어떤 느낌이 좋아요?" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What’s your style?"
-          }
-        }
-      }
-    },
-    "깔끔하게" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Polished"
-          }
-        }
-      }
-    },
-    "편안하게" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Relaxed"
-          }
-        }
-      }
-    },
-    "포인트 있게" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bold"
-          }
-        }
-      }
-    },
-    "다시 고르기" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Start over"
-          }
-        }
-      }
-    },
-    "교체" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swap"
-          }
-        }
-      }
-    },
-    "다른 조합" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Another look"
-          }
-        }
-      }
-    },
-    "이 코디로 입을게요" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wear this look"
-          }
-        }
-      }
-    },
-    "오늘의 코디로 저장했어요" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved as today’s look"
-          }
-        }
-      }
-    },
-    "저장한 코디 보기" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View saved look"
-          }
-        }
-      }
-    },
-    "상의와 하의 또는 원피스를 옷장에 등록하면 코디를 만들 수 있어요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a top and bottom or a dress to get a look."
-          }
-        }
-      }
-    },
-    "저장했던 옷이 옷장에서 사라졌어요. 새 코디를 골라보세요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A saved piece is no longer available. Choose another look."
-          }
-        }
-      }
-    },
-    "내 옷장 열기" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open closet"
-          }
-        }
-      }
-    },
-    "옷장에서 어울리는 옷을 고르고 있어요…" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finding pieces in your closet…"
-          }
-        }
-      }
-    },
-    "옷장을 불러오지 못했어요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t load your closet."
-          }
-        }
-      }
-    },
-    "이 코디로 상담하기" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ask about this look"
-          }
-        }
-      }
-    },
-    "이 조합에서 더 잘 어울리게 입는 팁을 알려줘." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How can I style these pieces together?"
-          }
-        }
-      }
-    },
-    "대화 기록" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History"
-          }
-        }
-      }
-    },
-    "이전" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back"
-          }
-        }
-      }
-    },
-    "패트리의 자유 질문과 사진 분석에 동의하면 입력한 메시지, 첨부 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부 사진은 채팅 기록에 저장하지 않습니다. 대화와 추천 의류 정보는 Supabase에 계정별로 저장하며, 최근 저장한 스타일을 다음 추천에 활용합니다. 체형별 핏 조언을 요청하면 저장된 체형 유형만 조회합니다. 홈 일정과 날씨에 따른 선택지는 기기에서 만들며 선택한 문구만 전송합니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With your consent, Patri sends questions, attached photos and recent general messages to OpenAI. Chat history excludes attached photos. Supabase stores conversations and recommended clothing details under your account. Your last saved style informs future suggestions. Fit tips use only your saved shape category on request. Calendar and weather suggestions are created on your device. Only the label you select is sent."
-          }
-        }
-      }
-    },
-    "메시지는 1000자 이하로 입력해주세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please keep your message to 1,000 characters or fewer."
-          }
-        }
-      }
-    },
-    "검색 결과가 없습니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No search results."
-          }
-        }
-      }
-    },
-    "아직 대화 기록이 없어요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No conversations yet."
-          }
-        }
-      }
-    },
-    "대화와 추천 코디를 계정에 저장합니다. 자유 질문과 사진 분석에는 최근 일반 대화를 OpenAI에 보냅니다. 옷장 코디와 선택 버튼은 핏트리에서 처리합니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chats and outfit cards are saved to your account. For free-form questions and photos, recent general messages go to OpenAI. Fittree handles guided outfit choices."
-          }
-        }
-      }
-    },
-    "동의하고 보내기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agree and Send"
-          }
-        }
-      }
-    },
-    "패트리와 대화하기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chat with Patri"
-          }
-        }
-      }
-    },
-    "신체 치수를 기록하고 내 옷장에 있는 옷으로 AI 코디를 추천받으세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Record your measurements and get AI outfit suggestions using clothes from your closet."
-          }
-        }
-      }
-    },
-    "내 체형에 맞는 코디" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Find outfits that fit you"
-          }
-        }
-      }
-    },
-    "종류와 색상, 계절별로 옷을 정리하고 원하는 옷을 찾아보세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Browse your clothes by type, color, and season to find what you need."
-          }
-        }
-      }
-    },
-    "AI가 옷을 분석해요" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Let AI sort your clothes"
-          }
-        }
-      }
-    },
-    "옷을 촬영하거나 사진 보관함에서 골라 내 옷장에 추가하세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Take a photo or choose one from your library to add an item to your closet."
-          }
-        }
-      }
-    },
-    "사진 한 장으로 옷 등록" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add clothes with a photo"
-          }
-        }
-      }
-    },
-    "시작하기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Get Started"
-          }
-        }
-      }
-    },
-    "다음" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next"
-          }
-        }
-      }
-    },
-    "건너뛰기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skip"
-          }
-        }
-      }
-    },
     "@가 포함된 이메일을 입력해주세요." : {
       "localizations" : {
         "en" : {
@@ -638,9 +12,6 @@
       }
     },
     "%@ cm" : {
-
-    },
-    "%lld" : {
 
     },
     "%lld%%" : {
@@ -742,6 +113,7 @@
       }
     },
     "AI 패션 어시스턴트, 패트리에게 물어보세요!" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -758,6 +130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Patry AI"
+          }
+        }
+      }
+    },
+    "AI가 옷을 분석해요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let AI sort your clothes"
           }
         }
       }
@@ -819,26 +201,6 @@
     "Fittree" : {
 
     },
-    "핏트리 지원 요청" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Contact Fittree Support"
-          }
-        }
-      }
-    },
-    "핏트리는 회원 인증과 디지털 옷장 제공에 필요한 정보만 처리합니다." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fittree processes the information needed to authenticate members and provide a digital wardrobe."
-          }
-        }
-      }
-    },
     "HEX 색상" : {
       "localizations" : {
         "en" : {
@@ -866,6 +228,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bags"
+          }
+        }
+      }
+    },
+    "가벼운 외출" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day out"
           }
         }
       }
@@ -912,12 +285,42 @@
         }
       }
     },
+    "갤러리에서 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from gallery"
+          }
+        }
+      }
+    },
     "갤러리에서 선택하기" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose from Photo Library"
+          }
+        }
+      }
+    },
+    "건너뛰기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
+    "검색 결과가 없습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No search results."
           }
         }
       }
@@ -1105,6 +508,17 @@
         }
       }
     },
+    "교체" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swap"
+          }
+        }
+      }
+    },
     "구름 조금" : {
       "localizations" : {
         "en" : {
@@ -1235,6 +649,17 @@
         }
       }
     },
+    "깔끔하게" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polished"
+          }
+        }
+      }
+    },
     "나의 공간 & 신체" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1340,6 +765,39 @@
         }
       }
     },
+    "내 옷장 열기" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open closet"
+          }
+        }
+      }
+    },
+    "내 옷장에서 어울리는 조합을 찾아드릴게요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let’s put together a look from your closet."
+          }
+        }
+      }
+    },
+    "내 옷장으로 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style my closet"
+          }
+        }
+      }
+    },
     "내 위치 날씨" : {
       "localizations" : {
         "en" : {
@@ -1391,6 +849,16 @@
         }
       }
     },
+    "내 체형에 맞는 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find outfits that fit you"
+          }
+        }
+      }
+    },
     "내 활동" : {
       "localizations" : {
         "en" : {
@@ -1417,6 +885,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes"
+          }
+        }
+      }
+    },
+    "내일 일정 맞춤 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan an outfit for tomorrow"
           }
         }
       }
@@ -1472,12 +951,34 @@
         }
       }
     },
+    "다른 조합" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another look"
+          }
+        }
+      }
+    },
     "다리 길이" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leg Length"
+          }
+        }
+      }
+    },
+    "다시 고르기" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start over"
           }
         }
       }
@@ -1498,6 +999,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Measure again"
+          }
+        }
+      }
+    },
+    "다음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
           }
         }
       }
@@ -1552,6 +1063,49 @@
         }
       }
     },
+    "대화 기록" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
+    "대화와 추천 코디를 계정에 저장합니다. 자유 질문과 사진 분석에는 최근 일반 대화를 OpenAI에 보냅니다. 옷장 코디와 선택 버튼은 핏트리에서 처리합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats and outfit cards are saved to your account. For free-form questions and photos, recent general messages go to OpenAI. Fittree handles guided outfit choices."
+          }
+        }
+      }
+    },
+    "더운 날 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for a hot day"
+          }
+        }
+      }
+    },
+    "데이트" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
     "동기화 상태" : {
       "localizations" : {
         "en" : {
@@ -1578,6 +1132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync will retry for eligible measurements when you open Scan History."
+          }
+        }
+      }
+    },
+    "동의하고 보내기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agree and Send"
           }
         }
       }
@@ -1649,6 +1213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notes or event details"
+          }
+        }
+      }
+    },
+    "메시지는 1000자 이하로 입력해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please keep your message to 1,000 characters or fewer."
           }
         }
       }
@@ -1826,6 +1400,17 @@
         }
       }
     },
+    "비 오는 날 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for a rainy day"
+          }
+        }
+      }
+    },
     "비가 내려요. 외출할 때 우산을 챙기세요." : {
       "localizations" : {
         "en" : {
@@ -1897,11 +1482,42 @@
       }
     },
     "사진 보관함" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo Library"
+          }
+        }
+      }
+    },
+    "사진 속 옷에 어울리는 코디를 추천해줘." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest an outfit for the clothing in this photo."
+          }
+        }
+      }
+    },
+    "사진 제거" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove photo"
+          }
+        }
+      }
+    },
+    "사진 첨부" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach photo"
           }
         }
       }
@@ -1927,12 +1543,32 @@
         }
       }
     },
+    "사진 한 장으로 옷 등록" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add clothes with a photo"
+          }
+        }
+      }
+    },
     "사진과 기본 카테고리는 기기 옷장에 남아 있어 닫은 뒤에도 확인할 수 있습니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The photo and basic category stay in your wardrobe on this device when you close this screen."
+          }
+        }
+      }
+    },
+    "사진을 불러오지 못했어요. 다른 사진을 골라주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the photo. Please choose another."
           }
         }
       }
@@ -2019,6 +1655,17 @@
         }
       }
     },
+    "상의와 하의 또는 원피스를 옷장에 등록하면 코디를 만들 수 있어요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a top and bottom or a dress to get a look."
+          }
+        }
+      }
+    },
     "상태" : {
       "localizations" : {
         "en" : {
@@ -2098,6 +1745,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connected services"
+          }
+        }
+      }
+    },
+    "선택한 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부한 사진은 핏트리 채팅 기록에 저장하지 않습니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your photo and recent general messages go to OpenAI. Attached photos are excluded from Fittree chat history."
           }
         }
       }
@@ -2305,6 +1962,16 @@
         }
       }
     },
+    "시작하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Started"
+          }
+        }
+      }
+    },
     "시행일 2026.10.14" : {
       "localizations" : {
         "en" : {
@@ -2397,12 +2064,33 @@
         }
       }
     },
+    "신체 치수를 기록하고 내 옷장에 있는 옷으로 AI 코디를 추천받으세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record your measurements and get AI outfit suggestions using clothes from your closet."
+          }
+        }
+      }
+    },
     "실명" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Full Name"
+          }
+        }
+      }
+    },
+    "쌀쌀한 날 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for a chilly day"
           }
         }
       }
@@ -2424,6 +2112,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Item Type"
+          }
+        }
+      }
+    },
+    "아직 대화 기록이 없어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conversations yet."
           }
         }
       }
@@ -2454,6 +2152,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fog or haze"
+          }
+        }
+      }
+    },
+    "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi, I’m Patri, your AI stylist. What would you like to wear today?"
           }
         }
       }
@@ -2515,6 +2224,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shoulder Width"
+          }
+        }
+      }
+    },
+    "어떤 느낌이 좋아요?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s your style?"
           }
         }
       }
@@ -2600,6 +2320,17 @@
         }
       }
     },
+    "오늘 어디 가세요?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where are you headed?"
+          }
+        }
+      }
+    },
     "오늘 일교차가 %lld°예요. 겹쳐 입을 옷을 챙기세요." : {
       "localizations" : {
         "en" : {
@@ -2656,6 +2387,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today’s Outfit Pick"
+          }
+        }
+      }
+    },
+    "오늘의 코디로 저장했어요" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved as today’s look"
           }
         }
       }
@@ -2742,6 +2484,16 @@
         }
       }
     },
+    "옷을 촬영하거나 사진 보관함에서 골라 내 옷장에 추가하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo or choose one from your library to add an item to your closet."
+          }
+        }
+      }
+    },
     "옷장" : {
       "localizations" : {
         "en" : {
@@ -2823,6 +2575,17 @@
         }
       }
     },
+    "옷장에서 어울리는 옷을 고르고 있어요…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding pieces in your closet…"
+          }
+        }
+      }
+    },
     "옷장으로 돌아가기" : {
       "localizations" : {
         "en" : {
@@ -2859,6 +2622,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn’t load your wardrobe"
+          }
+        }
+      }
+    },
+    "옷장을 불러오지 못했어요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load your closet."
           }
         }
       }
@@ -3087,6 +2861,17 @@
         }
       }
     },
+    "이 조합에서 더 잘 어울리게 입는 팁을 알려줘." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How can I style these pieces together?"
+          }
+        }
+      }
+    },
     "이 측정 기록을 삭제할까요?" : {
       "localizations" : {
         "en" : {
@@ -3103,6 +2888,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Events in this calendar are read-only."
+          }
+        }
+      }
+    },
+    "이 코디로 상담하기" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask about this look"
+          }
+        }
+      }
+    },
+    "이 코디로 입을게요" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wear this look"
           }
         }
       }
@@ -3214,6 +3021,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How We Use Information"
+          }
+        }
+      }
+    },
+    "이전" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
           }
         }
       }
@@ -3386,6 +3204,7 @@
       }
     },
     "읽지 않은 메시지 %lld개" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3525,6 +3344,17 @@
         }
       }
     },
+    "저장한 코디 보기" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View saved look"
+          }
+        }
+      }
+    },
     "저장할 수 있는 캘린더가 없어요." : {
       "localizations" : {
         "en" : {
@@ -3555,12 +3385,33 @@
         }
       }
     },
+    "저장했던 옷이 옷장에서 사라졌어요. 새 코디를 골라보세요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A saved piece is no longer available. Choose another look."
+          }
+        }
+      }
+    },
     "적용" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apply"
+          }
+        }
+      }
+    },
+    "전송" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
           }
         }
       }
@@ -3652,6 +3503,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type"
+          }
+        }
+      }
+    },
+    "종류와 색상, 계절별로 옷을 정리하고 원하는 옷을 찾아보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browse your clothes by type, color, and season to find what you need."
           }
         }
       }
@@ -3759,6 +3620,7 @@
       }
     },
     "첨부 메뉴 열기" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3814,6 +3676,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Newest"
+          }
+        }
+      }
+    },
+    "출근" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Work"
+          }
+        }
+      }
+    },
+    "출근 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for the office"
           }
         }
       }
@@ -3889,11 +3773,22 @@
       }
     },
     "카메라 촬영" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Take a Photo"
+          }
+        }
+      }
+    },
+    "카메라로 촬영" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo"
           }
         }
       }
@@ -3904,6 +3799,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The camera is unavailable"
+          }
+        }
+      }
+    },
+    "카메라를 사용할 수 없어요. 기기 설정에서 카메라 권한을 확인해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera unavailable. Check camera access in Settings."
           }
         }
       }
@@ -4010,6 +3915,7 @@
       }
     },
     "파일 첨부" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4029,12 +3935,35 @@
         }
       }
     },
+    "패션 상식 퀴즈" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a fashion quiz"
+          }
+        }
+      }
+    },
     "패트리(AI 코디)" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Patry, AI Stylist"
+          }
+        }
+      }
+    },
+    "패트리에게 맡기기" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surprise me"
           }
         }
       }
@@ -4045,6 +3974,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask Patry"
+          }
+        }
+      }
+    },
+    "패트리와 대화하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat with Patri"
+          }
+        }
+      }
+    },
+    "패트리의 자유 질문과 사진 분석에 동의하면 입력한 메시지, 첨부 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부 사진은 채팅 기록에 저장하지 않습니다. 대화와 추천 의류 정보는 Supabase에 계정별로 저장하며, 최근 저장한 스타일을 다음 추천에 활용합니다. 체형별 핏 조언을 요청하면 저장된 체형 유형만 조회합니다. 홈 일정과 날씨에 따른 선택지는 기기에서 만들며 선택한 문구만 전송합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With your consent, Patri sends questions, attached photos and recent general messages to OpenAI. Chat history excludes attached photos. Supabase stores conversations and recommended clothing details under your account. Your last saved style informs future suggestions. Fit tips use only your saved shape category on request. Calendar and weather suggestions are created on your device. Only the label you select is sent."
+          }
+        }
+      }
+    },
+    "편안하게" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relaxed"
+          }
+        }
+      }
+    },
+    "포인트 있게" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bold"
           }
         }
       }
@@ -4079,6 +4050,26 @@
         }
       }
     },
+    "핏트리 지원 요청" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact Fittree Support"
+          }
+        }
+      }
+    },
+    "핏트리는 회원 인증과 디지털 옷장 제공에 필요한 정보만 처리합니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fittree processes the information needed to authenticate members and provide a digital wardrobe."
+          }
+        }
+      }
+    },
     "하의" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4086,6 +4077,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bottoms"
+          }
+        }
+      }
+    },
+    "학교" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "School"
+          }
+        }
+      }
+    },
+    "학교 코디" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for school"
           }
         }
       }

@@ -317,7 +317,7 @@ public class MainActivity extends ThemedActivity {
             loading = header.findViewById(R.id.closetLoading);
             status = header.findViewById(R.id.backendStatusContainer);
             statusText = header.findViewById(R.id.backendSyncStatusText);
-            count = header.findViewById(R.id.closetCountText);
+            count = root.findViewById(R.id.closetCountText);
             selector = header.findViewById(R.id.wardrobeSelectButton);
             sort = header.findViewById(R.id.closetSortButton);
             search = header.findViewById(R.id.closetSearchInput);
@@ -381,7 +381,7 @@ public class MainActivity extends ThemedActivity {
                 });
             });
             header.findViewById(R.id.backendRefreshButton).setOnClickListener(v -> load());
-            header.findViewById(R.id.addClothingButton).setOnClickListener(this::addItem);
+            root.findViewById(R.id.addClothingButton).setOnClickListener(this::addItem);
             bindCategories();
             header.requestFocus();
         }
