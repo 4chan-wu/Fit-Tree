@@ -102,8 +102,8 @@ SUPABASE_CLOTHING_BUCKET=clothing-images
    ```
 
 3. GitHub Pages에서 `/docs` 폴더를 공개하고 Play Console에 아래 주소를 등록함.
-   - 개인정보처리방침: `https://4chan-wu.github.io/Fit-Commit/privacy-policy.html`
-   - 계정 삭제: `https://4chan-wu.github.io/Fit-Commit/account-deletion.html`
+   - 개인정보처리방침: `https://4chan-wu.github.io/Fit-Tree/privacy-policy.html`
+   - 계정 삭제: `https://4chan-wu.github.io/Fit-Tree/account-deletion.html`
 4. 업로드 키를 준비함. 현재 로컬에서는 `fitcommit-upload.jks`와 `upload-key.password`를 자동으로 읽어 서명함. 두 파일은 Git에서 제외되며, 앱 업데이트에 계속 필요하므로 반드시 별도의 안전한 위치에 함께 백업함. 다른 환경에서는 `keystore.properties.example`을 `keystore.properties`로 복사해 기존 키를 연결할 수 있음.
 5. 다음 명령으로 lint와 서명된 AAB를 생성함.
 

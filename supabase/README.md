@@ -66,7 +66,7 @@ deno test --allow-sys=homedir --allow-env --no-lock supabase/functions/ai-chat/c
 
 GitHub Pages에 `docs/auth/callback.html`을 배포한 뒤, 운영 Supabase의
 **Authentication → URL Configuration**에서 **Site URL**과 **Redirect URLs**에
-`https://4chan-wu.github.io/Fit-Commit/auth/callback.html`을 설정함. Site URL은
+`https://4chan-wu.github.io/Fit-Tree/auth/callback.html`을 설정함. Site URL은
 이동 주소를 보내지 않는 예전 앱 버전의 기본 주소로 사용됨.
 Confirm sign up 메일은 Supabase가 이동 주소를 포함해 생성하는 `{{ .ConfirmationURL }}`을 사용함.
 설정 후 새 인증 메일을 발급해 브라우저에서 결과를 확인하고 앱에서 로그인함.

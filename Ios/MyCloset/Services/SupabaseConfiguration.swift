@@ -2,7 +2,7 @@ import Foundation
 
 enum SupabaseConfiguration {
     private static let defaultProjectURL = "https://iuplvspexcgvhonqgfag.supabase.co"
-    static let signUpRedirectURL = "https://4chan-wu.github.io/Fit-Commit/auth/callback.html"
+    static let signUpRedirectURL = "https://4chan-wu.github.io/Fit-Tree/auth/callback.html"
 
     static var projectURL: URL? {
         configuredURL(key: "FITCOMMIT_SUPABASE_URL") ?? URL(string: defaultProjectURL)

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PrivacyPolicyView: View {
-    private static let site = URL(string: "https://4chan-wu.github.io/Fit-Commit/")!
+    private static let site = URL(string: "https://4chan-wu.github.io/Fit-Tree/")!
     static let publicURL = site.appendingPathComponent("privacy-policy.html")
 
     var body: some View {
@@ -34,7 +34,7 @@ struct PrivacyPolicyView: View {
                 policySection("삭제 및 문의") {
                     Text("마이페이지에서 계정 삭제를 선택하면 계정을 직접 삭제할 수 있습니다. 공개 지원 요청에는 비밀번호나 사진 등 민감한 정보를 작성하지 마세요.")
                     Link("계정 삭제 안내", destination: Self.site.appendingPathComponent("account-deletion.html"))
-                    Link("핏트리 지원 요청", destination: URL(string: "https://github.com/4chan-wu/Fit-Commit/issues/new")!)
+                    Link("핏트리 지원 요청", destination: URL(string: "https://github.com/4chan-wu/Fit-Tree/issues/new")!)
                 }
                 Link("웹에서 개인정보처리방침 보기", destination: Self.publicURL)
             }
