@@ -1,0 +1,8 @@
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <Button android:id="@+id/historyBackButton" style="@style/FitButton.Tertiary"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:minHeight="44dp" android:text="@string/action_back" />
+
+    <TextView android:id="@+id/historyTitle" style="@style/FitPageHeading" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginVertical="14dp" />
+</merge>

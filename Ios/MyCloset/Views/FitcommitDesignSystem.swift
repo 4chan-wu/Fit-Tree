@@ -91,6 +91,11 @@ extension View {
         modifier(FitResponsiveContentModifier(maxWidth: maxWidth))
     }
 
+    func fitFormBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background(FitcommitDesign.canvas.ignoresSafeArea())
+    }
+
     func fitSurfaceCard(cornerRadius: CGFloat = FitcommitDesign.cardRadius) -> some View {
         modifier(FitSurfaceCardModifier(cornerRadius: cornerRadius))
     }

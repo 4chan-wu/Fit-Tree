@@ -9,13 +9,7 @@
         android:layout_gravity="center_horizontal" android:orientation="vertical"
         android:paddingHorizontal="20dp" android:paddingVertical="16dp">
 
-        <Button android:id="@+id/bodyHistoryBackButton" style="@style/FitButton.Tertiary"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:minHeight="44dp" android:text="@string/action_back" />
-
-        <TextView style="@style/FitPageHeading" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginVertical="14dp"
-            android:text="@string/profile_history" />
+        <include layout="@layout/history_header" />
 
         <LinearLayout android:id="@+id/bodyHistorySummaryCard"
             android:layout_width="match_parent" android:layout_height="wrap_content"

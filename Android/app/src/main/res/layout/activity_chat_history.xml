@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chatRoot"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/fit_bg" android:fillViewport="true">
+
+    <com.fitcommit.app.views.ResponsiveContentLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal" android:orientation="vertical"
+        android:paddingHorizontal="20dp" android:paddingVertical="16dp">
+
+        <include layout="@layout/history_header" />
+
+        <TextView android:id="@+id/chatStatus"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite" android:background="@drawable/bg_card"
+            android:padding="28dp" android:layout_marginBottom="8dp"
+            android:textColor="@color/fit_text_secondary" android:textSize="14sp"
+            android:visibility="gone" />
+
+        <Button android:id="@+id/chatRetry" style="@style/FitButton.Secondary"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp" android:minHeight="44dp"
+            android:text="@string/patri_retry" android:visibility="gone" />
+
+        <LinearLayout android:id="@+id/messageContainer"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </com.fitcommit.app.views.ResponsiveContentLayout>
+</ScrollView>

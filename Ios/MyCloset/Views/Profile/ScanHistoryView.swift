@@ -148,13 +148,7 @@ struct ScanHistoryView: View {
     }
 
     private func historyRow(_ profile: BodyProfile) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "ruler")
-                .font(.headline)
-                .foregroundStyle(FitcommitDesign.cardTitle)
-                .frame(width: 40, height: 40)
-                .background(FitcommitDesign.cardTitle.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityHidden(true)
+        FitHistoryRow(systemImage: "ruler") {
             VStack(alignment: .leading, spacing: 4) {
                 Text(profile.date.formatted(.dateTime.year().month().day().hour().minute().locale(locale)))
                     .font(.subheadline.weight(.semibold))
@@ -167,16 +161,7 @@ struct ScanHistoryView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 6)
-            Image(systemName: "chevron.forward")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
         }
-        .multilineTextAlignment(.leading)
-        .foregroundStyle(.primary)
-        .padding(13)
-        .fitSurfaceCard(cornerRadius: 16)
     }
 
     private func deleteButton(_ profile: BodyProfile) -> some View {

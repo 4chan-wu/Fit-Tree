@@ -172,8 +172,8 @@ struct MyProfileView: View {
                     .foregroundColor(.red)
                     .padding(.horizontal, 18)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .fitcommitCardStyle()
+                    .frame(minHeight: 54)
+                    .fitSurfaceCard()
                 }
                 .buttonStyle(.plain)
 
@@ -187,7 +187,7 @@ struct MyProfileView: View {
 
                 Spacer().frame(height: 120)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, FitcommitDesign.horizontalPadding)
             .padding(.top, 16)
             .fitResponsiveContent()
         }
@@ -207,6 +207,7 @@ struct MyProfileView: View {
             Text(AppLanguage.text(accountDeletionMessage, locale: locale))
         }
         .fitLocalizedNavigationTitle("마이 페이지")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showHistory) {
             if let accountID = authManager.currentUserID {
                 tabBarHiddenDestination {
@@ -257,14 +258,14 @@ struct MyProfileView: View {
                 VStack(spacing: 10) {
                     Text(displayNickname)
                         .font(.title3.bold())
-                        .foregroundStyle(isNicknameMissing ? Color.accentColor : Color.primary)
+                        .foregroundStyle(isNicknameMissing ? FitcommitDesign.cardTitle : Color.primary)
 
                     ProfileEditCTA(isProminent: isNicknameMissing)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(20)
-            .fitcommitCardStyle()
+            .fitSurfaceCard()
             .padding(.vertical, 4)
         }
         .buttonStyle(.plain)
@@ -301,8 +302,8 @@ struct MyProfileView: View {
             Image(systemName: "person.circle.fill")
                 .resizable()
                 .frame(width: 80, height: 80)
-                .foregroundColor(.accentColor)
-                .background(Circle().fill(Color.accentColor.opacity(0.1)))
+                .foregroundColor(FitcommitDesign.cardTitle)
+                .background(Circle().fill(FitcommitDesign.cardTitle.opacity(0.1)))
         }
     }
 
@@ -405,7 +406,7 @@ private struct ProfileActionRow: View {
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 54)
-        .fitcommitCardStyle()
+        .fitSurfaceCard()
     }
 }
 
@@ -420,16 +421,16 @@ private struct ProfileEditCTA: View {
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.bold))
         }
-        .foregroundColor(isProminent ? .white : .accentColor)
+        .foregroundColor(isProminent ? .white : FitcommitDesign.cardTitle)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background {
             Capsule()
-                .fill(isProminent ? Color.accentColor : Color.accentColor.opacity(0.15))
+                .fill(isProminent ? FitcommitDesign.primary : FitcommitDesign.cardTitle.opacity(0.15))
         }
         .overlay {
             Capsule()
-                .strokeBorder(Color.accentColor.opacity(isProminent ? 0 : 0.18), lineWidth: 1)
+                .strokeBorder(FitcommitDesign.cardTitle.opacity(isProminent ? 0 : 0.18), lineWidth: 1)
         }
         .accessibilityLabel(isProminent ? "내 정보 설정하기" : "프로필 정보 수정하기")
     }
@@ -442,7 +443,7 @@ private struct ProfileCardContainer<Content: View>: View {
         content()
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .fitcommitCardStyle()
+            .frame(minHeight: 54)
+            .fitSurfaceCard()
     }
 }

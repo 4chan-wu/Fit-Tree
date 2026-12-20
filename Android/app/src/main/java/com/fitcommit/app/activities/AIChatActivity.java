@@ -146,27 +146,41 @@ public class AIChatActivity extends ThemedActivity {
         super.onCreate(saved);
         if (!BuildConfig.AI_CHAT_ENABLED) { finish(); return; }
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        setContentView(R.layout.activity_ai_chat);
+        history = getIntent().getBooleanExtra(EXTRA_HISTORY, false);
+        setContentView(history ? R.layout.activity_chat_history : R.layout.activity_ai_chat);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.chatRoot), (view, insets) -> {
             var safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime()
                     | WindowInsetsCompat.Type.displayCutout());
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             return insets;
         });
-        history = getIntent().getBooleanExtra(EXTRA_HISTORY, false);
-        adapter = new ChatMessageAdapter(this);
         container = findViewById(R.id.messageContainer);
+        status = findViewById(R.id.chatStatus);
+        findViewById(R.id.chatRetry).setOnClickListener(v -> work.load(history));
+        if (history) {
+            ((TextView) findViewById(R.id.historyTitle)).setText(R.string.patri_history);
+            findViewById(R.id.historyBackButton).setOnClickListener(v -> finish());
+        } else {
+            bindChat(saved);
+        }
+        work = (Work) getLastNonConfigurationInstance();
+        if (work == null) {
+            long room = saved == null ? getIntent().getLongExtra(ROOM, 0) : saved.getLong(ROOM);
+            work = new Work(new ChatService(this), room);
+            work.ready = !history && room == 0;
+            if (saved != null) work.restoredDraft = saved.getString("pendingDraft");
+        }
+    }
+
+    private void bindChat(Bundle saved) {
+        adapter = new ChatMessageAdapter(this);
+        findViewById(R.id.backText).setOnClickListener(v -> finish());
         scroll = findViewById(R.id.chatScroll);
         draft = findViewById(R.id.messageEditText);
         if (saved == null && getIntent().hasExtra(Intent.EXTRA_TEXT)) {
             draft.setText(getIntent().getStringExtra(Intent.EXTRA_TEXT));
             draft.setSelection(draft.length());
         }
-        status = findViewById(R.id.chatStatus);
-        ((TextView) findViewById(R.id.chatTitle)).setText(history ? R.string.patri_history : R.string.ui_002);
-        findViewById(R.id.chatInputContainer).setVisibility(history ? View.GONE : View.VISIBLE);
-        findViewById(R.id.backText).setOnClickListener(v -> finish());
-        findViewById(R.id.chatRetry).setOnClickListener(v -> work.load(history));
         findViewById(R.id.sendButton).setOnClickListener(v -> prepareSend());
         findViewById(R.id.chatPhotoAdd).setOnClickListener(v -> choosePhoto());
         findViewById(R.id.chatPhotoRemove).setOnClickListener(v -> {
@@ -186,13 +200,6 @@ public class AIChatActivity extends ThemedActivity {
             prepareSend();
             return true;
         });
-        work = (Work) getLastNonConfigurationInstance();
-        if (work == null) {
-            long room = saved == null ? getIntent().getLongExtra(ROOM, 0) : saved.getLong(ROOM);
-            work = new Work(new ChatService(this), room);
-            work.ready = !history && room == 0;
-            if (saved != null) work.restoredDraft = saved.getString("pendingDraft");
-        }
     }
 
     @Override protected void onStart() {
@@ -328,11 +335,15 @@ public class AIChatActivity extends ThemedActivity {
         if (history) {
             container.removeAllViews();
             for (ChatService.Room room : work.rooms) {
-                Button button = new Button(this);
-                button.setText(room.title);
-                button.setAllCaps(false);
-                button.setOnClickListener(v -> startActivity(new Intent(this, AIChatActivity.class).putExtra(ROOM, room.id)));
-                container.addView(button);
+                View row = getLayoutInflater().inflate(R.layout.item_history_entry, container, false);
+                ((ImageView) row.findViewById(R.id.historyItemIcon)).setImageResource(R.drawable.ic_history_message);
+                TextView title = row.findViewById(R.id.historyItemTitle);
+                title.setText(room.title);
+                title.setMaxLines(2);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                row.findViewById(R.id.historyItemSubtitle).setVisibility(View.GONE);
+                row.setOnClickListener(v -> startActivity(new Intent(this, AIChatActivity.class).putExtra(ROOM, room.id)));
+                container.addView(row);
             }
             return;
         }

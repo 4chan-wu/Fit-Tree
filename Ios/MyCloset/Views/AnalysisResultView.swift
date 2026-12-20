@@ -78,15 +78,8 @@ struct AnalysisResultView: View {
             }
         }
         .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemBackground))
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.primary.opacity(0.08), lineWidth: 1)
-        }
-        .shadow(color: Color.black.opacity(0.08), radius: 14, x: 0, y: 8)
+        .fitSurfaceCard()
+        .tint(FitcommitDesign.primary)
     }
 
     private var headerSection: some View {
@@ -95,7 +88,7 @@ struct AnalysisResultView: View {
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 48, height: 48)
-                .background(Color.accentColor, in: Circle())
+                .background(FitcommitDesign.primary, in: Circle())
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("AI 분석 결과 확인")
@@ -431,7 +424,7 @@ private struct ResultInputStyle: ViewModifier {
             .font(.subheadline)
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
-            .background(Color(uiColor: .tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

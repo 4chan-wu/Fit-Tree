@@ -88,6 +88,8 @@ struct ScheduleEventEditor: View {
                                            description: Text("캘린더 권한과 일정이 남아 있는지 확인해 주세요."))
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .fitFormBackground()
             .fitLocalizedNavigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .tint(FitcommitDesign.primary)

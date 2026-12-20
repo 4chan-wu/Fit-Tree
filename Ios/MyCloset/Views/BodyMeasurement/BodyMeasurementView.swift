@@ -19,11 +19,10 @@ struct MeasurementResultView: View {
 
     var body: some View {
         ZStack {
-            // 애플 순정 앱처럼 깔끔한 시스템 배경색
-            Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
+            FitcommitDesign.canvas.ignoresSafeArea()
 
             ScrollView {
-                VStack(spacing: 24) {
+                VStack(spacing: 18) {
                     // 잡지 화보(Magazine) 스타일의 메인 사진 오버레이
                     if let image = viewModel.capturedImage {
                         Image(uiImage: image)
@@ -57,7 +56,7 @@ struct MeasurementResultView: View {
                                     .padding(20)
                                 }
                             }
-                            .padding(.horizontal)
+                            .padding(.horizontal, FitcommitDesign.horizontalPadding)
                             .padding(.top, 20)
                             .opacity(appearStagger[0] ? 1 : 0)
                             .offset(y: appearStagger[0] ? 0 : 40)
@@ -70,9 +69,8 @@ struct MeasurementResultView: View {
                         HealthCardRow(icon: "hand.raised.app", label: "팔 길이", value: String(format: "%.1f cm", viewModel.armLength * 100), showDivider: true)
                         HealthCardRow(icon: "figure.walk", label: "다리 길이", value: String(format: "%.1f cm", viewModel.legLength * 100), showDivider: false)
                     }
-                    .background(Color(uiColor: .secondarySystemGroupedBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .padding(.horizontal)
+                    .fitSurfaceCard()
+                    .padding(.horizontal, FitcommitDesign.horizontalPadding)
                     .opacity(appearStagger[1] ? 1 : 0)
                     .offset(y: appearStagger[1] ? 0 : 40)
 
@@ -81,7 +79,7 @@ struct MeasurementResultView: View {
                         HStack {
                             Image(systemName: "sparkles")
                                 .font(.headline)
-                                .foregroundColor(.accentColor)
+                                .foregroundStyle(FitcommitDesign.cardTitle)
                             Text("스타일 제안")
                                 .font(.headline)
                                 .foregroundColor(.primary)
@@ -93,55 +91,47 @@ struct MeasurementResultView: View {
                     }
                     .padding(24)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(uiColor: .secondarySystemGroupedBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 4)
-                    .padding(.horizontal)
+                    .fitSurfaceCard()
+                    .padding(.horizontal, FitcommitDesign.horizontalPadding)
                     .opacity(appearStagger[2] ? 1 : 0)
                     .offset(y: appearStagger[2] ? 0 : 40)
                     
                     Spacer(minLength: 100) // 하단 닫기 버튼을 위한 여백
                 }
+                .fitResponsiveContent()
             }
             
             // 바텀 액션 버튼 (오버레이)
             VStack {
                 Spacer()
                 HStack(spacing: 16) {
-                    // 1. 다시 측정 (Lean Style)
-                    Button(action: {
+                    Button {
                         viewModel.reset()
                         dismiss()
-                    }) {
+                    } label: {
                         Text("다시 측정")
-                            .font(.headline).bold()
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.clear)
-                            .foregroundColor(.accentColor)
-                            .overlay(RoundedRectangle(cornerRadius: 15).stroke(Color.accentColor, lineWidth: 2))
+                            .font(.subheadline.bold())
+                            .foregroundStyle(FitcommitDesign.cardTitle)
+                            .frame(maxWidth: .infinity, minHeight: 56)
+                            .fitSurfaceCard()
                     }
+                    .buttonStyle(.plain)
                     .disabled(isSaving)
-                    
-                    // 2. 저장 및 완료 (Accent Style)
+
                     Button(action: save) {
                         Text(isSaving ? "저장 중" : "저장 및 완료")
-                            .font(.headline).bold()
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.accentColor)
-                            .foregroundColor(.white)
-                            .cornerRadius(15)
                     }
+                    .buttonStyle(FitPrimaryButtonStyle())
                     .disabled(isSaving)
                 }
-                .padding(.horizontal, 30)
+                .padding(.horizontal, FitcommitDesign.horizontalPadding)
+                .fitResponsiveContent()
                 .padding(.bottom, 40)
                 .opacity(appearStagger[3] ? 1 : 0)
                 .offset(y: appearStagger[3] ? 0 : 40)
             }
         }
-        .accentColor(.blue)
+        .tint(FitcommitDesign.primary)
         .interactiveDismissDisabled(isSaving)
         .alert("측정 기록을 저장하지 못했어요.", isPresented: $saveFailed) {
             Button("확인", role: .cancel) {}
@@ -197,7 +187,7 @@ struct HealthCardRow: View {
             HStack(spacing: 16) {
                 Image(systemName: icon)
                     .font(.title2)
-                    .foregroundColor(.accentColor)
+                    .foregroundStyle(FitcommitDesign.cardTitle)
                     .frame(width: 30)
                 
                 Text(label)
@@ -241,11 +231,12 @@ struct BodyMeasurementView: View {
             } else if let viewModel {
                 measurementContent(viewModel: viewModel)
             } else {
-                Color(uiColor: .systemBackground)
-                    .ignoresSafeArea()
+                FitcommitDesign.canvas
             }
         }
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
         .fitLocalizedNavigationTitle("신체 측정")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             setFloatingTabBarVisible(false)
             isARSessionActive = true
@@ -294,22 +285,13 @@ struct BodyMeasurementView: View {
                         .cornerRadius(15)
                         .padding(.bottom, 40)
                 } else {
-                    Button(action: {
-                        viewModel.captureAndAnalyze()
-                    }) {
-                        Text("측정 및 분석")
-                            .font(.headline).bold()
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color.blue)
-                            .foregroundColor(.white)
-                            .cornerRadius(15)
-                    }
-                    .disabled(viewModel.measurementState != .scanning)
-                    .padding(.horizontal, 30)
-                    .padding(.bottom, 40)
-                    .opacity(viewModel.measurementState == .scanning ? 1 : 0)
-                    .animation(.easeInOut, value: viewModel.measurementState)
+                    Button("측정 및 분석") { viewModel.captureAndAnalyze() }
+                        .buttonStyle(FitPrimaryButtonStyle())
+                        .disabled(viewModel.measurementState != .scanning)
+                        .padding(.horizontal, 30)
+                        .padding(.bottom, 40)
+                        .opacity(viewModel.measurementState == .scanning ? 1 : 0)
+                        .animation(.easeInOut, value: viewModel.measurementState)
                 }
             }
             .padding(.top, 20)

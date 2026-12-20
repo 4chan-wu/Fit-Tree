@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ChatHistoryView: View {
     @State private var searchText = ""
-    @State private var hasAppeared = false
 
     @State private var chatRooms: [ChatRoom] = []
     @State private var isLoading = true
@@ -18,46 +17,49 @@ struct ChatHistoryView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color(uiColor: .systemBackground)
-                .ignoresSafeArea()
-
-            BackgroundBlurView()
-                .ignoresSafeArea()
-
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    if isLoading {
-                        ProgressView()
-                    } else if let loadError {
-                        Text(loadError)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                if isLoading && chatRooms.isEmpty {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                        .padding(30)
+                } else if let loadError {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(loadError, systemImage: "icloud.slash")
                         Button("다시 시도") { Task { await reload() } }
-                    } else if filteredRooms.isEmpty {
-                        if searchText.isEmpty { Text("아직 대화 기록이 없어요.") }
-                        else { Text("검색 결과가 없습니다.") }
                     }
-                    ForEach(Array(filteredRooms.enumerated()), id: \.element.id) { index, room in
-                        NavigationLink {
-                            AIChatView(chatRoomID: room.id)
-                        } label: {
-                            ChatRoomCard(room: room)
-                                .opacity(hasAppeared ? 1 : 0)
-                                .offset(y: hasAppeared ? 0 : 28)
-                                .animation(
-                                    .spring(response: 0.5, dampingFraction: 0.86)
-                                        .delay(Double(index) * 0.045),
-                                    value: hasAppeared
-                                )
-                        }
-                        .buttonStyle(.plain)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .fitSurfaceCard()
+                } else if filteredRooms.isEmpty {
+                    if searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        ContentUnavailableView("아직 대화 기록이 없어요.", systemImage: "message")
+                            .fitSurfaceCard()
+                    } else {
+                        ContentUnavailableView("검색 결과가 없습니다.", systemImage: "magnifyingglass")
+                            .fitSurfaceCard()
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
+                ForEach(filteredRooms) { room in
+                    NavigationLink {
+                        AIChatView(chatRoomID: room.id)
+                    } label: {
+                        FitHistoryRow(systemImage: "message") {
+                            Text(room.title ?? String(localized: "새 채팅"))
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(2)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .searchable(text: $searchText, prompt: "채팅 제목 검색")
+            .padding(.horizontal, FitcommitDesign.horizontalPadding)
+            .padding(.vertical, 16)
+            .fitResponsiveContent()
         }
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
+        .searchable(text: $searchText, prompt: "채팅 제목 검색")
         .fitLocalizedNavigationTitle("채팅 기록")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -65,18 +67,11 @@ struct ChatHistoryView: View {
                 NavigationLink {
                     AIChatView()
                 } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .symbolRenderingMode(.hierarchical)
-                        .font(.system(size: 24, weight: .light))
-                        .foregroundStyle(.primary)
-                        .accessibilityLabel("새 채팅")
+                    Label("새 채팅", systemImage: "plus")
                 }
             }
         }
         .task { await reload() }
-        .onAppear {
-            hasAppeared = true
-        }
     }
 
     private func reload() async {
@@ -88,72 +83,6 @@ struct ChatHistoryView: View {
         } catch {
             loadError = error.localizedDescription
         }
-    }
-}
-
-struct BackgroundBlurView: View {
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                Circle()
-                    .fill(Color.blue.opacity(0.18))
-                    .frame(width: 300, height: 300)
-                    .blur(radius: 88)
-                    .position(x: geometry.size.width * 0.16, y: geometry.size.height * 0.16)
-
-                Circle()
-                    .fill(Color.purple.opacity(0.17))
-                    .frame(width: 340, height: 340)
-                    .blur(radius: 98)
-                    .position(x: geometry.size.width * 0.88, y: geometry.size.height * 0.38)
-
-                Circle()
-                    .fill(Color.cyan.opacity(0.1))
-                    .frame(width: 240, height: 240)
-                    .blur(radius: 76)
-                    .position(x: geometry.size.width * 0.34, y: geometry.size.height * 0.78)
-            }
-        }
-    }
-}
-
-private struct ChatRoomCard: View {
-    let room: ChatRoom
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var borderColor: Color {
-        colorScheme == .dark ? .white.opacity(0.18) : .black.opacity(0.08)
-    }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            Image(systemName: "message")
-                .font(.system(size: 22, weight: .light))
-                .foregroundStyle(.primary)
-                .frame(width: 42, height: 42)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay {
-                    Circle()
-                        .stroke(borderColor, lineWidth: 0.8)
-                }
-
-            Text(room.title ?? String(localized: "새 채팅"))
-                .font(.system(.headline, design: .rounded).weight(.semibold))
-                .lineLimit(2)
-            Spacer()
-
-            Image(systemName: "chevron.right")
-                .font(.system(.footnote, design: .rounded).weight(.light))
-                .foregroundStyle(.secondary)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(borderColor, lineWidth: 0.8)
-        }
-        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 }
 

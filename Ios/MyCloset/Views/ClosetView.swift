@@ -473,10 +473,12 @@ private struct ClothesUploadView: View {
                         failureView(message: message)
                     }
                 }
-                .padding(20)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, FitcommitDesign.horizontalPadding)
+                .padding(.vertical, 16)
+                .fitResponsiveContent()
             }
-            .background(Color(uiColor: .systemBackground))
+            .background(FitcommitDesign.canvas.ignoresSafeArea())
+            .tint(FitcommitDesign.primary)
             .fitLocalizedNavigationTitle("의류 등록")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -495,18 +497,14 @@ private struct ClothesUploadView: View {
     }
 
     private var imagePreview: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(Color(uiColor: .secondarySystemBackground))
-                .frame(height: 260)
-
-            Image(uiImage: activeImage)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 236)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .padding(12)
-        }
+        Image(uiImage: activeImage)
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: .infinity, maxHeight: 236)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(12)
+            .frame(height: 260)
+            .fitSurfaceCard()
     }
 
     private var uploadForm: some View {
@@ -523,7 +521,7 @@ private struct ClothesUploadView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
-            .background(Color(uiColor: .tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             VStack(alignment: .leading, spacing: 8) {
                 Label("옷 한 벌만 화면 중앙에 놓고 촬영해주세요.", systemImage: "viewfinder")
@@ -550,7 +548,7 @@ private struct ClothesUploadView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
-                .background(Color(uiColor: .tertiarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
 
             Text("AI 서버가 꺼져 있어도 Backend 저장은 먼저 진행됩니다.")
@@ -563,29 +561,25 @@ private struct ClothesUploadView: View {
                 }
             } label: {
                 Label("저장하기", systemImage: "tray.and.arrow.down.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(FitPrimaryButtonStyle())
         }
         .padding(18)
-        .fitcommitCardStyle(borderOpacity: 0.07)
+        .fitSurfaceCard()
     }
 
     private var loadingView: some View {
         VStack(spacing: 18) {
             ZStack {
                 Circle()
-                    .fill(Color.accentColor.opacity(0.12))
+                    .fill(FitcommitDesign.primary.opacity(0.12))
                     .frame(width: 86, height: 86)
                     .scaleEffect(loadingPulse ? 1.08 : 0.94)
                     .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: loadingPulse)
 
                 Image(systemName: "sparkles")
                     .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(FitcommitDesign.primary)
             }
 
             Text("의류 정보를 저장 중이에요...")
@@ -598,12 +592,12 @@ private struct ClothesUploadView: View {
                 .multilineTextAlignment(.center)
 
             ProgressView(value: loadingProgress)
-                .tint(Color.accentColor)
+                .tint(FitcommitDesign.primary)
                 .frame(maxWidth: 220)
         }
         .frame(maxWidth: .infinity)
         .padding(20)
-        .fitcommitCardStyle(borderOpacity: 0.07)
+        .fitSurfaceCard()
         .onAppear {
             loadingPulse = true
         }
@@ -632,16 +626,12 @@ private struct ClothesUploadView: View {
                 dismiss()
             } label: {
                 Text("옷장으로 돌아가기")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(FitPrimaryButtonStyle())
         }
         .frame(maxWidth: .infinity)
         .padding(20)
-        .fitcommitCardStyle(borderOpacity: 0.07)
+        .fitSurfaceCard()
     }
 
     private func failureView(message: String) -> some View {
@@ -673,12 +663,8 @@ private struct ClothesUploadView: View {
                 }
             } label: {
                 Label("저장 다시 시도", systemImage: "arrow.clockwise")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
+            .buttonStyle(FitPrimaryButtonStyle())
 
             Text("사진과 기본 카테고리는 기기 옷장에 남아 있어 닫은 뒤에도 확인할 수 있습니다.")
                 .font(.caption)
@@ -1171,6 +1157,8 @@ private struct ClothingDetailView: View {
                     }
                 }
             }
+            .fitFormBackground()
+            .tint(FitcommitDesign.primary)
             .fitLocalizedNavigationTitle("의류 정보")
             .disabled(isDeleting)
             .interactiveDismissDisabled(isDeleting)
@@ -1656,7 +1644,7 @@ private struct WardrobeManagementView: View {
                                             .font(.caption2.weight(.bold))
                                             .padding(.horizontal, 6)
                                             .padding(.vertical, 2)
-                                            .background(Color.accentColor.opacity(0.12), in: Capsule())
+                                            .background(FitcommitDesign.primary.opacity(0.12), in: Capsule())
                                     }
                                     Spacer()
                                 }
@@ -1699,6 +1687,8 @@ private struct WardrobeManagementView: View {
                     }
                 }
             }
+            .fitFormBackground()
+            .tint(FitcommitDesign.primary)
             .fitLocalizedNavigationTitle("옷장 관리")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

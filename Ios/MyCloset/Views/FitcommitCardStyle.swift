@@ -1,38 +1,28 @@
 import SwiftUI
 
-struct FitcommitCardBackground: View {
-    var cornerRadius: CGFloat = FitcommitDesign.cardRadius
-    var borderOpacity: Double = 0.08
+struct FitHistoryRow<Content: View>: View {
+    let systemImage: String
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(FitcommitDesign.surface)
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(FitcommitDesign.border, lineWidth: 1)
-            }
-    }
-}
-
-private struct FitcommitCardStyleModifier: ViewModifier {
-    var cornerRadius: CGFloat
-    var borderOpacity: Double
-
-    func body(content: Content) -> some View {
-        content
-            .background(FitcommitDesign.surface, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(FitcommitDesign.border, lineWidth: 1)
-            }
-    }
-}
-
-extension View {
-    func fitcommitCardStyle(
-        cornerRadius: CGFloat = FitcommitDesign.cardRadius,
-        borderOpacity: Double = 0.08
-    ) -> some View {
-        modifier(FitcommitCardStyleModifier(cornerRadius: cornerRadius, borderOpacity: borderOpacity))
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.headline)
+                .foregroundStyle(FitcommitDesign.cardTitle)
+                .frame(width: 40, height: 40)
+                .background(FitcommitDesign.cardTitle.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+            content()
+            Spacer(minLength: 6)
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(.primary)
+        .padding(13)
+        .fitSurfaceCard()
+        .contentShape(RoundedRectangle(cornerRadius: FitcommitDesign.cardRadius))
     }
 }

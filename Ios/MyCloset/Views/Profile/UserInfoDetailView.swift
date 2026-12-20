@@ -16,72 +16,53 @@ struct UserInfoDetailView: View {
     @State private var preferredStyle = ""
 
     var body: some View {
-        ZStack {
-            Color(uiColor: .systemBackground)
-                .ignoresSafeArea()
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 18) {
+                photoPicker
 
-            BackgroundBlurView()
-                .ignoresSafeArea()
+                VStack(spacing: 12) {
+                    UserInfoTextField(
+                        title: "실명",
+                        text: $realName,
+                        systemImage: "person"
+                    )
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 18) {
-                    photoPicker
+                    UserInfoTextField(
+                        title: "닉네임",
+                        text: $nickname,
+                        systemImage: "person.text.rectangle"
+                    )
 
-                    VStack(spacing: 12) {
-                        UserInfoTextField(
-                            title: "실명",
-                            text: $realName,
-                            systemImage: "person"
-                        )
+                    UserInfoTextField(
+                        title: "키(cm)",
+                        text: $height,
+                        systemImage: "ruler",
+                        keyboardType: .decimalPad
+                    )
 
-                        UserInfoTextField(
-                            title: "닉네임",
-                            text: $nickname,
-                            systemImage: "person.text.rectangle"
-                        )
+                    UserInfoTextField(
+                        title: "몸무게(kg)",
+                        text: $weight,
+                        systemImage: "scalemass",
+                        keyboardType: .decimalPad
+                    )
 
-                        UserInfoTextField(
-                            title: "키(cm)",
-                            text: $height,
-                            systemImage: "ruler",
-                            keyboardType: .decimalPad
-                        )
-
-                        UserInfoTextField(
-                            title: "몸무게(kg)",
-                            text: $weight,
-                            systemImage: "scalemass",
-                            keyboardType: .decimalPad
-                        )
-
-                        UserInfoTextField(
-                            title: "선호 스타일",
-                            text: $preferredStyle,
-                            systemImage: "sparkles"
-                        )
-                    }
-
-                    Button(action: saveProfile) {
-                        Text("저장")
-                            .font(.system(.headline, design: .rounded).weight(.bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 56)
-                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 1)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.top, 8)
-
-                    Spacer().frame(height: 40)
+                    UserInfoTextField(
+                        title: "선호 스타일",
+                        text: $preferredStyle,
+                        systemImage: "sparkles"
+                    )
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 20)
+
+                Button("저장", action: saveProfile)
+                    .buttonStyle(FitPrimaryButtonStyle())
+                    .padding(.top, 8)
             }
+            .padding(.horizontal, FitcommitDesign.horizontalPadding)
+            .padding(.vertical, 16)
+            .fitResponsiveContent()
         }
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
         .fitLocalizedNavigationTitle("내 정보")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: loadExistingProfile)
@@ -117,7 +98,7 @@ struct UserInfoDetailView: View {
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 32, height: 32)
-                        .background(Color.accentColor, in: Circle())
+                        .background(FitcommitDesign.primary, in: Circle())
                         .offset(x: 38, y: 38)
                 }
 
@@ -127,7 +108,7 @@ struct UserInfoDetailView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(20)
-            .fitcommitCardStyle()
+            .fitSurfaceCard()
         }
         .buttonStyle(.plain)
     }
@@ -208,8 +189,8 @@ private struct UserInfoTextField: View {
         }
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity)
-        .frame(height: 56)
-        .fitcommitCardStyle()
+        .frame(minHeight: 56)
+        .fitSurfaceCard()
     }
 }
 

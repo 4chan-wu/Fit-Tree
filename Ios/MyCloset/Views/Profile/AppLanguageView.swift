@@ -82,8 +82,7 @@ struct AppLanguageView: View {
                 .accessibilityAddTraits(draft == option ? .isSelected : [])
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(FitcommitDesign.canvas.ignoresSafeArea())
+        .fitFormBackground()
         .fitLocalizedNavigationTitle("앱 언어")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

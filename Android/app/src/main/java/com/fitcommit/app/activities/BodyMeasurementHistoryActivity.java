@@ -87,7 +87,8 @@ public final class BodyMeasurementHistoryActivity extends ThemedActivity {
         syncStatus = findViewById(R.id.bodyHistorySyncStatus);
         retry = findViewById(R.id.bodyHistoryRetry);
         retry.setOnClickListener(v -> refresh());
-        findViewById(R.id.bodyHistoryBackButton).setOnClickListener(v -> finish());
+        setText(root, R.id.historyTitle, getString(R.string.profile_history));
+        findViewById(R.id.historyBackButton).setOnClickListener(v -> finish());
 
         Spinner metrics = findViewById(R.id.bodyHistoryMetric);
         var choices = new ArrayList<String>();
@@ -169,9 +170,9 @@ public final class BodyMeasurementHistoryActivity extends ThemedActivity {
         LayoutInflater inflater = LayoutInflater.from(this);
         for (int index = 1; index < measurements.size(); index++) {
             BodyMeasurement record = measurements.get(index);
-            View row = inflater.inflate(R.layout.item_body_measurement_history, historyList, false);
-            setText(row, R.id.bodyHistoryItemDate, timestamp(record));
-            setText(row, R.id.bodyHistoryItemShape, shapeLabel(record.bodyShape));
+            View row = inflater.inflate(R.layout.item_history_entry, historyList, false);
+            setText(row, R.id.historyItemTitle, timestamp(record));
+            setText(row, R.id.historyItemSubtitle, shapeLabel(record.bodyShape));
             row.setOnClickListener(v -> showDetails(record));
             row.setFocusable(true);
             row.setOnLongClickListener(v -> { confirmDelete(record); return true; });
