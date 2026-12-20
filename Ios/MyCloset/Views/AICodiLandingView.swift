@@ -211,6 +211,10 @@ struct AICodiLandingView: View {
 struct OutfitPhoto: View {
     let item: BackendClothesRow
     @State private var photo: UIImage?
+    @Environment(\.displayScale) private var scale
+    private var paths: [String] {
+        [item.backgroundRemovedImagePath, item.imagePath].compactMap { $0 }
+    }
 
     var body: some View {
         Group {
@@ -219,15 +223,11 @@ struct OutfitPhoto: View {
         }
         .frame(width: 72, height: 80)
         .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 12))
-        .task(id: item.id) {
+        .task(id: paths) {
             photo = nil
-            for path in [item.backgroundRemovedImagePath, item.imagePath].compactMap({ $0 }) {
-                if let data = try? await BackendClothesService.loadClothingImage(path: path),
-                   let image = UIImage(data: data), !Task.isCancelled {
-                    photo = image
-                    break
-                }
-            }
+            let image = await ImagePreviews.shared.clothing(paths: paths, pixels: Int(ceil(80 * scale)))
+            if !Task.isCancelled { photo = image }
         }
+        .onDisappear { photo = nil }
     }
 }

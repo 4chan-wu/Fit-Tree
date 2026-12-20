@@ -173,8 +173,10 @@ public class AddClothingActivity extends ThemedComponentActivity {
     }
 
     private void removeBackground(String originalPath) {
+        if (isFinishing() || isDestroyed()) return;
         showProcessingDialog(getString(R.string.background_removing));
-        BackgroundRemover.processFile(this, originalPath, new BackgroundRemover.Callback() {
+        com.fitcommit.app.services.PreviewImages.execute(() ->
+                BackgroundRemover.processFile(getApplicationContext(), originalPath, new BackgroundRemover.Callback() {
             @Override
             public void onSuccess(String processedImagePath) {
                 runOnUiThread(() -> openAnalysisResult(originalPath, processedImagePath, true));
@@ -184,10 +186,11 @@ public class AddClothingActivity extends ThemedComponentActivity {
             public void onError(String message) {
                 runOnUiThread(() -> showBackgroundRemovalFallback(originalPath, message));
             }
-        });
+        }));
     }
 
     private void openAnalysisResult(String originalPath, String displayImagePath, boolean backgroundRemoved) {
+        if (isFinishing() || isDestroyed()) return;
         dismissProgressDialog();
         Intent intent = new Intent(this, AnalysisResultActivity.class);
         intent.putExtra(AnalysisResultActivity.EXTRA_IMAGE_PATH, displayImagePath);
@@ -200,6 +203,7 @@ public class AddClothingActivity extends ThemedComponentActivity {
     }
 
     private void showBackgroundRemovalFallback(String originalPath, String message) {
+        if (isFinishing() || isDestroyed()) return;
         dismissProgressDialog();
         new AlertDialog.Builder(this)
                 .setTitle(R.string.background_difficult_title)
@@ -223,6 +227,7 @@ public class AddClothingActivity extends ThemedComponentActivity {
     }
 
     private void showProcessingError(String message) {
+        if (isFinishing() || isDestroyed()) return;
         dismissProgressDialog();
         new AlertDialog.Builder(this)
                 .setTitle(R.string.background_failed_title)

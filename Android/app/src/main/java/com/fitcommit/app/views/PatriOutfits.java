@@ -82,10 +82,14 @@ public final class PatriOutfits {
         panel.addView(view, params);
     }
 
-    private void header() {
+    public void release() {
         generation++;
         for (var request : requests) request.cancel();
         requests.clear();
+    }
+
+    private void header() {
+        release();
         panel.removeAllViews();
         pieces.clear();
         LinearLayout bar = new LinearLayout(activity);

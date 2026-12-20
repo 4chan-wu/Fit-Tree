@@ -76,6 +76,7 @@ public class ClothingCameraActivity extends ThemedComponentActivity {
         statusText.setText(R.string.camera_preparing);
         ListenableFuture<ProcessCameraProvider> providerFuture = ProcessCameraProvider.getInstance(this);
         providerFuture.addListener(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 ProcessCameraProvider provider = providerFuture.get();
                 Preview preview = new Preview.Builder().build();

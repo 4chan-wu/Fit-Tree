@@ -402,6 +402,8 @@
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-Osize";
+				DEAD_CODE_STRIPPING = YES;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;

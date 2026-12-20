@@ -57,6 +57,9 @@ public class TokenManager {
                         .put(KEY_EXPIRES_AT, expiresAtEpochSeconds)
                         .put(KEY_USER_ID, userId);
                 byte[] encrypted = encrypt(session.toString().getBytes(StandardCharsets.UTF_8), sessionKey(true));
+                if (!java.util.Objects.equals(userId, getUserId())) {
+                    com.fitcommit.app.adapters.ClosetThumbnailLoader.clearAccount();
+                }
                 return preferences.edit().clear()
                         .putString(KEY_ENCRYPTED_SESSION, Base64.encodeToString(encrypted, Base64.NO_WRAP))
                         .commit();
@@ -203,6 +206,7 @@ public class TokenManager {
 
     public void clear() {
         synchronized (SESSION_LOCK) {
+            com.fitcommit.app.adapters.ClosetThumbnailLoader.clearAccount();
             preferences.edit().clear().commit();
         }
     }

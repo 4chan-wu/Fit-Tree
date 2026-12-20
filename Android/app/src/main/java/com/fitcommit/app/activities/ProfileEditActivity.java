@@ -117,8 +117,12 @@ public final class ProfileEditActivity extends ThemedComponentActivity {
             if (bitmap == null) return null;
             Bitmap rotated = com.fitcommit.app.services.BackgroundRemover.orientBitmap(
                     bitmap, exifOrientation(uri));
-            rotated.compress(Bitmap.CompressFormat.JPEG, 85, output);
-            return output.toByteArray();
+            try {
+                return rotated.compress(Bitmap.CompressFormat.JPEG, 85, output) ? output.toByteArray() : null;
+            } finally {
+                if (rotated != bitmap) rotated.recycle();
+                bitmap.recycle();
+            }
         }
     }
 
@@ -131,12 +135,7 @@ public final class ProfileEditActivity extends ThemedComponentActivity {
 
     private void renderPhoto() {
         if (photo == null) return;
-        Bitmap bitmap = BitmapFactory.decodeByteArray(photo, 0, photo.length);
-        if (bitmap != null) {
-            avatar.setPadding(0, 0, 0, 0);
-            avatar.setImageTintList(null);
-            avatar.setImageBitmap(bitmap);
-        }
+        com.fitcommit.app.services.PreviewImages.show(avatar, photo, null);
     }
 
     private void saveProfile() {

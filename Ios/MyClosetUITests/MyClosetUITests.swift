@@ -34,6 +34,20 @@ final class MyClosetUITests: XCTestCase {
     }
 
     @MainActor
+    func testSignedOutLoginForm() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let skip = app.buttons["건너뛰기"]
+        if skip.waitForExistence(timeout: 2) { skip.tap() }
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.secureTextFields.firstMatch.exists)
+        let login = app.buttons["이메일로 로그인"]
+        XCTAssertTrue(login.exists)
+        XCTAssertFalse(login.isEnabled)
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {

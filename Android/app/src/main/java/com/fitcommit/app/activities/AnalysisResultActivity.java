@@ -95,49 +95,41 @@ public class AnalysisResultActivity extends ThemedActivity {
         findViewById(R.id.resultBackText).setOnClickListener(v -> finish());
         ImageView preview = findViewById(R.id.resultPreviewImage);
         boolean editing = getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false);
-        if (editing) {
-            loadEditPreview(preview);
-        } else if (imagePath != null && !imagePath.isEmpty()) {
-            try {
-                preview.setImageBitmap(BackgroundRemover.loadOrientedBitmap(imagePath, 1600));
-            } catch (Exception error) {
-                System.out.println("[AnalysisResultActivity] Preview decode failed: " + error.getMessage());
-            }
-        }
-
         setupStaticForm();
         loadWardrobes();
-        if (editing) {
-            setupEditMode();
-        } else {
-            if (ApiClient.ENABLE_AI_ANALYSIS) {
-                saveLocalPendingItem();
-            }
-            registerClothing();
-        }
-    }
-
-    private void loadEditPreview(ImageView preview) {
         String accountId = new TokenManager(this).getUserId();
         String local = imagePath;
         String cutout = getIntent().getStringExtra(EXTRA_CUTOUT_STORAGE_PATH);
         String original = getIntent().getStringExtra(EXTRA_ORIGINAL_STORAGE_PATH);
-        new Thread(() -> {
-            String resolved = clothesBackendService.resolvePhoto(local, cutout, original);
-            if (resolved.isEmpty()) return;
-            try {
-                Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(resolved, 1200);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()
-                            || !java.util.Objects.equals(accountId, new TokenManager(this).getUserId())) return;
-                    imagePath = resolved;
-                    preview.setImageBitmap(bitmap);
-                });
-            } catch (Exception ignored) {
-                // Editing name, color and category is still available without a decoded photo.
-            }
-        }).start();
+        String savedColor = getIntent().getStringExtra(EXTRA_COLOR);
+        // Existing metadata is immediately editable, even if the remote photo is offline.
+        boolean needsSample = !editing || savedColor == null || savedColor.trim().isEmpty()
+                || "#CCCCCC".equalsIgnoreCase(savedColor.trim());
+        if (needsSample) setLoading(true, "");
+        else setupEditMode();
+        com.fitcommit.app.services.PreviewImages.execute(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            String path = editing ? clothesBackendService.resolvePhoto(local, cutout, original) : local;
+            String color = needsSample ? dominantColorName(path) : savedColor;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()
+                        || !java.util.Objects.equals(accountId, new TokenManager(this).getUserId())) return;
+                sampledColor = color;
+                if (path != null && !path.isEmpty()) {
+                    imagePath = path;
+                    com.fitcommit.app.services.PreviewImages.show(preview, null, path);
+                }
+                if (editing) {
+                    if (needsSample) setupEditMode();
+                } else {
+                    if (ApiClient.ENABLE_AI_ANALYSIS) saveLocalPendingItem();
+                    registerClothing();
+                }
+            });
+        });
     }
+
+    private String sampledColor = "gray";
 
     private void setupStaticForm() {
         Spinner categorySpinner = findViewById(R.id.categorySpinner);
@@ -237,7 +229,7 @@ public class AnalysisResultActivity extends ThemedActivity {
         result = new AnalysisResult(
                 categoryHint,
                 "",
-                savedColor == null || savedColor.trim().isEmpty() ? dominantColorName() : savedColor,
+                savedColor == null || savedColor.trim().isEmpty() ? sampledColor : savedColor,
                 valueOrDefault(getIntent().getStringExtra(EXTRA_SEASON), "spring/summer/fall/winter"),
                 new String[0],
                 0,
@@ -521,7 +513,7 @@ public class AnalysisResultActivity extends ThemedActivity {
                 selectedWardrobeId,
                 defaultNameFor(categoryHint),
                 categoryHint,
-                dominantColorName(),
+                sampledColor,
                 getString(R.string.analysis_pending),
                 "created_before_ai_analysis",
                 imagePath,
@@ -649,12 +641,12 @@ public class AnalysisResultActivity extends ThemedActivity {
 
     private String normalizeColor(String color) {
         if (color == null || color.trim().isEmpty() || "#CCCCCC".equalsIgnoreCase(color.trim())) {
-            return dominantColorName();
+            return sampledColor;
         }
         return color.trim().toLowerCase(Locale.ROOT);
     }
 
-    private String dominantColorName() {
+    private static String dominantColorName(String imagePath) {
         try {
             Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(imagePath, 128);
             if (bitmap == null) {
@@ -758,6 +750,7 @@ public class AnalysisResultActivity extends ThemedActivity {
     }
 
     private void setLoading(boolean loading, String message) {
+        loading = loading || result == null;
         TextView statusText = findViewById(R.id.analysisStatusText);
         statusText.setText(message);
         statusText.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);

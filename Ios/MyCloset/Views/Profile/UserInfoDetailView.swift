@@ -8,7 +8,7 @@ struct UserInfoDetailView: View {
     @Query private var userProfiles: [UserProfile]
 
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var profileImage: UIImage?
+    @State private var profileData: Data?
     @State private var realName = ""
     @State private var nickname = ""
     @State private var height = ""
@@ -66,10 +66,8 @@ struct UserInfoDetailView: View {
         .fitLocalizedNavigationTitle("내 정보")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: loadExistingProfile)
-        .onChange(of: selectedPhotoItem) { _, item in
-            Task {
-                await loadSelectedPhoto(item)
-            }
+        .task(id: selectedPhotoItem) {
+            await loadSelectedPhoto(selectedPhotoItem)
         }
     }
 
@@ -81,17 +79,19 @@ struct UserInfoDetailView: View {
                         .fill(Color.primary.opacity(0.06))
                         .frame(width: 112, height: 112)
 
-                    if let profileImage {
-                        Image(uiImage: profileImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 112, height: 112)
-                            .clipShape(Circle())
-                    } else {
-                        Image(systemName: "person.crop.circle.fill")
-                            .font(.system(size: 72, weight: .regular))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.primary.opacity(0.82), .secondary.opacity(0.4))
+                    DataPreview(data: profileData, edge: 112) { profileImage in
+                        if let profileImage {
+                            Image(uiImage: profileImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 112, height: 112)
+                                .clipShape(Circle())
+                        } else {
+                            Image(systemName: "person.crop.circle.fill")
+                                .font(.system(size: 72, weight: .regular))
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundStyle(.primary.opacity(0.82), .secondary.opacity(0.4))
+                        }
                     }
 
                     Image(systemName: "camera.fill")
@@ -122,20 +122,18 @@ struct UserInfoDetailView: View {
         weight = profile.weight > 0 ? cleanNumber(profile.weight) : ""
         preferredStyle = profile.preferredStyle
 
-        if let imageData = profile.imageData {
-            profileImage = UIImage(data: imageData)
-        }
+        profileData = profile.imageData
     }
 
     @MainActor
     private func loadSelectedPhoto(_ item: PhotosPickerItem?) async {
         guard let item,
               let data = try? await item.loadTransferable(type: Data.self),
-              let image = UIImage(data: data) else {
-            return
-        }
-
-        profileImage = image
+              !Task.isCancelled else { return }
+        let encoded = await Task.detached(priority: .userInitiated) {
+            UIImage(data: data)?.jpegData(compressionQuality: 0.82)
+        }.value
+        if let encoded, !Task.isCancelled { profileData = encoded }
     }
 
     private func saveProfile() {
@@ -146,7 +144,7 @@ struct UserInfoDetailView: View {
         profile.height = Double(height.replacingOccurrences(of: ",", with: ".")) ?? 0
         profile.weight = Double(weight.replacingOccurrences(of: ",", with: ".")) ?? 0
         profile.preferredStyle = preferredStyle.trimmingCharacters(in: .whitespacesAndNewlines)
-        profile.updateImage(profileImage)
+        profile.imageData = profileData
 
         if userProfiles.isEmpty {
             modelContext.insert(profile)

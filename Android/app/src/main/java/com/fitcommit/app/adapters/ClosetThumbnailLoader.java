@@ -30,17 +30,24 @@ public final class ClosetThumbnailLoader {
         DECODERS.allowCoreThreadTimeOut(true);
     }
 
-    // Each adapter owns its cache, so photos do not stay cached in a different account's wardrobe.
+    // A single byte budget across the closet, chat and outfits. Never cache an Activity or View.
+    private static final Object[] LOCKS = new Object[32];
+    static { java.util.Arrays.setAll(LOCKS, i -> new Object()); }
+    private static volatile int session;
+    private static volatile int generation;
+    private final int initialSession = session;
+    private final String owner;
     private final ClothesBackendService photos;
-    private final LruCache<Key, Bitmap> cache = new LruCache<>(
+    private static final LruCache<Key, Bitmap> cache = new LruCache<>(
             (int) Math.max(1, Math.min(24 * 1024, Runtime.getRuntime().maxMemory() / (12 * 1024)))) {
         @Override protected int sizeOf(Key key, Bitmap value) {
-            return Math.max(1, value.getAllocationByteCount() / 1024);
+            return Math.max(1, (value.getAllocationByteCount() + 1023) / 1024);
         }
     };
 
     public ClosetThumbnailLoader(Context context) {
         photos = new ClothesBackendService(context);
+        owner = new com.fitcommit.app.services.TokenManager(context).getUserId();
     }
 
     public Request load(View image, ClosetItem item, Consumer<Bitmap> onLoaded) {
@@ -53,18 +60,30 @@ public final class ClosetThumbnailLoader {
         return request;
     }
 
-    private Bitmap decode(String path, int edge) {
+    public static synchronized void trim() {
+        generation++;
+        cache.evictAll();
+    }
+
+    public static synchronized void clearAccount() {
+        session++;
+        trim();
+    }
+
+    private Bitmap decode(String path, int edge, int epoch) {
         File file = new File(path);
         long modified = file.lastModified();
         long size = file.length();
         if (size == 0) return null;
-        Key key = new Key(path, modified, size, edge);
+        Key key = new Key(owner, path, modified, size, edge);
         Bitmap cached = cache.get(key);
         if (cached != null) return cached;
 
         try {
             Bitmap thumbnail = BackgroundRemover.loadOrientedBitmap(path, edge);
-            cache.put(key, thumbnail);
+            synchronized (ClosetThumbnailLoader.class) {
+                if (epoch == generation && initialSession == session) cache.put(key, thumbnail);
+            }
             return thumbnail;
         } catch (Exception ignored) {
             // The card retains its placeholder for an unavailable or unreadable local photo.
@@ -72,7 +91,7 @@ public final class ClosetThumbnailLoader {
         }
     }
 
-    private record Key(String path, long modified, long bytes, int edge) {}
+    private record Key(String owner, String path, long modified, long bytes, int edge) {}
 
     public final class Request implements View.OnLayoutChangeListener {
         private final View image;
@@ -93,16 +112,25 @@ public final class ClosetThumbnailLoader {
         }
 
         void start() {
+            if (cancelled || work != null || initialSession != session) return;
             image.removeOnLayoutChangeListener(this);
             int length = Math.max(image.getWidth(), image.getHeight());
             int edge = Math.min(MAX_EDGE, ((length + SIZE_STEP - 1) / SIZE_STEP) * SIZE_STEP);
             work = new FutureTask<>(() -> {
-                String path = photos.resolvePhoto(
-                        item.imagePath, item.cutoutImageStoragePath, item.originalImageStoragePath);
-                Bitmap bitmap = path.isEmpty() || cancelled ? null : decode(path, edge);
+                int epoch = generation;
+                int hash = java.util.Objects.hash(owner, item.imagePath, item.cutoutImageStoragePath,
+                        item.originalImageStoragePath);
+                Bitmap bitmap;
+                // Serialise the cache miss for the same file, not the UI or all downloads.
+                synchronized (LOCKS[hash & (LOCKS.length - 1)]) {
+                    if (cancelled || initialSession != session) return null;
+                    String path = photos.resolvePhoto(
+                            item.imagePath, item.cutoutImageStoragePath, item.originalImageStoragePath);
+                    bitmap = path.isEmpty() || cancelled ? null : decode(path, edge, epoch);
+                }
                 if (bitmap != null && !cancelled) {
                     MAIN.post(() -> {
-                        if (!cancelled) onLoaded.accept(bitmap);
+                        if (!cancelled && initialSession == session) onLoaded.accept(bitmap);
                     });
                 }
                 return null;

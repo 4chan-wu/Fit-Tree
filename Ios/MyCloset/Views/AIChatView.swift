@@ -81,9 +81,11 @@ struct AIChatView: View {
                     } else if isSending || !historyReady || loadingPhoto {
                         ProgressView()
                     }
-                    if let photo, let image = UIImage(data: photo) {
+                    if let photo {
                         HStack {
-                            Image(uiImage: image).resizable().scaledToFit().frame(width: 76, height: 76)
+                            DataPreview(data: photo, edge: 76) { image in
+                                if let image { Image(uiImage: image).resizable().scaledToFit() }
+                            }.frame(width: 76, height: 76)
                             Button("사진 제거") { self.photo = nil }.frame(minHeight: 44)
                             Spacer()
                         }.disabled(loadingPhoto)
@@ -120,14 +122,15 @@ struct AIChatView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadHistory() }
         .photosPicker(isPresented: $showLibrary, selection: $picked, matching: .images)
-        .onChange(of: picked) { _, item in
-            guard let item else { return }
+        .task(id: picked) {
+            guard let item = picked else { return }
             loadingPhoto = true
-            Task {
-                let data = try? await item.loadTransferable(type: Data.self)
-                await preparePhoto(data.flatMap { UIImage(data: $0) })
-                picked = nil
-            }
+            let data = try? await item.loadTransferable(type: Data.self)
+            guard !Task.isCancelled else { return }
+            let source = await Task.detached { data.flatMap { UIImage(data: $0) } }.value
+            await preparePhoto(source)
+            guard !Task.isCancelled else { return }
+            picked = nil
         }
         .fullScreenCover(isPresented: $showCamera) {
             CameraImagePicker { image in
@@ -173,6 +176,7 @@ struct AIChatView: View {
             errorText = String(localized: "사진을 불러오지 못했어요. 다른 사진을 골라주세요.")
             return
         }
+        guard !Task.isCancelled else { return }
         errorText = nil
         photo = jpeg
     }
@@ -184,10 +188,12 @@ struct AIChatView: View {
             if let chatRoomID {
                 activeRoom = chatRoomID
                 let history = try await PatriChatService.messages(in: chatRoomID)
+                guard !Task.isCancelled else { return }
                 messages = [.patriWelcome] + history.map { Message(content: $0.content, isUser: $0.sender_type == "user", serverID: $0.id, card: $0.patri) }
             }
             historyReady = true
         } catch {
+            guard !Task.isCancelled else { return }
             errorText = error.localizedDescription
         }
     }
@@ -386,10 +392,12 @@ private struct MessageBubble: View {
             }
 
             VStack(alignment: message.isUser ? .trailing : .leading, spacing: 4) {
-                if let data = message.photo, let image = UIImage(data: data) {
-                    Image(uiImage: image).resizable().scaledToFit()
-                        .frame(maxWidth: 190, maxHeight: 210)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                DataPreview(data: message.photo, edge: 210) { image in
+                    if let image {
+                        Image(uiImage: image).resizable().scaledToFit()
+                            .frame(maxWidth: 190, maxHeight: 210)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    }
                 }
                 if !message.content.isEmpty {
                     Text(message.content)

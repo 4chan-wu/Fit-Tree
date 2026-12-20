@@ -2,8 +2,6 @@ package com.fitcommit.app.services;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.util.Base64;
 
 import java.util.UUID;
@@ -12,11 +10,7 @@ public final class ProfileStorage {
     private ProfileStorage() {}
 
     public record Profile(String name, String nickname, String height, String weight,
-                          String style, byte[] photo) {
-        public Bitmap avatar() {
-            return photo == null ? null : BitmapFactory.decodeByteArray(photo, 0, photo.length);
-        }
-    }
+                          String style, byte[] photo) {}
 
     private static SharedPreferences preferences(Context context, String accountID) {
         return context.getSharedPreferences("fitcommit_profile_" + UUID.fromString(accountID), Context.MODE_PRIVATE);

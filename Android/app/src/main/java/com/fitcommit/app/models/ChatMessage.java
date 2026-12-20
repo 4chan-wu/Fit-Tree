@@ -1,13 +1,12 @@
 package com.fitcommit.app.models;
 
-import android.graphics.Bitmap;
 import java.util.Collections;
 import java.util.List;
 
 public final class ChatMessage {
     public final String content;
     public final boolean fromUser;
-    public final Bitmap photo;
+    public final byte[] photo;
     public final long serverId;
     public final List<ClosetItem> items;
     public final List<String> choices;
@@ -16,11 +15,11 @@ public final class ChatMessage {
         this(content, fromUser, null);
     }
 
-    public ChatMessage(String content, boolean fromUser, Bitmap photo) {
+    public ChatMessage(String content, boolean fromUser, byte[] photo) {
         this(content, fromUser, photo, 0, Collections.emptyList(), Collections.emptyList());
     }
 
-    public ChatMessage(String content, boolean fromUser, Bitmap photo, long serverId,
+    public ChatMessage(String content, boolean fromUser, byte[] photo, long serverId,
                        List<ClosetItem> items, List<String> choices) {
         this.photo = photo;
         this.content = content;

@@ -7,7 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.BitmapFactory;
+import com.fitcommit.app.services.PreviewImages;
 import android.location.Address;
 import android.location.Geocoder;
 import android.location.Location;
@@ -343,13 +343,16 @@ public final class HomeWeatherPanel extends LinearLayout {
         attributionText.setVisibility(VISIBLE);
         logo.setVisibility(GONE);
         if (mark == null) return;
+        int logoEdge = Math.max(1, logo.getLayoutParams().width);
         logoCall = HTTP.newCall(new Request.Builder().url(mark.toString()).build());
         logoCall.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {}
             @Override public void onResponse(Call call, Response response) {
                 try (Response closed = response) {
                     if (!closed.isSuccessful() || closed.body() == null) return;
-                    android.graphics.Bitmap bitmap = BitmapFactory.decodeStream(closed.body().byteStream());
+                    // Bound the encoded attribution logo as well as the decoded bitmap.
+                    if (closed.body().source().request(1024 * 1024 + 1)) return;
+                    android.graphics.Bitmap bitmap = PreviewImages.decode(closed.body().bytes(), logoEdge);
                     if (bitmap != null) post(() -> {
                         if (logoCall == call) {
                             logo.setImageBitmap(bitmap);
@@ -357,7 +360,7 @@ public final class HomeWeatherPanel extends LinearLayout {
                             attributionText.setVisibility(GONE);
                         }
                     });
-                }
+                } catch (IOException ignored) { /* Text attribution stays visible. */ }
             }
         });
     }

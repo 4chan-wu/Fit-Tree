@@ -215,6 +215,7 @@ struct BodyMeasurementView: View {
     let accountID: String
     @State private var viewModel: BodyMeasurementViewModel?
     @State private var showResultView = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var isARSessionActive = false
     @State private var finishedSaving = false
     @Environment(\.dismiss) private var dismiss
@@ -256,7 +257,7 @@ struct BodyMeasurementView: View {
     private func measurementContent(viewModel: BodyMeasurementViewModel) -> some View {
         ZStack {
             if showResultView == false {
-                ARBodyTrackingView(viewModel: viewModel, isSessionActive: isARSessionActive)
+                ARBodyTrackingView(viewModel: viewModel, isSessionActive: isARSessionActive && scenePhase == .active && !showResultView)
                     .ignoresSafeArea()
             } else {
                 Color.black.ignoresSafeArea()

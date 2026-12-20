@@ -287,23 +287,24 @@ struct MyProfileView: View {
 
     @ViewBuilder
     private var profileImage: some View {
-        if let imageData = currentUserProfile?.imageData,
-           let image = UIImage(data: imageData) {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 80, height: 80)
-                .clipShape(Circle())
-                .overlay {
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
-                }
-        } else {
-            Image(systemName: "person.circle.fill")
-                .resizable()
-                .frame(width: 80, height: 80)
-                .foregroundColor(FitcommitDesign.cardTitle)
-                .background(Circle().fill(FitcommitDesign.cardTitle.opacity(0.1)))
+        DataPreview(data: currentUserProfile?.imageData, edge: 80) { image in
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 80, height: 80)
+                    .clipShape(Circle())
+                    .overlay {
+                        Circle()
+                            .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
+                    }
+            } else {
+                Image(systemName: "person.circle.fill")
+                    .resizable()
+                    .frame(width: 80, height: 80)
+                    .foregroundColor(FitcommitDesign.cardTitle)
+                    .background(Circle().fill(FitcommitDesign.cardTitle.opacity(0.1)))
+            }
         }
     }
 

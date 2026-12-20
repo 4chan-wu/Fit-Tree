@@ -141,7 +141,14 @@ public class ClothesBackendService {
 
     private String dominantColorName(String imagePath) {
         try {
-            Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(imagePath, options);
+            if (options.outWidth <= 0 || options.outHeight <= 0) return "gray";
+            // Preserve all pixels of normalised originals (<=2000px) for the existing colour grid.
+            options.inSampleSize = PreviewImages.sample(options.outWidth, options.outHeight, 2000);
+            options.inJustDecodeBounds = false;
+            Bitmap bitmap = BitmapFactory.decodeFile(imagePath, options);
             if (bitmap == null) {
                 return "gray";
             }
@@ -457,6 +464,7 @@ public class ClothesBackendService {
             for (int index = 0; index < rows.length(); index++) {
                 items.add(readClothingRow(rows.getJSONObject(index), userId));
             }
+            if (rows.length() < pageSize) return items;
             offset += rows.length();
         }
     }

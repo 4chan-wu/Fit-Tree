@@ -128,8 +128,10 @@ struct ClosetView: View {
             .onChange(of: isTabBarVisible) { _, isVisible in
                 rootTabBarVisible.wrappedValue = isVisible
             }
-            .onChange(of: selectedPhotoItem) { _, item in
-                loadPhotoPickerItem(item)
+            .task(id: selectedPhotoItem) {
+                guard let item = selectedPhotoItem else { return }
+                await loadPhotoPickerItem(item)
+                if !Task.isCancelled { selectedPhotoItem = nil }
             }
             .onChange(of: activeSheet?.id) { oldID, newID in
                 guard newID == nil, let oldID, let itemID = UUID(uuidString: oldID) else { return }
@@ -245,19 +247,12 @@ struct ClosetView: View {
         isPhotoPickerPresented = true
     }
 
-    private func loadPhotoPickerItem(_ item: PhotosPickerItem?) {
-        guard let item else { return }
-
-        Task {
-            guard let data = try? await item.loadTransferable(type: Data.self),
-                  let image = await Task.detached(priority: .userInitiated, operation: {
-                      UIImage(data: data)
-                  }).value else {
-                return
-            }
-
-            await presentDownsampledUploadSheet(with: image)
-        }
+    private func loadPhotoPickerItem(_ item: PhotosPickerItem) async {
+        guard let data = try? await item.loadTransferable(type: Data.self), !Task.isCancelled,
+              let image = await Task.detached(priority: .userInitiated, operation: {
+                  UIImage(data: data)
+              }).value else { return }
+        await presentDownsampledUploadSheet(with: image)
     }
 
     private func prepareAndPresentUploadSheet(with image: UIImage) {
@@ -269,7 +264,7 @@ struct ClosetView: View {
     @MainActor
     private func presentDownsampledUploadSheet(with image: UIImage) async {
         let downsampledImage = await image.downsampledInBackground(maxPixelSize: 512)
-        presentUploadSheet(with: downsampledImage)
+        if !Task.isCancelled { presentUploadSheet(with: downsampledImage) }
     }
 
     private func presentUploadSheet(with image: UIImage) {
@@ -324,7 +319,7 @@ struct ClosetView: View {
         }
         do {
             let fetchedItems = try await BackendClothesService.fetchClothes()
-            guard generation == refreshGeneration else { return }
+            guard generation == refreshGeneration, !Task.isCancelled else { return }
             backendItems = fetchedItems
             isUsingBackendItems = true
             loadFailed = false
@@ -446,7 +441,7 @@ private struct ClothesUploadView: View {
         self.image = image
         self.wardrobes = wardrobes
         _selectedWardrobeSelection = State(initialValue: selectedWardrobeID ?? wardrobes.first(where: \.isDefault)?.id ?? "")
-        _imageDataForSaving = State(initialValue: image.jpegData(compressionQuality: 0.82) ?? Data())
+        _imageDataForSaving = State(initialValue: Data())
     }
 
     var body: some View {
@@ -692,7 +687,7 @@ private struct ClothesUploadView: View {
             print("[ClothesUploadView] Image prepared")
             processedImage = imageForAnalysis
             imageDataForSaving = await imageForAnalysis.imageDataForClosetStorageInBackground(compressionQuality: 0.82) ?? Data()
-            try saveLocalPendingItem()
+            try await saveLocalPendingItem()
             loadingProgress = max(loadingProgress, 0.2)
 
             await syncPendingClothingRow()
@@ -761,7 +756,7 @@ private struct ClothesUploadView: View {
     }
 
     @MainActor
-    private func saveLocalPendingItem() throws {
+    private func saveLocalPendingItem() async throws {
         guard localItem == nil else { return }
         let item = ClosetItem(
             id: UUID(),
@@ -769,7 +764,7 @@ private struct ClothesUploadView: View {
             category: selectedCategoryHint,
             wardrobeID: normalizedWardrobeID,
             subcategory: "",
-            color: activeImage.fitcommitDominantColorName(),
+            color: await activeImage.dominantColorInBackground(),
             season: "분석 대기",
             styleTags: [],
             confidence: 0,
@@ -1037,20 +1032,25 @@ private struct ClothingDetailView: View {
     @State private var isRemovingBackground = false
     @State private var saveMessage: String?
     @State private var changedImageData: Data?
+    // Keep downloaded originals in the detail sheet, not every visited SwiftData row.
+    @State private var downloadedOriginal: Data?
+    private var detailData: Data { item.imageData.isEmpty ? downloadedOriginal ?? Data() : item.imageData }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    if let image = UIImage(data: item.imageData) {
-                        HStack {
-                            Spacer()
-                            Image(uiImage: image)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(height: 180)
-                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            Spacer()
+                    DataPreview(data: detailData, edge: 360) { image in
+                        if let image {
+                            HStack {
+                                Spacer()
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(height: 180)
+                                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                Spacer()
+                            }
                         }
                     }
 
@@ -1164,17 +1164,17 @@ private struct ClothingDetailView: View {
             .interactiveDismissDisabled(isDeleting)
             .task(id: item.localImagePath) {
                 guard item.imageData.isEmpty, let path = item.localImagePath,
-                      let data = try? await BackendClothesService.loadClothingImage(path: path),
+                      let data = await ImagePreviews.shared.original(path: path),
                       !Task.isCancelled, item.imageData.isEmpty else { return }
-                item.imageData = data
+                downloadedOriginal = data
             }
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 selectedSeasonValues = seasonValues(from: item.season)
                 selectedWardrobeSelection = item.wardrobeID ?? wardrobes.first(where: \.isDefault)?.id ?? ""
             }
-            .onChange(of: selectedPhotoItem) { _, newItem in
-                loadChangedPhoto(newItem)
+            .task(id: selectedPhotoItem) {
+                await loadChangedPhoto(selectedPhotoItem)
             }
             .alert("의류를 삭제할까요?", isPresented: $isShowingDeleteAlert) {
                 Button("삭제하기", role: .destructive) {
@@ -1333,24 +1333,21 @@ private struct ClothingDetailView: View {
         }
     }
 
-    private func loadChangedPhoto(_ photoItem: PhotosPickerItem?) {
-        guard let photoItem else { return }
-        Task {
-            guard let data = try? await photoItem.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data),
-                  let jpegData = image.jpegData(compressionQuality: 0.82) else {
-                return
-            }
-            await MainActor.run {
-                changedImageData = jpegData
-                item.imageData = jpegData
-                if item.color == "#CCCCCC" || item.color == "gray" {
-                    item.color = image.fitcommitDominantColorName()
-                }
-                item.localImagePath = "local://\(item.id.uuidString)"
-                try? modelContext.save()
-            }
-        }
+    private func loadChangedPhoto(_ photoItem: PhotosPickerItem?) async {
+        guard let photoItem,
+              let data = try? await photoItem.loadTransferable(type: Data.self),
+              !Task.isCancelled, let image = UIImage(data: data),
+              let jpegData = await image.jpegDataInBackground(compressionQuality: 0.82),
+              !Task.isCancelled else { return }
+        let color = item.color
+        let sampled = color == "#CCCCCC" || color == "gray" ? await image.dominantColorInBackground() : nil
+        guard !Task.isCancelled else { return }
+        downloadedOriginal = nil
+        changedImageData = jpegData
+        item.imageData = jpegData
+        if let sampled, item.color == color { item.color = sampled }
+        item.localImagePath = "local://\(item.id.uuidString)"
+        try? modelContext.save()
     }
 
     private func apply(row: BackendClothesRow) {
@@ -1386,7 +1383,7 @@ private struct ClothingDetailView: View {
             saveMessage = "테스트 user_id 설정이 없어 배경 제거 이미지를 업로드할 수 없습니다."
             return
         }
-        guard let originalImage = UIImage(data: item.imageData) else {
+        guard let originalImage = UIImage(data: detailData) else {
             saveMessage = "원본 이미지를 읽을 수 없습니다."
             return
         }
@@ -1401,7 +1398,8 @@ private struct ClothingDetailView: View {
                 throw VisionImageServiceError.renderedImageUnavailable
             }
             let removedImage = try await VisionImageService.shared.removeBackground(from: originalImage)
-            guard let pngData = removedImage.pngData() else {
+            let encoded = await Task.detached { removedImage.pngData() }.value
+            guard let pngData = encoded else {
                 throw VisionImageServiceError.renderedImageUnavailable
             }
             let upload = try await BackendClothesService.uploadImage(

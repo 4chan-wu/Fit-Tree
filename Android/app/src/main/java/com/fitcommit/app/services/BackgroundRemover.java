@@ -40,7 +40,7 @@ public final class BackgroundRemover {
             throw new IllegalArgumentException("이미지를 읽을 수 없습니다.");
         }
 
-        Bitmap output = scaleDown(source, 2000);
+        Bitmap output = scaleToMax(source, 2000);
         File dir = ClothingStorage.accountImageDirectory(context, "closet_originals");
         if (dir == null || (!dir.exists() && !dir.mkdirs())) {
             throw new IllegalStateException("이미지 저장 폴더를 만들 수 없습니다.");
@@ -52,7 +52,7 @@ public final class BackgroundRemover {
                 throw new IllegalStateException("원본 이미지를 저장하지 못했습니다.");
             }
         } finally {
-            output.recycle();
+            if (output != source) output.recycle();
             source.recycle();
         }
         return file.getAbsolutePath();
@@ -106,16 +106,23 @@ public final class BackgroundRemover {
             return;
         }
 
-        Bitmap inputBitmap = scaleDown(decoded, 1600);
-        if (decoded != inputBitmap) decoded.recycle();
+        Bitmap inputBitmap = decoded; // loadOrientedBitmap already enforces the 1600px analysis limit.
         SubjectSegmenterOptions options = new SubjectSegmenterOptions.Builder()
                 .enableForegroundBitmap()
                 .build();
         SubjectSegmenter segmenter = SubjectSegmentation.getClient(options);
-        segmenter.process(InputImage.fromBitmap(inputBitmap, 0))
-                .addOnSuccessListener(result -> {
-                    Bitmap foreground = result.getForegroundBitmap();
+        try {
+            segmenter.process(InputImage.fromBitmap(inputBitmap, 0))
+                .addOnCompleteListener(PreviewImages::execute, task -> {
+                    Bitmap foreground = null;
                     try {
+                        if (!task.isSuccessful()) {
+                            Exception error = task.getException();
+                            callback.onError("배경 제거 모델을 준비하지 못했습니다. 인터넷 연결 후 다시 시도해주세요. "
+                                    + (error == null ? "" : safeMessage(error)));
+                            return;
+                        }
+                        foreground = task.getResult().getForegroundBitmap();
                         if (foreground == null || !hasUsefulForeground(foreground)) {
                             throw new IllegalStateException("옷을 분리하지 못했습니다. 단색 배경에서 다시 촬영해주세요.");
                         }
@@ -127,25 +134,12 @@ public final class BackgroundRemover {
                         inputBitmap.recycle();
                         segmenter.close();
                     }
-                })
-                .addOnFailureListener(error -> {
-                    inputBitmap.recycle();
-                    segmenter.close();
-                    callback.onError("배경 제거 모델을 준비하지 못했습니다. 인터넷 연결 후 다시 시도해주세요. "
-                            + safeMessage(error));
                 });
-    }
-
-    private static Bitmap scaleDown(Bitmap source, int maxSize) {
-        int width = source.getWidth();
-        int height = source.getHeight();
-        int max = Math.max(width, height);
-        if (max <= maxSize) {
-            return source.copy(Bitmap.Config.ARGB_8888, true);
+        } catch (RuntimeException error) {
+            inputBitmap.recycle();
+            segmenter.close();
+            callback.onError(safeMessage(error));
         }
-
-        float ratio = maxSize / (float) max;
-        return Bitmap.createScaledBitmap(source, Math.round(width * ratio), Math.round(height * ratio), true);
     }
 
     private static Bitmap scaleToMax(Bitmap source, int maxSize) {

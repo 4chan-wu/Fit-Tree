@@ -92,12 +92,20 @@ public class MainActivity extends ThemedActivity {
     private TextView tabAi;
     private TextView tabProfile;
     private String currentScreen = "";
+    private boolean firstResume = true;
     private boolean refreshHomeOnResume;
     private String selectedWardrobeId = "";
     private String selectedWardrobeName = "";
     private String closetCategory = "all", closetSeason = "all", closetQuery = "", closetSort = "recent";
     private int closetScrollPosition, closetScrollOffset;
     private ClosetScreen closetScreen;
+    private com.fitcommit.app.views.PatriOutfits outfitScreen;
+
+    @Override protected void onDestroy() {
+        if (closetScreen != null) closetScreen.release();
+        if (outfitScreen != null) outfitScreen.release();
+        super.onDestroy();
+    }
     private final List<Wardrobe> availableWardrobes = new ArrayList<>();
     private ClothesBackendService clothesBackendService;
     private int profileScrollY;
@@ -197,6 +205,8 @@ public class MainActivity extends ThemedActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // onCreate already rendered and requested the initial tab. Later resumes can follow edits.
+        if (firstResume) { firstResume = false; return; }
         if ("home".equals(currentScreen) && refreshHomeOnResume) {
             HomeSchedulePanel panel = contentFrame.findViewById(R.id.homeSchedulePanel);
             if (panel != null) panel.resume();
@@ -254,7 +264,14 @@ public class MainActivity extends ThemedActivity {
     }
 
     private View inflate(int layoutId) {
-        if (layoutId != R.layout.screen_closet) closetScreen = null;
+        if (layoutId != R.layout.screen_closet && closetScreen != null) {
+            closetScreen.release();
+            closetScreen = null;
+        }
+        if (outfitScreen != null) {
+            outfitScreen.release();
+            outfitScreen = null;
+        }
         contentFrame.removeAllViews();
         View view = LayoutInflater.from(this).inflate(layoutId, contentFrame, false);
         contentFrame.addView(view);
@@ -384,6 +401,12 @@ public class MainActivity extends ThemedActivity {
             root.findViewById(R.id.addClothingButton).setOnClickListener(this::addItem);
             bindCategories();
             header.requestFocus();
+        }
+
+        void release() {
+            generation++;
+            header.removeCallbacks(applySearch);
+            grid.setAdapter(null);
         }
 
         void load() {
@@ -1072,7 +1095,8 @@ public class MainActivity extends ThemedActivity {
         currentScreen = "ai";
         setSelectedTab(tabAi);
         View view = inflate(R.layout.screen_ai_landing);
-        new com.fitcommit.app.views.PatriOutfits(this, view, this::showCloset, this::openChatHistory).show();
+        outfitScreen = new com.fitcommit.app.views.PatriOutfits(this, view, this::showCloset, this::openChatHistory);
+        outfitScreen.show();
     }
 
     private void openChatHistory() {
@@ -1139,24 +1163,29 @@ public class MainActivity extends ThemedActivity {
     private void renderProfileHeader(View view) {
         String accountID = new TokenManager(this).getUserId();
         if (accountID == null) return;
-        ProfileStorage.Profile profile = ProfileStorage.read(this, accountID);
-        boolean needsNickname = profile.nickname().isEmpty();
-        TextView nickname = view.findViewById(R.id.profileDisplayName);
-        nickname.setText(needsNickname ? getString(R.string.profile_missing_nickname) : profile.nickname());
-        nickname.setTextColor(getColor(needsNickname ? R.color.fit_primary_dark : R.color.fit_text));
-        ((TextView) view.findViewById(R.id.profileEditButton)).setText(needsNickname
-                ? R.string.profile_set_up : R.string.profile_edit);
-        ImageView image = view.findViewById(R.id.profileAvatar);
-        var avatar = profile.avatar();
-        int padding = avatar == null ? dpToPx(17) : 0;
-        image.setPadding(padding, padding, padding, padding);
-        if (avatar == null) {
-            image.setImageResource(R.drawable.ic_tab_user);
-            image.setImageTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.fit_primary_dark)));
-        } else {
-            image.setImageTintList(null);
-            image.setImageBitmap(avatar);
-        }
+        com.fitcommit.app.services.PreviewImages.execute(() -> {
+            ProfileStorage.Profile profile = ProfileStorage.read(getApplicationContext(), accountID);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || !view.isAttachedToWindow()
+                        || !accountID.equals(new TokenManager(this).getUserId())) return;
+                boolean missing = profile.nickname().isEmpty();
+                TextView nickname = view.findViewById(R.id.profileDisplayName);
+                nickname.setText(missing ? getString(R.string.profile_missing_nickname) : profile.nickname());
+                nickname.setTextColor(getColor(missing ? R.color.fit_primary_dark : R.color.fit_text));
+                ((TextView) view.findViewById(R.id.profileEditButton)).setText(missing
+                        ? R.string.profile_set_up : R.string.profile_edit);
+                ImageView image = view.findViewById(R.id.profileAvatar);
+                if (profile.photo() != null) {
+                    com.fitcommit.app.services.PreviewImages.show(image, profile.photo(), null);
+                } else {
+                    image.setTag(null);
+                    int padding = dpToPx(17);
+                    image.setPadding(padding, padding, padding, padding);
+                    image.setImageResource(R.drawable.ic_tab_user);
+                    image.setImageTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.fit_primary_dark)));
+                }
+            });
+        });
     }
 
     private int appearanceLabel(ProfileSettings.Appearance appearance) {

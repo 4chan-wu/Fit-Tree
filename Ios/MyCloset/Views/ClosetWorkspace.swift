@@ -1,4 +1,3 @@
-import ImageIO
 import SwiftUI
 
 struct ClosetWorkspace: View {
@@ -423,13 +422,6 @@ private struct ClosetThumbnail: View {
     @State private var pixelSize = 0
     @State private var thumbnail: UIImage?
 
-    private static let cache: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 64
-        cache.totalCostLimit = 28 * 1024 * 1024
-        return cache
-    }()
-
     private var cacheKey: String {
         let original = item.localImagePath ?? ""
         let cutout = item.backgroundRemovedImagePath ?? ""
@@ -466,50 +458,14 @@ private struct ClosetThumbnail: View {
                 pixelSize = newSize
             }
             .task(id: cacheKey) {
-                await loadThumbnail(key: cacheKey, size: pixelSize)
+                let key = cacheKey
+                thumbnail = nil
+                let image = await ImagePreviews.shared.clothing(
+                    paths: [item.backgroundRemovedImagePath, item.localImagePath].compactMap { $0 },
+                    localID: item.id.uuidString, version: version, pixels: pixelSize
+                ) { [item] in item.imageData }
+                if !Task.isCancelled, key == cacheKey { thumbnail = image }
             }
-    }
-
-    private func loadThumbnail(key: String, size: Int) async {
-        guard size > 0 else { return }
-        if let cached = Self.cache.object(forKey: key as NSString) {
-            thumbnail = cached
-            return
-        }
-
-        var data = item.imageData
-        if data.isEmpty {
-            for path in [item.backgroundRemovedImagePath, item.localImagePath].compactMap({ $0 }) {
-                guard !Task.isCancelled else { return }
-                if let downloaded = try? await BackendClothesService.loadClothingImage(path: path),
-                   !downloaded.isEmpty {
-                    data = downloaded
-                    break
-                }
-            }
-        }
-        guard !Task.isCancelled, !data.isEmpty else { return }
-
-        let image = await Task.detached(priority: .utility) { [data] in
-            Self.decode(data, maxPixelSize: size)
-        }.value
-        guard !Task.isCancelled, let image else { return }
-
-        let preview = UIImage(cgImage: image)
-        Self.cache.setObject(preview, forKey: key as NSString, cost: image.bytesPerRow * image.height)
-        thumbnail = preview
-    }
-
-    nonisolated private static func decode(_ data: Data, maxPixelSize: Int) -> CGImage? {
-        guard let source = CGImageSourceCreateWithData(
-            data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary
-        ) else { return nil }
-
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceShouldCacheImmediately: true,
-            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
-        ] as CFDictionary)
+            .onDisappear { thumbnail = nil }
     }
 }

@@ -8,9 +8,86 @@
 import Foundation
 import SwiftData
 import Testing
+import UIKit
 @testable import MyCloset
 
 struct MyClosetTests {
+    @MainActor @Test func previewDimensionsAndAccountIsolation() async throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 4000, height: 3000), format: format)
+        let data = renderer.jpegData(withCompressionQuality: 0.9) { canvas in
+            UIColor.blue.setFill()
+            canvas.fill(CGRect(x: 0, y: 0, width: 4000, height: 3000))
+        }
+        let full = try #require(UIImage(data: data)?.preparingForDisplay()?.cgImage)
+        let previews = ImagePreviews()
+        var reads = 0
+        let load = { @MainActor in
+            await previews.clothing(paths: [], localID: "item", pixels: 400) {
+                reads += 1
+                return data
+            }
+        }
+        let first = Task { await load() }
+        let second = Task { await load() }
+        let preview = await first.value
+        let duplicate = await second.value
+        let small = try #require(preview?.cgImage)
+        #expect(small.width == 400 && small.height == 300)
+        #expect(preview === duplicate)
+        #expect(reads == 1)
+        print("Preview test bytes full=\(full.bytesPerRow * full.height) preview=\(small.bytesPerRow * small.height)")
+        previews.clear()
+        let reloaded = await load()
+        #expect(reloaded !== preview)
+        #expect(reads == 2)
+        previews.trim()
+        _ = await load()
+        #expect(reads == 3)
+    }
+
+    @MainActor @Test func corruptAndCancelledPreviewsAreDiscarded() async {
+        let bad = await ImagePreviews.decode(Data([1, 2, 3]), pixels: 320)
+        #expect(bad == nil)
+        let job = Task { @MainActor in
+            await ImagePreviews().clothing(paths: [], localID: "cancelled", pixels: 128) {
+                Issue.record("Cancelled row read original data")
+                return Data()
+            }
+        }
+        job.cancel()
+        let image = await job.value
+        #expect(image == nil)
+    }
+
+
+    @MainActor @Test func clothingAnalysisAndChatCardStayCompatible() throws {
+        let analysis = Data(#"{"status":"ok","analysis":{"main_category":"top","main_color":"blue","season":["spring"],"confidence":0.85}}"#.utf8)
+        let result = try JSONDecoder().decode(AnalysisResponse.self, from: analysis)
+        #expect(result.analysis.category == "top")
+        #expect(result.analysis.color == "blue")
+        let data = Data(#"{"id":7,"sender_type":"assistant","content":"fixture","patri":{"occasion":"daily","style":"casual","choices":["swap"],"items":[{"id":32,"main_category":"top","image_path":"owner/item.jpg","main_color":"blue"}]}}"#.utf8)
+        let turn = try JSONDecoder().decode(PatriChatService.Turn.self, from: data)
+        let row = try #require(turn.patri?.items.first)
+        let item = row.closetItem
+        #expect(item.remoteID == "32")
+        #expect(item.localImagePath == "owner/item.jpg")
+        #expect(item.imageData.isEmpty)
+        #expect(turn.patri?.choices == ["swap"])
+    }
+
+    @MainActor @Test func measurementRecordKeepsExistingUnits() throws {
+        let profile = BodyProfile(height: 1.75, shoulderWidth: 0.4, hipWidth: 0.35,
+                                  armLength: 0.6, legLength: 0.9, recommendedFit: "",
+                                  bodyShape: "", image: nil)
+        let record = BodyMeasurementRecord(profile: profile, userID: UUID())
+        let json = try JSONEncoder().encode(record)
+        let restored = try JSONDecoder().decode(BodyMeasurementRecord.self, from: json)
+        #expect(restored.id == profile.id)
+        #expect(restored.heightCM == 175)
+        #expect(restored.shoulderWidthCM == 40)
+    }
 
     @MainActor @Test func accountDeletionLeavesOtherAccountsIntact() throws {
         let firstID = UUID().uuidString

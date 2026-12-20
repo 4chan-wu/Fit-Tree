@@ -53,6 +53,7 @@ enum PatriChatService {
     }
 
     static func messages(in room: Int64) async throws -> [Turn] {
+        guard let owner = AuthenticationManager.shared.currentUserID else { throw URLError(.userAuthenticationRequired) }
         var history: [Turn] = []
         while true {
             let page: [Turn] = try await request("rest/v1/chat_messages", query: [
@@ -62,6 +63,8 @@ enum PatriChatService {
                 URLQueryItem(name: "limit", value: "100"),
                 URLQueryItem(name: "offset", value: String(history.count))
             ])
+            try Task.checkCancellation()
+            guard AuthenticationManager.shared.currentUserID == owner else { throw CancellationError() }
             history += page
             if page.count < 100 { return history }
         }

@@ -18,7 +18,8 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import android.widget.TextView;
 
 import androidx.core.view.ViewCompat;
@@ -49,7 +50,7 @@ public class AIChatActivity extends ThemedActivity {
     private LinearLayout quickReplies;
     private EditText draft;
     private TextView status;
-    private ScrollView scroll;
+    private RecyclerView scroll;
     private ChatMessageAdapter adapter;
 
     // Retain the in-flight request across activity recreation. All UI state updates run on main.
@@ -116,7 +117,7 @@ public class AIChatActivity extends ThemedActivity {
                     if (room == 0) room = service.createRoom(text);
                     ChatMessage answer = service.send(room, text, attachment, previous);
                     main.post(() -> {
-                        messages.add(new ChatMessage(text, true, thumbnail));
+                        messages.add(new ChatMessage(text, true, attachment));
                         photo = null;
                         thumbnail = null;
                         messages.add(answer);
@@ -176,6 +177,9 @@ public class AIChatActivity extends ThemedActivity {
         adapter = new ChatMessageAdapter(this);
         findViewById(R.id.backText).setOnClickListener(v -> finish());
         scroll = findViewById(R.id.chatScroll);
+        scroll.setLayoutManager(new LinearLayoutManager(this));
+        scroll.setItemAnimator(null);
+        scroll.setAdapter(adapter);
         draft = findViewById(R.id.messageEditText);
         if (saved == null && getIntent().hasExtra(Intent.EXTRA_TEXT)) {
             draft.setText(getIntent().getStringExtra(Intent.EXTRA_TEXT));
@@ -227,7 +231,7 @@ public class AIChatActivity extends ThemedActivity {
 
     @Override protected void onDestroy() {
         if (work != null && !isChangingConfigurations()) work.executor.shutdown();
-        if (adapter != null) adapter.cancelImages();
+        if (scroll != null) scroll.setAdapter(null);
         super.onDestroy();
     }
 
@@ -258,14 +262,15 @@ public class AIChatActivity extends ThemedActivity {
         state.loadingPhoto = true;
         state.error = 0;
         state.notifyView();
+        android.content.Context app = getApplicationContext();
         state.executor.execute(() -> {
             File file = null;
             try {
                 if (path != null) {
                     file = new File(path);
                 } else {
-                    file = File.createTempFile("patri-", ".jpg", getCacheDir());
-                    try (InputStream input = getContentResolver().openInputStream(uri);
+                    file = File.createTempFile("patri-", ".jpg", app.getCacheDir());
+                    try (InputStream input = app.getContentResolver().openInputStream(uri);
                          FileOutputStream output = new FileOutputStream(file)) {
                         byte[] buffer = new byte[16384];
                         int count;
@@ -278,12 +283,14 @@ public class AIChatActivity extends ThemedActivity {
                 Bitmap image = BackgroundRemover.loadOrientedBitmap(file.getPath(), 768);
                 ByteArrayOutputStream output = new ByteArrayOutputStream();
                 if (!image.compress(Bitmap.CompressFormat.JPEG, 78, output) || output.size() > 525000) {
+                    image.recycle();
                     throw new java.io.IOException();
                 }
                 byte[] bytes = output.toByteArray();
                 float scale = Math.min(1f, 360f / Math.max(image.getWidth(), image.getHeight()));
                 Bitmap thumb = Bitmap.createScaledBitmap(image, Math.max(1, Math.round(image.getWidth() * scale)),
                         Math.max(1, Math.round(image.getHeight() * scale)), true);
+                if (thumb != image) image.recycle();
                 state.main.post(() -> {
                     state.photo = bytes;
                     state.thumbnail = thumb;
@@ -361,8 +368,7 @@ public class AIChatActivity extends ThemedActivity {
         List<ChatMessage> visible = new ArrayList<>();
         visible.add(new ChatMessage(getString(R.string.ai_greeting), false));
         visible.addAll(work.messages);
-        if (work.pending != null) visible.add(new ChatMessage(work.pending, true, work.thumbnail));
-        adapter.bind(container, visible);
+        if (work.pending != null) visible.add(new ChatMessage(work.pending, true, work.photo));
         quickReplies = null;
         if (canCompose && work.photo == null && work.error == 0) {
             boolean welcome = work.messages.isEmpty();
@@ -370,7 +376,8 @@ public class AIChatActivity extends ThemedActivity {
                     : work.messages.get(work.messages.size() - 1).choices;
             if (!options.isEmpty()) showChoices(options, welcome);
         }
-        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        adapter.submit(visible, quickReplies);
+        scroll.scrollToPosition(visible.size() - 1);
     }
 
     private void showChoices(List<String> options, boolean welcome) {
@@ -380,7 +387,7 @@ public class AIChatActivity extends ThemedActivity {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         params.setMarginStart(UiUtils.dp(this, welcome ? 60 : 50));
-        container.addView(quickReplies, params);
+        quickReplies.setLayoutParams(params);
         int columns = welcome || getResources().getConfiguration().fontScale > 1.25f ? 1 : 2;
         for (int i = 0; i < options.size(); i += columns) {
             LinearLayout row = new LinearLayout(this);

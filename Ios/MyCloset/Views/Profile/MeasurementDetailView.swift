@@ -25,13 +25,15 @@ struct MeasurementDetailView: View {
                     .accessibilityAddTraits(.isHeader)
                 MeasurementValuesView(profile: profile, metrics: MeasurementMetric.allCases)
 
-                if let data = profile.imageData, let image = UIImage(data: data) {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: .infinity, maxHeight: 320)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                        .accessibilityLabel("이 기기에 저장된 측정 사진")
+                DataPreview(data: profile.imageData, edge: 320) { image in
+                    if let image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity, maxHeight: 320)
+                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .accessibilityLabel("이 기기에 저장된 측정 사진")
+                    }
                 }
 
                 if !profile.recommendedFit.isEmpty {

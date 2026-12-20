@@ -54,6 +54,7 @@ public abstract class BaseCameraActivity extends ThemedComponentActivity {
 
         ListenableFuture<ProcessCameraProvider> cameraProviderFuture = ProcessCameraProvider.getInstance(this);
         cameraProviderFuture.addListener(() -> {
+            if (isFinishing() || isDestroyed()) return;
             try {
                 ProcessCameraProvider cameraProvider = cameraProviderFuture.get();
                 Preview preview = new Preview.Builder().build();

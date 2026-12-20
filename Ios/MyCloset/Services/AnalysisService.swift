@@ -507,7 +507,11 @@ extension UIImage {
         }
     }
 
-    func fitcommitDominantColorName() -> String {
+    func dominantColorInBackground() async -> String {
+        await Task.detached(priority: .userInitiated) { self.fitcommitDominantColorName() }.value
+    }
+
+    nonisolated private func fitcommitDominantColorName() -> String {
         let sampleSize = CGSize(width: 1, height: 1)
         let format = UIGraphicsImageRendererFormat.default()
         format.scale = 1
@@ -546,7 +550,7 @@ extension UIImage {
         }?.name ?? "gray"
     }
 
-    private func squaredDistance(
+    nonisolated private func squaredDistance(
         _ red: Double,
         _ green: Double,
         _ blue: Double,
@@ -555,7 +559,7 @@ extension UIImage {
         pow(red - target.0, 2) + pow(green - target.1, 2) + pow(blue - target.2, 2)
     }
 
-    private func normalizedForProcessing() -> UIImage {
+    nonisolated private func normalizedForProcessing() -> UIImage {
         guard imageOrientation != .up else { return self }
 
         let format = UIGraphicsImageRendererFormat.default()

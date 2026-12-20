@@ -1,6 +1,6 @@
 package com.fitcommit.app.activities;
 
-import android.graphics.BitmapFactory;
+import com.fitcommit.app.services.PreviewImages;
 import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -32,7 +32,7 @@ public class ClothingSaveActivity extends ThemedActivity {
 
         ImageView preview = findViewById(R.id.clothingPreviewImage);
         if (imagePath != null && !imagePath.isEmpty()) {
-            preview.setImageBitmap(BitmapFactory.decodeFile(imagePath));
+            PreviewImages.show(preview, null, imagePath);
         }
 
         categoryEditText.setText(getString(R.string.new_top));

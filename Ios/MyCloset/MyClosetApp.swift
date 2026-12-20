@@ -23,6 +23,12 @@ struct FitcommitApp: App {
                     LoginView()
                 }
             }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                ImagePreviews.shared.trim()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                ImagePreviews.shared.trim()
+            }
             .environmentObject(authenticationManager)
             .environment(\.locale, appLanguage.locale)
         }

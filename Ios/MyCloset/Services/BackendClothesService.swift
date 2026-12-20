@@ -215,7 +215,7 @@ enum BackendClothesService {
         request.setValue(mimeType, forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("false", forHTTPHeaderField: "x-upsert")
-        let uploadData = imageType == "original" ? optimizedJPEG(imageData) : imageData
+        let uploadData = imageType == "original" ? await Task.detached { optimizedJPEG(imageData) }.value : imageData
         guard uploadData.count <= 2 * 1024 * 1024 else { throw URLError(.dataLengthExceedsMaximum) }
         request.httpBody = uploadData
 
@@ -407,7 +407,9 @@ enum BackendClothesService {
                   configuredUserID == userID else { throw URLError(.badServerResponse) }
             let rows = try JSONDecoder().decode([BackendClothesRow].self, from: data)
             if rows.isEmpty { return items }
+            try Task.checkCancellation()
             items.append(contentsOf: rows.map(\.closetItem))
+            if rows.count < pageSize { return items }
         }
     }
 }
@@ -628,7 +630,7 @@ private let jsonEncoder: JSONEncoder = {
     return encoder
 }()
 
-private func optimizedJPEG(_ data: Data) -> Data {
+nonisolated private func optimizedJPEG(_ data: Data) -> Data {
     guard let image = UIImage(data: data) else { return data }
     let longest = max(image.size.width, image.size.height)
     let target: UIImage

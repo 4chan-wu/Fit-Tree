@@ -156,6 +156,7 @@ final class AuthenticationManager: ObservableObject {
     }
 
     private func endPendingRefresh() {
+        ImagePreviews.shared.clear()
         sessionGeneration = UUID()
         refreshTask?.cancel()
         refreshTask = nil
