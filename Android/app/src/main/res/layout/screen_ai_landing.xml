@@ -1,64 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
+    android:layout_height="match_parent"
+    android:background="@color/fit_bg">
     <com.fitcommit.app.views.ResponsiveContentLayout
+        android:id="@+id/outfitPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center_horizontal"
-        android:gravity="center_horizontal"
-        android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="28dp"
-        android:paddingEnd="20dp">
-
-        <TextView
-            android:layout_width="104dp"
-            android:layout_height="104dp"
-            android:background="@drawable/bg_card"
-            android:gravity="center"
-            android:text="@string/ui_091"
-            android:textSize="30sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:gravity="center"
-            android:text="@string/ui_092"
-            android:textColor="@color/fit_text"
-            android:textSize="30sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:text="@string/ui_093"
-            android:textColor="@color/fit_text_secondary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/startChatButton"
-            style="@style/FitButton.Tertiary"
-            android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:layout_marginTop="32dp"
-            android:text="@string/ui_094"
-            android:textAllCaps="false"
-            android:textColor="@color/fit_text" />
-
-        <Button
-            android:id="@+id/chatHistoryButton"
-            style="@style/FitButton.Tertiary"
-            android:layout_width="match_parent"
-            android:layout_height="72dp"
-            android:layout_marginTop="14dp"
-            android:text="@string/ui_095"
-            android:textAllCaps="false"
-            android:textColor="@color/fit_text" />
-    </com.fitcommit.app.views.ResponsiveContentLayout>
+        android:padding="20dp"
+        android:orientation="vertical" />
 </ScrollView>

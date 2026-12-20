@@ -465,7 +465,7 @@ public class ClothesBackendService {
         if (!userId.equals(tokenManager.getUserId())) throw new java.io.IOException("Account changed");
     }
 
-    private ClosetItem readClothingRow(JSONObject row, String userId) {
+    ClosetItem readClothingRow(JSONObject row, String userId) {
         String id = row.optString("id");
         String category = row.optString("main_category", "top");
         String subcategory = row.optString("subcategory", "");

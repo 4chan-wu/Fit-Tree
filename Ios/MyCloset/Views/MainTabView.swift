@@ -137,7 +137,9 @@ struct MainTabView: View {
             ClosetView()
         case .aiChat:
             NavigationStack {
-                AICodiLandingView(isTabBarHidden: $isTabBarHidden)
+                if let accountID {
+                    AICodiLandingView(accountID: accountID, isTabBarHidden: $isTabBarHidden) { selectedTab = .closet }
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .profile:

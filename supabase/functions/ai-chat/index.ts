@@ -1,11 +1,11 @@
+import { rankOutfits, validChoice } from "./outfits.ts";
 import { corsHeaders, errorMessage, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
 
-type ChatRequest = { room_id: number; content: string };
 const chatModel = "gpt-6-luna";
 const maxBodyBytes = 8192;
 
-async function readChatRequest(req: Request): Promise<ChatRequest | null> {
+async function readRequest(req: Request): Promise<Record<string, unknown> | null> {
   const reader = req.body?.getReader();
   if (!reader) return null;
   const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -23,10 +23,8 @@ async function readChatRequest(req: Request): Promise<ChatRequest | null> {
       raw += decoder.decode(value, { stream: true });
     }
     const body: unknown = JSON.parse(raw + decoder.decode());
-    if (!body || typeof body !== "object" || !("room_id" in body) || !("content" in body)
-      || typeof body.room_id !== "number" || !Number.isSafeInteger(body.room_id) || body.room_id <= 0
-      || typeof body.content !== "string") return null;
-    return { room_id: body.room_id, content: body.content.trim() };
+    return body && typeof body === "object" && !Array.isArray(body)
+      ? body as Record<string, unknown> : null;
   } catch {
     return null;
   } finally {
@@ -43,9 +41,28 @@ Deno.serve(async (req) => {
 
   try {
     const { user, userClient, adminClient } = await requireUser(req);
-    const body = await readChatRequest(req);
-    if (!body?.content) return json({ error: "채팅 요청의 내용이나 크기가 올바르지 않습니다." }, 400);
-    const { content } = body;
+    const body = await readRequest(req);
+    if (new URL(req.url).pathname.endsWith("/outfits")) {
+      const { occasion, style } = body ?? {};
+      if (typeof occasion !== "string" || typeof style !== "string" || !validChoice(occasion, style)) {
+        return json({ error: "Invalid outfit choices" }, 400);
+      }
+      const rows = [];
+      for (let offset = 0; ; offset += 100) {
+        const { data, error } = await userClient.from("clothes")
+          .select("id,main_category,display_name,subcategory,main_color,style_tags,season,image_path,background_removed_image_path")
+          .eq("user_id", user.id).is("deleted_at", null).order("id").range(offset, offset + 99);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < 100) break;
+      }
+      return json(rankOutfits(rows, occasion, style));
+    }
+    if (!body || typeof body.room_id !== "number" || !Number.isSafeInteger(body.room_id)
+      || body.room_id <= 0 || typeof body.content !== "string" || !body.content.trim()) {
+      return json({ error: "채팅 요청의 내용이나 크기가 올바르지 않습니다." }, 400);
+    }
+    const content = body.content.trim();
     if (content.length > 1000) return json({ error: "메시지는 1000자 이하로 입력해주세요." }, 400);
 
     const { data: room, error: roomError } = await userClient

@@ -1,0 +1,35 @@
+<resources>
+    <string name="look_where">Where are you headed?</string>
+    <string name="look_intro">Let’s put together a look from your closet.</string>
+    <string name="look_school">School</string>
+    <string name="look_work">Work</string>
+    <string name="look_date">Date</string>
+    <string name="look_walk">Day out</string>
+    <string name="look_auto">Surprise me</string>
+    <string name="look_mood">What’s your style?</string>
+    <string name="look_clean">Polished</string>
+    <string name="look_relaxed">Relaxed</string>
+    <string name="look_bold">Bold</string>
+    <string name="look_result">Your outfit</string>
+    <string name="look_change">Start over</string>
+    <string name="look_swap">Swap</string>
+    <string name="look_shuffle">Another look</string>
+    <string name="look_save">Wear this look</string>
+    <string name="look_saved">Saved as today’s look</string>
+    <string name="look_open">View saved look</string>
+    <string name="look_missing">Add a top and bottom or a dress to get a look.</string>
+    <string name="look_gone">A saved piece is no longer available. Choose another look.</string>
+    <string name="look_closet">Open closet</string>
+    <string name="look_loading">Finding pieces in your closet…</string>
+    <string name="look_error">Couldn’t load your closet.</string>
+    <string name="look_chat">Chat with Patri</string>
+    <string name="look_ask">Ask about this look</string>
+    <string name="look_question">How can I style these pieces together?</string>
+    <string name="look_history">History</string>
+    <string name="look_top">Top</string>
+    <string name="look_bottom">Bottom</string>
+    <string name="look_dress">Dress</string>
+    <string name="look_shoes">Shoes</string>
+    <string name="look_outer">Outerwear</string>
+    <string name="look_back">Back</string>
+</resources>

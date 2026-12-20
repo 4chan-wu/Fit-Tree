@@ -1,0 +1,35 @@
+<resources>
+    <string name="look_where">오늘 어디 가세요?</string>
+    <string name="look_intro">내 옷장에서 어울리는 조합을 찾아드릴게요.</string>
+    <string name="look_school">학교</string>
+    <string name="look_work">출근</string>
+    <string name="look_date">데이트</string>
+    <string name="look_walk">가벼운 외출</string>
+    <string name="look_auto">패트리에게 맡기기</string>
+    <string name="look_mood">어떤 느낌이 좋아요?</string>
+    <string name="look_clean">깔끔하게</string>
+    <string name="look_relaxed">편안하게</string>
+    <string name="look_bold">포인트 있게</string>
+    <string name="look_result">오늘의 추천 코디</string>
+    <string name="look_change">다시 고르기</string>
+    <string name="look_swap">교체</string>
+    <string name="look_shuffle">다른 조합</string>
+    <string name="look_save">이 코디로 입을게요</string>
+    <string name="look_saved">오늘의 코디로 저장했어요</string>
+    <string name="look_open">저장한 코디 보기</string>
+    <string name="look_missing">상의와 하의 또는 원피스를 옷장에 등록하면 코디를 만들 수 있어요.</string>
+    <string name="look_gone">저장했던 옷이 옷장에서 사라졌어요. 새 코디를 골라보세요.</string>
+    <string name="look_closet">내 옷장 열기</string>
+    <string name="look_loading">옷장에서 어울리는 옷을 고르고 있어요…</string>
+    <string name="look_error">옷장을 불러오지 못했어요.</string>
+    <string name="look_chat">패트리와 대화하기</string>
+    <string name="look_ask">이 코디로 상담하기</string>
+    <string name="look_question">이 조합에서 더 잘 어울리게 입는 팁을 알려줘.</string>
+    <string name="look_history">대화 기록</string>
+    <string name="look_top">상의</string>
+    <string name="look_bottom">하의</string>
+    <string name="look_dress">원피스</string>
+    <string name="look_shoes">신발</string>
+    <string name="look_outer">아우터</string>
+    <string name="look_back">이전</string>
+</resources>

@@ -25,6 +25,11 @@ enum PatriChatService {
         let ai_message: String
     }
 
+    static func outfits(occasion: String, style: String) async throws -> [BackendClothesRow] {
+        let data = try JSONEncoder().encode(["occasion": occasion, "style": style])
+        return try await request("functions/v1/ai-chat/outfits", body: data)
+    }
+
     static func rooms() async throws -> [ChatRoom] {
         try await request("rest/v1/chat_rooms", query: [
             URLQueryItem(name: "select", value: "id,title"),

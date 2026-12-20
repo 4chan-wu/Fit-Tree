@@ -138,6 +138,10 @@ public class AIChatActivity extends ThemedActivity {
         container = findViewById(R.id.messageContainer);
         scroll = findViewById(R.id.chatScroll);
         draft = findViewById(R.id.messageEditText);
+        if (saved == null && getIntent().hasExtra(Intent.EXTRA_TEXT)) {
+            draft.setText(getIntent().getStringExtra(Intent.EXTRA_TEXT));
+            draft.setSelection(draft.length());
+        }
         status = findViewById(R.id.chatStatus);
         ((TextView) findViewById(R.id.chatTitle)).setText(history ? R.string.patri_history : R.string.ui_002);
         findViewById(R.id.chatInputContainer).setVisibility(history ? View.GONE : View.VISIBLE);

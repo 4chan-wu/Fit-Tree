@@ -1072,8 +1072,7 @@ public class MainActivity extends ThemedActivity {
         currentScreen = "ai";
         setSelectedTab(tabAi);
         View view = inflate(R.layout.screen_ai_landing);
-        view.findViewById(R.id.startChatButton).setOnClickListener(v -> startActivity(new Intent(this, AIChatActivity.class)));
-        view.findViewById(R.id.chatHistoryButton).setOnClickListener(v -> openChatHistory());
+        new com.fitcommit.app.views.PatriOutfits(this, view, this::showCloset, this::openChatHistory).show();
     }
 
     private void openChatHistory() {

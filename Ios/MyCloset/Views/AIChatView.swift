@@ -17,9 +17,11 @@ struct AIChatView: View {
 
     init(
         chatRoomID: Int64? = nil,
+        initialDraft: String = "",
         isTabBarHidden: Binding<Bool> = .constant(false),
         hidesTabBarOnAppear: Bool = false
     ) {
+        _draftMessage = State(initialValue: initialDraft)
         self.chatRoomID = chatRoomID
         self._isTabBarHidden = isTabBarHidden
         self.hidesTabBarOnAppear = hidesTabBarOnAppear

@@ -47,6 +47,14 @@ public final class ProfileStorage {
         return edit.commit();
     }
 
+    public static String savedOutfit(Context context, String owner) {
+        return preferences(context, owner).getString("patri.outfit", "");
+    }
+
+    public static void saveOutfit(Context context, String owner, String selection) {
+        preferences(context, owner).edit().putString("patri.outfit", selection).apply();
+    }
+
     public static void clearAccount(Context context, String accountID) {
         preferences(context, accountID).edit().clear().apply();
     }

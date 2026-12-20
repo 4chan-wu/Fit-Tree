@@ -3,6 +3,7 @@ package com.fitcommit.app.services;
 import android.content.Context;
 import com.fitcommit.app.R;
 import com.fitcommit.app.models.ChatMessage;
+import com.fitcommit.app.models.ClosetItem;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.IOException;
@@ -32,6 +33,16 @@ public final class ChatService {
         public final long id;
         public final String title;
         Room(long id, String title) { this.id = id; this.title = title; }
+    }
+
+    public List<ClosetItem> outfits(String occasion, String style) throws Exception {
+        JSONObject choices = new JSONObject().put("occasion", occasion).put("style", style);
+        JSONArray rows = new JSONArray(request(ApiClient.FUNCTIONS_URL + "/ai-chat/outfits", choices, false));
+        List<ClosetItem> items = new ArrayList<>();
+        for (int i = 0; i < rows.length(); i++) {
+            items.add(session.readClothingRow(rows.getJSONObject(i), owner));
+        }
+        return items;
     }
 
     public List<Room> rooms() throws Exception {

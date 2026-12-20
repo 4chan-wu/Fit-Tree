@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Loads card-sized photos without blocking RecyclerView's layout and bind passes. */
-final class ClosetThumbnailLoader {
+public final class ClosetThumbnailLoader {
     private static final int MAX_EDGE = 1024;
     private static final int SIZE_STEP = 64;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -39,11 +39,11 @@ final class ClosetThumbnailLoader {
         }
     };
 
-    ClosetThumbnailLoader(Context context) {
+    public ClosetThumbnailLoader(Context context) {
         photos = new ClothesBackendService(context);
     }
 
-    Request load(View image, ClosetItem item, Consumer<Bitmap> onLoaded) {
+    public Request load(View image, ClosetItem item, Consumer<Bitmap> onLoaded) {
         Request request = new Request(image, item, onLoaded);
         if (image.isLaidOut() && !image.isLayoutRequested() && image.getWidth() > 0) {
             request.start();
@@ -74,7 +74,7 @@ final class ClosetThumbnailLoader {
 
     private record Key(String path, long modified, long bytes, int edge) {}
 
-    final class Request implements View.OnLayoutChangeListener {
+    public final class Request implements View.OnLayoutChangeListener {
         private final View image;
         private final ClosetItem item;
         private final Consumer<Bitmap> onLoaded;
@@ -110,7 +110,7 @@ final class ClosetThumbnailLoader {
             DECODERS.execute(work);
         }
 
-        void cancel() {
+        public void cancel() {
             cancelled = true;
             image.removeOnLayoutChangeListener(this);
             if (work != null) {
