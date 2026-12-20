@@ -1,0 +1,37 @@
+<resources>
+    <string name="patri_up">Helpful</string>
+    <string name="patri_down">Not helpful</string>
+    <string name="patri_more">More reply options</string>
+    <string name="patri_reported">Reported</string>
+    <string name="patri_report">Report reply</string>
+    <string name="patri_down_title">What could be better? (Optional)</string>
+    <string name="patri_submit">Submit report</string>
+    <string name="patri_rate">Send feedback</string>
+    <string name="patri_details">Details (optional, up to 500 characters)</string>
+    <string name="patri_no_pii">Please leave out names, contact details and other personal information.</string>
+    <string name="patri_confirm">Report this reply?</string>
+    <string name="patri_review_info">Our team can review this reply and your report. The report does not include your photos or full chat.</string>
+    <string name="patri_report_done">Report received. Thank you for helping us review this reply.</string>
+    <string name="patri_report_limit">You can submit five reports every ten minutes. Please try again later.</string>
+    <string name="patri_review_error">We could not confirm the update. Please try again.</string>
+    <string name="patri_signin">Please check your sign-in and try again.</string>
+    <string name="patri_blocked">Let’s keep this about clothing. Try describing the occasion or sharing a garment photo without personal details.</string>
+    <string name="patri_unavailable">We could not check this message safely. Please try again in a moment.</string>
+    <string-array name="patri_feedback">
+        <item>Not my style</item>
+        <item>Does not match my wardrobe</item>
+        <item>Wrong occasion or weather</item>
+        <item>Needs more explanation</item>
+        <item>Inaccurate information</item>
+        <item>Other</item>
+    </string-array>
+    <string-array name="patri_reports">
+        <item>Inappropriate or offensive</item>
+        <item>Discrimination or hate speech</item>
+        <item>Sexual content</item>
+        <item>Violence or dangerous content</item>
+        <item>Privacy violation</item>
+        <item>Misinformation</item>
+        <item>Other</item>
+    </string-array>
+</resources>

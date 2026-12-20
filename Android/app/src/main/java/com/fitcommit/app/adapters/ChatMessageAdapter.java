@@ -24,20 +24,37 @@ public final class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAd
     private List<ChatMessage> entries = java.util.Collections.emptyList();
     private View footer;
 
-    public ChatMessageAdapter(Context context) {
+    private final java.util.function.BiConsumer<ChatMessage,ChatMessage.Review> onReview;
+
+    public ChatMessageAdapter(Context context, java.util.function.BiConsumer<ChatMessage,ChatMessage.Review> onReview) {
+        this.onReview = onReview;
         this.context = context;
         images = new ClosetThumbnailLoader(context);
     }
 
     public static final class Row extends RecyclerView.ViewHolder {
         final LinearLayout container;
+        ReplyActions review;
         final List<ClosetThumbnailLoader.Request> requests = new ArrayList<>();
         Row(LinearLayout view) { super(view); container = view; }
         void clear() {
             for (var request : requests) request.cancel();
             requests.clear();
             container.removeAllViews();
+            review = null;
         }
+    }
+
+    public void refreshReview(ChatMessage message) {
+        int position = entries.indexOf(message);
+        if (position >= 0) notifyItemChanged(position, message);
+    }
+
+    @Override public void onBindViewHolder(Row holder, int position, List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.get(0) == entries.get(position)
+                && holder.review != null && holder.review.bound == entries.get(position)) {
+            holder.review.render();
+        } else onBindViewHolder(holder, position);
     }
 
     @Override public int getItemCount() { return entries.size(); }
@@ -96,6 +113,10 @@ public final class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAd
         row.addView(createBubble(message), ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         container.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         if (!message.items.isEmpty()) bindCard(container, message, holder.requests);
+        if (message.canRate && !message.fromUser && message.serverId > 0) {
+            holder.review = new ReplyActions(context, message, onReview);
+            container.addView(holder.review);
+        }
         if (position == entries.size() - 1 && footer != null) {
             if (footer.getParent() instanceof ViewGroup parent) parent.removeView(footer);
             container.addView(footer);

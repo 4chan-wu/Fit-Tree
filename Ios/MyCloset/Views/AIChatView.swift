@@ -9,6 +9,7 @@ struct AIChatView: View {
     private let hidesTabBarOnAppear: Bool
 
     @Environment(\.locale) private var locale
+    @State private var reviews = PatriReviewStore()
     @State private var messages: [Message] = [.patriWelcome]
     @State private var draftMessage = ""
     @State private var activeRoom: Int64?
@@ -57,6 +58,10 @@ struct AIChatView: View {
                                     PatriReplyCard(card: card, interactive: message.id == messages.last?.id
                                                    && draftMessage.isEmpty && photo == nil && !loadingPhoto
                                                    && historyReady && !isSending, select: prepareToSend)
+                                }
+                                if message.isReply && message.serverID > 0 {
+                                    PatriReplyActions(messageID: message.serverID, store: reviews)
+                                        .padding(.leading, 44)
                                 }
                             }
                             .id(message.id)
@@ -149,9 +154,9 @@ struct AIChatView: View {
             }
         } message: { _ in
             if photo != nil {
-                Text("선택한 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부한 사진은 핏트리 채팅 기록에 저장하지 않습니다.")
+                Text("선택한 사진과 질문, 최근 일반 대화, 생성된 답변을 OpenAI에서 분석과 안전 확인에 사용합니다. 대화와 코디는 Supabase에 저장하지만 첨부 사진은 저장하지 않습니다. 개인정보가 없는 옷 사진만 보내 주세요.")
             } else {
-                Text("대화와 추천 코디를 계정에 저장합니다. 자유 질문과 사진 분석에는 최근 일반 대화를 OpenAI에 보냅니다. 옷장 코디와 선택 버튼은 핏트리에서 처리합니다.")
+                Text("대화와 코디는 Supabase에 저장합니다. 자유 질문에 답하고 안전성을 확인하기 위해 질문과 최근 일반 대화, 생성된 답변을 OpenAI에서 처리합니다. 평가·신고는 선택이며 OpenAI로 보내지 않습니다.")
             }
         }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.65), trigger: feedbackTrigger)
@@ -189,7 +194,11 @@ struct AIChatView: View {
                 activeRoom = chatRoomID
                 let history = try await PatriChatService.messages(in: chatRoomID)
                 guard !Task.isCancelled else { return }
-                messages = [.patriWelcome] + history.map { Message(content: $0.content, isUser: $0.sender_type == "user", serverID: $0.id, card: $0.patri) }
+                reviews.restore(history)
+                messages = [.patriWelcome] + history.map {
+                    Message(content: $0.content, isUser: $0.sender_type == "user", serverID: $0.id,
+                            card: $0.patri, isReply: $0.sender_type == "assistant")
+                }
             }
             historyReady = true
         } catch {
@@ -227,7 +236,7 @@ struct AIChatView: View {
             do {
                 let room: Int64
                 if let activeRoom { room = activeRoom } else {
-                    room = try await PatriChatService.createRoom(for: content)
+                    room = try await PatriChatService.createRoom()
                     activeRoom = room
                 }
                 let answer = try await PatriChatService.send(content, to: room, previous: previous, image: attachment)
@@ -235,7 +244,7 @@ struct AIChatView: View {
                     let signature = ([card.occasion, card.style] + card.items.compactMap(\.id)).joined(separator: "|")
                     UserDefaults.standard.set(signature, forKey: "home.outfit.\(owner)")
                 }
-                messages.append(Message(content: answer.ai_message, isUser: false, serverID: answer.id, card: answer.patri))
+                messages.append(Message(content: answer.ai_message, isUser: false, serverID: answer.id, card: answer.patri, isReply: true))
             } catch {
                 messages.removeAll { $0.id == outgoing.id }
                 photo = attachment
@@ -261,6 +270,7 @@ struct Message: Identifiable {
     var photo: Data? = nil
     var serverID: Int64 = 0
     var card: PatriChatService.Card? = nil
+    var isReply = false
     static let patriWelcome = Message(
         content: "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요.",
         isUser: false

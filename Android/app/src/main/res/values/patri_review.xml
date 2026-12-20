@@ -1,0 +1,37 @@
+<resources>
+    <string name="patri_up">좋아요</string>
+    <string name="patri_down">아쉬워요</string>
+    <string name="patri_more">답변 더보기</string>
+    <string name="patri_reported">신고됨</string>
+    <string name="patri_report">답변 신고</string>
+    <string name="patri_down_title">아쉬운 이유 (선택)</string>
+    <string name="patri_submit">신고 보내기</string>
+    <string name="patri_rate">평가 보내기</string>
+    <string name="patri_details">추가 설명 (선택, 최대 500자)</string>
+    <string name="patri_no_pii">이름이나 연락처 등 개인정보는 적지 마세요.</string>
+    <string name="patri_confirm">이 답변을 신고할까요?</string>
+    <string name="patri_review_info">운영자가 해당 답변과 신고 내용을 검토합니다. 첨부 사진과 대화 전체는 신고에 포함하지 않습니다.</string>
+    <string name="patri_report_done">신고가 접수됐습니다. 검토에 도움을 주셔서 감사합니다.</string>
+    <string name="patri_report_limit">신고는 10분에 5건까지 가능합니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="patri_review_error">저장 여부를 확인하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="patri_signin">로그인 상태를 확인한 뒤 다시 시도해 주세요.</string>
+    <string name="patri_blocked">안전하게 코디를 도와드릴게요. 개인정보 없이 입을 상황이나 옷의 색상을 알려주시거나 옷만 나온 사진을 보내 주세요.</string>
+    <string name="patri_unavailable">지금은 안전 확인을 마치지 못했어요. 잠시 후 다시 시도해 주세요.</string>
+    <string-array name="patri_feedback">
+        <item>내 취향과 맞지 않아요</item>
+        <item>보유한 옷과 맞지 않아요</item>
+        <item>상황이나 날씨에 맞지 않아요</item>
+        <item>설명이 부족해요</item>
+        <item>잘못된 정보예요</item>
+        <item>기타</item>
+    </string-array>
+    <string-array name="patri_reports">
+        <item>부적절하거나 불쾌한 내용</item>
+        <item>차별 및 혐오 표현</item>
+        <item>성적인 콘텐츠</item>
+        <item>폭력적이거나 위험한 내용</item>
+        <item>개인정보 침해</item>
+        <item>잘못된 정보</item>
+        <item>기타</item>
+    </string-array>
+</resources>

@@ -8,8 +8,35 @@ public final class ChatMessage {
     public final boolean fromUser;
     public final byte[] photo;
     public final long serverId;
+    // Main-thread state lives with the message rather than a recycled row.
+    public boolean canRate;
+    public String rating;
+    public boolean reported;
+    public boolean savingReview;
+    public int reviewNotice;
+    public Review retry;
+    public record Review(boolean report, String rating, String reason, String details) {}
     public final List<ClosetItem> items;
     public final List<String> choices;
+
+    public boolean beginReview(Review action) {
+        if (!canRate || fromUser || serverId <= 0 || savingReview || (action.report() && reported)) return false;
+        savingReview = true;
+        reviewNotice = 0;
+        retry = null;
+        return true;
+    }
+
+    public void reviewSaved(Review action) {
+        if (action.report()) reported = true;
+        else rating = action.rating();
+        savingReview = false;
+    }
+
+    public void reviewFailed(Review action) {
+        retry = action;
+        savingReview = false;
+    }
 
     public ChatMessage(String content, boolean fromUser) {
         this(content, fromUser, null);

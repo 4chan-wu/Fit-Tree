@@ -61,6 +61,35 @@ public class AIChatActivity extends ThemedActivity {
         List<ChatMessage> messages = new ArrayList<>();
         List<ChatService.Room> rooms = new ArrayList<>();
         Runnable observer;
+        java.util.function.Consumer<ChatMessage> reviewObserver;
+        final java.util.Set<ChatMessage> changedWhileStopped = new java.util.HashSet<>();
+
+        void review(ChatMessage message, ChatMessage.Review action) {
+            if (!message.beginReview(action)) return;
+            if (reviewObserver != null) reviewObserver.accept(message);
+            executor.execute(() -> {
+                try {
+                    service.review(message.serverId, action);
+                    main.post(() -> {
+                        message.reviewSaved(action);
+                        if (action.report()) message.reviewNotice = R.string.patri_report_done;
+                        finishReview(message);
+                    });
+                } catch (Exception failure) {
+                    main.post(() -> {
+                        message.reviewFailed(action);
+                        message.reviewNotice = failure instanceof ChatService.ChatException e
+                                ? e.messageResource : R.string.patri_review_error;
+                        finishReview(message);
+                    });
+                }
+            });
+        }
+
+        private void finishReview(ChatMessage message) {
+            if (reviewObserver != null) reviewObserver.accept(message);
+            else changedWhileStopped.add(message);
+        }
         volatile long room;
         String pending;
         byte[] photo;
@@ -114,7 +143,7 @@ public class AIChatActivity extends ThemedActivity {
             notifyView();
             executor.execute(() -> {
                 try {
-                    if (room == 0) room = service.createRoom(text);
+                    if (room == 0) room = service.createRoom();
                     ChatMessage answer = service.send(room, text, attachment, previous);
                     main.post(() -> {
                         messages.add(new ChatMessage(text, true, attachment));
@@ -174,7 +203,7 @@ public class AIChatActivity extends ThemedActivity {
     }
 
     private void bindChat(Bundle saved) {
-        adapter = new ChatMessageAdapter(this);
+        adapter = new ChatMessageAdapter(this, (message, action) -> work.review(message, action));
         findViewById(R.id.backText).setOnClickListener(v -> finish());
         scroll = findViewById(R.id.chatScroll);
         scroll.setLayoutManager(new LinearLayoutManager(this));
@@ -210,12 +239,17 @@ public class AIChatActivity extends ThemedActivity {
         super.onStart();
         if (work == null) return;
         work.observer = this::render;
+        if (!history) work.reviewObserver = adapter::refreshReview;
         render();
+        if (!history) {
+            for (ChatMessage message : work.changedWhileStopped) adapter.refreshReview(message);
+            work.changedWhileStopped.clear();
+        }
         if (!work.busy && (history || !work.ready)) work.load(history);
     }
 
     @Override protected void onStop() {
-        if (work != null) work.observer = null;
+        if (work != null) { work.observer = null; work.reviewObserver = null; }
         super.onStop();
     }
 
