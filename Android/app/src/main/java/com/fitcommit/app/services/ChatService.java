@@ -60,12 +60,12 @@ public final class ChatService {
 
     public List<ChatMessage> messages(long room) throws Exception {
         List<ChatMessage> messages = new ArrayList<>();
-        String url = ApiClient.BASE_URL + "/chat_messages?select=sender_type,content&order=id.asc&chat_room_id=eq." + room;
+        String url = ApiClient.BASE_URL + "/chat_messages?select=id,sender_type,content,patri&order=id.asc&chat_room_id=eq." + room;
         while (true) {
             JSONArray page = page(url, messages.size());
             for (int i = 0; i < page.length(); i++) {
                 JSONObject row = page.getJSONObject(i);
-                messages.add(new ChatMessage(row.getString("content"), "user".equals(row.getString("sender_type"))));
+                messages.add(readMessage(row, false));
             }
             if (page.length() < 100) return messages;
         }
@@ -81,10 +81,32 @@ public final class ChatService {
         return new JSONArray(request(ApiClient.BASE_URL + "/chat_rooms", body, true)).getJSONObject(0).getLong("id");
     }
 
-    public String send(long room, String content, byte[] image) throws Exception {
+    public ChatMessage send(long room, String content, byte[] image, long previous) throws Exception {
         JSONObject body = new JSONObject().put("room_id", room).put("content", content);
+        body.put("guided", true).put("previous_id", previous);
         if (image != null) body.put("image", android.util.Base64.encodeToString(image, android.util.Base64.NO_WRAP));
-        return new JSONObject(request(ApiClient.FUNCTIONS_URL + "/ai-chat", body, false)).getString("ai_message");
+        return readMessage(new JSONObject(request(ApiClient.FUNCTIONS_URL + "/ai-chat", body, false)), true);
+    }
+
+    private ChatMessage readMessage(JSONObject row, boolean live) throws Exception {
+        List<ClosetItem> items = new ArrayList<>();
+        List<String> choices = new ArrayList<>();
+        JSONObject card = row.optJSONObject("patri");
+        if (card != null) {
+            JSONArray clothes = card.getJSONArray("items");
+            for (int i = 0; i < clothes.length(); i++) {
+                items.add(session.readClothingRow(clothes.getJSONObject(i), owner));
+            }
+            JSONArray buttons = card.getJSONArray("choices");
+            for (int i = 0; i < buttons.length(); i++) choices.add(buttons.getString(i));
+            if (live && card.optBoolean("saved") && !items.isEmpty()) {
+                StringBuilder signature = new StringBuilder(card.getString("occasion")).append('|').append(card.getString("style"));
+                for (ClosetItem item : items) signature.append('|').append(item.remoteId);
+                ProfileStorage.saveOutfit(context, owner, signature.toString());
+            }
+        }
+        return new ChatMessage(row.getString(live ? "ai_message" : "content"),
+                "user".equals(row.optString("sender_type")), null, row.getLong("id"), items, choices);
     }
 
     private String request(String url, JSONObject body, boolean returnRoom) throws Exception {
@@ -96,6 +118,7 @@ public final class ChatService {
             if (!response.isSuccessful() || response.body() == null) {
                 int message = R.string.patri_error;
                 if (response.code() == 429) message = R.string.patri_quota;
+                if (response.code() == 409) message = R.string.patri_stale;
                 if (response.code() == 404) message = R.string.patri_disabled;
                 throw new ChatException(message);
             }

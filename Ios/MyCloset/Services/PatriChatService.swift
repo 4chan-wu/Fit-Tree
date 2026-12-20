@@ -6,7 +6,17 @@ struct ChatRoom: Decodable, Identifiable {
 }
 
 enum PatriChatService {
+    struct Card: Decodable {
+        let choices: [String]
+        let items: [BackendClothesRow]
+        let occasion: String
+        let style: String
+        let saved: Bool?
+    }
+
     struct Turn: Decodable {
+        let id: Int64
+        let patri: Card?
         let sender_type: String
         let content: String
     }
@@ -17,12 +27,16 @@ enum PatriChatService {
     }
 
     private struct Prompt: Encodable {
+        let guided = true
+        let previous_id: Int64
         let room_id: Int64
         let image: Data?
         let content: String
     }
 
-    private struct Reply: Decodable {
+    struct Reply: Decodable {
+        let id: Int64
+        let patri: Card?
         let ai_message: String
     }
 
@@ -43,7 +57,7 @@ enum PatriChatService {
         while true {
             let page: [Turn] = try await request("rest/v1/chat_messages", query: [
                 URLQueryItem(name: "chat_room_id", value: "eq.\(room)"),
-                URLQueryItem(name: "select", value: "content,sender_type"),
+                URLQueryItem(name: "select", value: "id,content,sender_type,patri"),
                 URLQueryItem(name: "order", value: "id.asc"),
                 URLQueryItem(name: "limit", value: "100"),
                 URLQueryItem(name: "offset", value: String(history.count))
@@ -61,10 +75,9 @@ enum PatriChatService {
         return room.id
     }
 
-    static func send(_ content: String, to room: Int64, image: Data? = nil) async throws -> String {
-        let data = try JSONEncoder().encode(Prompt(room_id: room, image: image, content: content))
-        let reply: Reply = try await request("functions/v1/ai-chat", body: data)
-        return reply.ai_message
+    static func send(_ content: String, to room: Int64, previous: Int64, image: Data? = nil) async throws -> Reply {
+        let data = try JSONEncoder().encode(Prompt(previous_id: previous, room_id: room, image: image, content: content))
+        return try await request("functions/v1/ai-chat", body: data)
     }
 
     private static func request<T: Decodable>(_ path: String, query: [URLQueryItem] = [], body: Data? = nil) async throws -> T {

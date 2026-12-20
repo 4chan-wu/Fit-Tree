@@ -202,6 +202,7 @@ struct HomeScheduleCard: View {
         guard !Task.isCancelled else { return }
         access = EKEventStore.authorizationStatus(for: .event)
         events = access == .fullAccess && scenePhase == .active ? result : []
+        PatriHints.updateEvents(events.map(\.title), owner: accountID)
         loading = false
     }
 

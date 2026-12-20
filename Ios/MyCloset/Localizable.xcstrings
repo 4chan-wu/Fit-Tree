@@ -1,6 +1,96 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "내 옷장으로 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style my closet"
+          }
+        }
+      }
+    },
+    "내일 일정 맞춤 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plan an outfit for tomorrow"
+          }
+        }
+      }
+    },
+    "패션 상식 퀴즈" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try a fashion quiz"
+          }
+        }
+      }
+    },
+    "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hi, I’m Patri, your AI stylist. What would you like to wear today?"
+          }
+        }
+      }
+    },
+    "출근 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for the office"
+          }
+        }
+      }
+    },
+    "학교 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for school"
+          }
+        }
+      }
+    },
+    "비 오는 날 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for a rainy day"
+          }
+        }
+      }
+    },
+    "쌀쌀한 날 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for a chilly day"
+          }
+        }
+      }
+    },
+    "더운 날 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outfit for a hot day"
+          }
+        }
+      }
+    },
     "사진 첨부" : {
       "localizations" : {
         "en" : {
@@ -51,12 +141,12 @@
         }
       }
     },
-    "선택한 사진과 최근 대화를 OpenAI에 보냅니다. 핏트리 채팅 기록에는 텍스트만 저장됩니다." : {
+    "선택한 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부한 사진은 핏트리 채팅 기록에 저장하지 않습니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your selected photo and recent messages will be sent to OpenAI. Fittree saves only text in chat history."
+            "value" : "Your photo and recent general messages go to OpenAI. Attached photos are excluded from Fittree chat history."
           }
         }
       }
@@ -377,12 +467,12 @@
         }
       }
     },
-    "패트리 채팅에서 전송에 동의하면 입력한 메시지, 첨부한 사진과 최근 대화를 OpenAI에 전달해 답변을 생성합니다. 첨부 사진은 핏트리 채팅 기록에 저장하지 않습니다. 채팅방 제목과 대화 기록은 Supabase에 계정별로 저장됩니다." : {
+    "패트리의 자유 질문과 사진 분석에 동의하면 입력한 메시지, 첨부 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부 사진은 채팅 기록에 저장하지 않습니다. 대화와 추천 의류 정보는 Supabase에 계정별로 저장하며, 최근 저장한 스타일을 다음 추천에 활용합니다. 체형별 핏 조언을 요청하면 저장된 체형 유형만 조회합니다. 홈 일정과 날씨에 따른 선택지는 기기에서 만들며 선택한 문구만 전송합니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you agree to send a message in Patri chat, your message, attached photo and recent conversation are sent to OpenAI to generate a reply. Photos are excluded from Fittree chat history. Conversation titles and messages are stored in Supabase under your account."
+            "value" : "With your consent, Patri sends questions, attached photos and recent general messages to OpenAI. Chat history excludes attached photos. Supabase stores conversations and recommended clothing details under your account. Your last saved style informs future suggestions. Fit tips use only your saved shape category on request. Calendar and weather suggestions are created on your device. Only the label you select is sent."
           }
         }
       }
@@ -417,12 +507,12 @@
         }
       }
     },
-    "답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다." : {
+    "대화와 추천 코디를 계정에 저장합니다. 자유 질문과 사진 분석에는 최근 일반 대화를 OpenAI에 보냅니다. 옷장 코디와 선택 버튼은 핏트리에서 처리합니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To generate a reply, recent messages in this conversation are sent to OpenAI. Your chat history is saved to your account."
+            "value" : "Chats and outfit cards are saved to your account. For free-form questions and photos, recent general messages go to OpenAI. Fittree handles guided outfit choices."
           }
         }
       }

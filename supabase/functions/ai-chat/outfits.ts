@@ -57,7 +57,7 @@ export function promptLabel(text: string) {
   return occasion + "." + style;
 }
 
-export function rankOutfits(rows: Garment[], occasion: string, style: string, matches: ClipMatch[] = []) {
+export function rankOutfits(rows: Garment[], occasion: string, style: string, matches: ClipMatch[] = [], weather = "") {
   const scores = new Map(matches.map(match => [match.clothing_id, match.similarity]));
   const slots = ["top", "bottom", "dress", "shoes", "outer"];
   const month = new Date().getUTCMonth();
@@ -68,7 +68,10 @@ export function rankOutfits(rows: Garment[], occasion: string, style: string, ma
     // A .05 cosine difference contributes one point. Unindexed items retain their rule score.
     const similarity = scores.get(String(row.id));
     const visual = similarity == null ? 0 : Math.max(-2, Math.min(2, (similarity - 0.23) * 20));
-    const score = visual + (preferences[occasion]?.test(labels) ? 4 : 0)
+    const weatherScore = weather === "cold" ? (row.season?.includes("winter") ? 4 : 0) + (/패딩|울코트|플리스|puffer|wool|fleece/i.test(labels) ? 5 : 0)
+      : weather === "hot" ? (row.season?.includes("summer") ? 4 : 0)
+      : weather === "rain" ? (/방수|레인|워터프루프|waterproof|raincoat/i.test(labels) ? 6 : 0) : 0;
+    const score = weatherScore + visual + (preferences[occasion]?.test(labels) ? 4 : 0)
       + (preferences[style]?.test(labels) ? 3 : 0)
       + (row.season?.includes(season) ? 2 : 0)
       + (style === "clean" && basic ? 2 : 0)
@@ -78,6 +81,7 @@ export function rankOutfits(rows: Garment[], occasion: string, style: string, ma
   const groups = slots.map(slot => ranked.filter(item => {
     if (item.row.main_category !== slot) return false;
     if (slot !== "outer") return true;
+    if (weather === "cold") return !item.row.season?.length || item.row.season.some(s => s !== "summer");
     return item.row.season?.length ? item.row.season.includes(season) : season !== "summer";
   }));
   // Keep a single accent colour in the initial outfit when neutral alternatives exist.

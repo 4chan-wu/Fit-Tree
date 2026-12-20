@@ -38,11 +38,29 @@ CASCADE 마이그레이션을 확인함. 테스트 계정 두 개로 다른 계�
 실제 사용자 가입에 이메일 인증을 사용한다면 운영 SMTP를 연결한 뒤 팀 외부 주소로 메일 수신을 검증함.
 
 AI 채팅은 서버에서 기본적으로 비활성화됨. 공개하기 전에
-`Backend/app/db/ai_chat_launch_hardening_migration.sql`을 적용하고, 클라이언트의 메시지 직접 쓰기가
+`Backend/app/db/ai_chat_launch_hardening_migration.sql`과 `Backend/app/db/patri_conversation_migration.sql`을 순서대로 적용하고, 클라이언트의 메시지 직접 쓰기가
 거부되는지 확인함. 활성화는 `AI_CHAT_ENABLED=true`를 별도로 설정했을 때에만 이뤄짐.
 iOS의 AI 코디 탭은 Debug 빌드에서 표시됨. 테스트 계정으로 대화 전송과 기록 재열기를 확인한 뒤 배포용 빌드 설정에서 `FITCOMMIT_AI_CHAT_ENABLED=YES`로 활성화함.
 Android에서도 Debug 빌드에서 패트리 채팅과 기록을 확인할 수 있으며, 배포 빌드에서는 Gradle 옵션 `-PenableAiChat=true`로 활성화함.
-초기 호출 한도는 계정당 분당 5회, 전체 UTC 하루 500회이며 초과 시 OpenAI에 요청을 보내지 않음.
+OpenAI 호출 한도는 계정당 분당 5회, 전체 UTC 하루 500회이며 초과 시 OpenAI에 요청을 보내지 않음.
+
+### 패트리 대화 흐름
+
+새 클라이언트는 `guided: true`와 마지막 메시지의 `previous_id`를 보냄. 빈 방은 0을 사용함.
+서버가 사용자 소유의 최신 메시지에서 상태를 읽고 LangGraph로 다음 단계를 선택함.
+`save_patri_turn`이 한 트랜잭션에서 두 메시지와 추천 카드를 기록함. 다른 요청이 먼저 완료된 경우 HTTP 409를 반환하므로 방을 다시 열어 기록을 갱신함.
+기존 클라이언트는 계속 텍스트 응답을 받음.
+
+옷장 추천, 교체, 저장, 체형 팁과 기본 퀴즈는 OpenAI 호출을 사용하지 않음.
+자유 질문과 사진 분석은 최근 일반 대화 최대 8개를 메시지당 600자로 잘라 전달함.
+홈 일정과 날씨는 연결된 기기에서 선택 문구만 만들고, 사용자가 선택한 경우에만 대화에 포함함.
+저장한 코디의 스타일은 다음 스타일 선택지 순서에 반영함. 홈의 오늘 코디는 저장한 기기에 반영됨.
+
+프로젝트 루트에서 Deno로 대화 테스트를 실행함. 모의 옷장과 모델을 사용하므로 Supabase 계정이나 API 키는 필요하지 않음.
+
+```bash
+deno test --allow-sys=homedir --allow-env --no-lock supabase/functions/ai-chat/conversation_test.ts
+```
 
 ## 이메일 가입 인증
 

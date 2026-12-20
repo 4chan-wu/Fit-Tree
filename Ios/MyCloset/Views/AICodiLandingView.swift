@@ -208,7 +208,7 @@ struct AICodiLandingView: View {
     }
 }
 
-private struct OutfitPhoto: View {
+struct OutfitPhoto: View {
     let item: BackendClothesRow
     @State private var photo: UIImage?
 

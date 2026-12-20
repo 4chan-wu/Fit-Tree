@@ -24,6 +24,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.fitcommit.app.R;
+import com.fitcommit.app.services.PatriHints;
 import com.fitcommit.app.activities.ScheduleEditorActivity;
 import com.fitcommit.app.services.ClothingStorage;
 import com.fitcommit.app.services.TokenManager;
@@ -129,6 +130,7 @@ public final class HomeSchedulePanel extends LinearLayout {
         String account = tokens.getUserId();
         boolean connected = ClothingStorage.isCalendarConnected(getContext(), account);
         boolean permission = hasPermission();
+        PatriHints.clearSchedule();
         boolean canRead = connected && permission;
         add.setVisibility(canRead ? VISIBLE : GONE);
         if (!canRead) {
@@ -167,6 +169,7 @@ public final class HomeSchedulePanel extends LinearLayout {
                     showAction(R.string.home_schedule_retry, this::refresh);
                 } else {
                     events = fetched;
+                    for (ScheduleEvent event : events) PatriHints.considerEvent(account, event.title);
                     showEvents();
                 }
             });

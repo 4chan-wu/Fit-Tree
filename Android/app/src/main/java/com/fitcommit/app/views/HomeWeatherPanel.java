@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
 
 import com.fitcommit.app.R;
+import com.fitcommit.app.services.PatriHints;
 import com.fitcommit.app.services.ApiClient;
 import com.fitcommit.app.services.ClothingStorage;
 import com.fitcommit.app.services.TokenManager;
@@ -252,6 +253,7 @@ public final class HomeWeatherPanel extends LinearLayout {
         cancelWeather();
         if (place == null) return;
         showStatus(R.string.weather_loading, true);
+        String account = tokens.getUserId();
         String token = tokens.getAccessToken();
         try {
             if (token == null || !ApiClient.isConfigured()) throw new IllegalStateException();
@@ -280,7 +282,10 @@ public final class HomeWeatherPanel extends LinearLayout {
                         Uri link = appleUrl(value.optString("attributionUrl"));
                         Uri mark = appleUrl(value.optString("logoUrl"));
                         post(() -> {
-                            if (weatherCall == call) showWeather(degrees, feels, rain, dayRange, condition, link, mark);
+                            if (weatherCall == call && java.util.Objects.equals(account, tokens.getUserId())) {
+                                PatriHints.updateWeather(account, feels, rain);
+                                showWeather(degrees, feels, rain, dayRange, condition, link, mark);
+                            }
                         });
                     } catch (Exception error) {
                         post(() -> { if (weatherCall == call) showFailure(); });

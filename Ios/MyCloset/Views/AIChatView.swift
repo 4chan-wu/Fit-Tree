@@ -1,12 +1,14 @@
 import SwiftUI
 import PhotosUI
 import AVFoundation
+import EventKit
 
 struct AIChatView: View {
     let chatRoomID: Int64?
     @Binding private var isTabBarHidden: Bool
     private let hidesTabBarOnAppear: Bool
 
+    @Environment(\.locale) private var locale
     @State private var messages: [Message] = [.patriWelcome]
     @State private var draftMessage = ""
     @State private var activeRoom: Int64?
@@ -42,16 +44,23 @@ struct AIChatView: View {
                         if message.id == messages.first?.id && !message.isUser {
                             WelcomeMessageBubble(
                                 message: message,
-                                showsSuggestions: messages.count == 1 && historyReady && !isSending && photo == nil && !loadingPhoto
+                                showsSuggestions: messages.count == 1 && draftMessage.isEmpty && historyReady && !isSending && photo == nil && !loadingPhoto
                             ) { suggestion in
-                                prepareToSend(suggestion.title)
+                                prepareToSend(AppLanguage.text(suggestion.title, locale: locale))
                             }
                             .id(message.id)
                             .messageTransition()
                         } else {
-                            MessageBubble(message: message)
-                                .id(message.id)
-                                .messageTransition()
+                            VStack(alignment: .leading, spacing: 10) {
+                                MessageBubble(message: message)
+                                if let card = message.card {
+                                    PatriReplyCard(card: card, interactive: message.id == messages.last?.id
+                                                   && draftMessage.isEmpty && photo == nil && !loadingPhoto
+                                                   && historyReady && !isSending, select: prepareToSend)
+                                }
+                            }
+                            .id(message.id)
+                            .messageTransition()
                         }
                     }
                 }
@@ -137,9 +146,9 @@ struct AIChatView: View {
             }
         } message: { _ in
             if photo != nil {
-                Text("선택한 사진과 최근 대화를 OpenAI에 보냅니다. 핏트리 채팅 기록에는 텍스트만 저장됩니다.")
+                Text("선택한 사진과 최근 일반 대화를 OpenAI에 보냅니다. 첨부한 사진은 핏트리 채팅 기록에 저장하지 않습니다.")
             } else {
-                Text("답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다.")
+                Text("대화와 추천 코디를 계정에 저장합니다. 자유 질문과 사진 분석에는 최근 일반 대화를 OpenAI에 보냅니다. 옷장 코디와 선택 버튼은 핏트리에서 처리합니다.")
             }
         }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.65), trigger: feedbackTrigger)
@@ -175,7 +184,7 @@ struct AIChatView: View {
             if let chatRoomID {
                 activeRoom = chatRoomID
                 let history = try await PatriChatService.messages(in: chatRoomID)
-                messages = [.patriWelcome] + history.map { Message(content: $0.content, isUser: $0.sender_type == "user") }
+                messages = [.patriWelcome] + history.map { Message(content: $0.content, isUser: $0.sender_type == "user", serverID: $0.id, card: $0.patri) }
             }
             historyReady = true
         } catch {
@@ -203,6 +212,8 @@ struct AIChatView: View {
         draftMessage = ""
         let attachment = photo
         photo = nil
+        let previous = messages.last?.serverID ?? 0
+        let owner = AuthenticationManager.shared.currentUserID
         let outgoing = Message(content: content, isUser: true, photo: attachment)
         messages.append(outgoing)
         Task {
@@ -213,8 +224,12 @@ struct AIChatView: View {
                     room = try await PatriChatService.createRoom(for: content)
                     activeRoom = room
                 }
-                let answer = try await PatriChatService.send(content, to: room, image: attachment)
-                messages.append(Message(content: answer, isUser: false))
+                let answer = try await PatriChatService.send(content, to: room, previous: previous, image: attachment)
+                if let card = answer.patri, card.saved == true, let owner {
+                    let signature = ([card.occasion, card.style] + card.items.compactMap(\.id)).joined(separator: "|")
+                    UserDefaults.standard.set(signature, forKey: "home.outfit.\(owner)")
+                }
+                messages.append(Message(content: answer.ai_message, isUser: false, serverID: answer.id, card: answer.patri))
             } catch {
                 messages.removeAll { $0.id == outgoing.id }
                 photo = attachment
@@ -238,6 +253,8 @@ struct Message: Identifiable {
     let content: String
     let isUser: Bool
     var photo: Data? = nil
+    var serverID: Int64 = 0
+    var card: PatriChatService.Card? = nil
     static let patriWelcome = Message(
         content: "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요.",
         isUser: false
@@ -249,16 +266,99 @@ private struct PatriSuggestion: Identifiable {
     let iconName: String
     let title: String
 
-    static let all: [PatriSuggestion] = [
-        PatriSuggestion(
-            iconName: "calendar",
-            title: "내일 일정 맞춤 코디"
-        ),
-        PatriSuggestion(
-            iconName: "lightbulb",
-            title: "패션 상식 퀴즈"
-        )
-    ]
+    @MainActor static var all: [PatriSuggestion] {
+        var result = [PatriSuggestion(iconName: "tshirt", title: "내 옷장으로 코디")]
+        if let owner = AuthenticationManager.shared.currentUserID {
+            for hint in PatriHints.current(owner) {
+                result.append(PatriSuggestion(iconName: hint.icon, title: hint.title))
+            }
+        }
+        result.append(PatriSuggestion(iconName: "calendar", title: "내일 일정 맞춤 코디"))
+        result.append(PatriSuggestion(iconName: "lightbulb", title: "패션 상식 퀴즈"))
+        return result
+    }
+}
+
+// Only broad categories from the already connected home panels stay in memory.
+@MainActor enum PatriHints {
+    struct Hint {
+        let owner: String
+        let icon: String
+        let title: String
+        let time = Date()
+    }
+    private static var weather: Hint?
+    private static var event: Hint?
+
+    static func updateWeather(_ result: HomeWeather, owner: String?) {
+        guard let owner else { return }
+        let title = (result.rainChance ?? 0) >= 60 ? "비 오는 날 코디" :
+            result.feelsLike <= 12 ? "쌀쌀한 날 코디" : result.feelsLike >= 26 ? "더운 날 코디" : nil
+        weather = title.map { Hint(owner: owner, icon: "cloud.sun", title: $0) }
+    }
+
+    static func updateEvents(_ titles: [String], owner: String?) {
+        event = nil
+        guard let owner else { return }
+        for title in titles {
+            let text = title.lowercased()
+            if ["회의", "면접", "출근", "meeting", "interview"].contains(where: { text.contains($0) }) {
+                event = Hint(owner: owner, icon: "briefcase", title: "출근 코디")
+            } else if ["수업", "강의", "학교", "class", "lecture"].contains(where: { text.contains($0) }) {
+                event = Hint(owner: owner, icon: "graduationcap", title: "학교 코디")
+            }
+            if event != nil { return }
+        }
+    }
+
+    static func current(_ owner: String) -> [Hint] {
+        let defaults = UserDefaults.standard
+        let calendarOn = defaults.bool(forKey: AccountStorage.calendarConnectionKey(userID: owner))
+            && EKEventStore.authorizationStatus(for: .event) == .fullAccess
+        let weatherOn = defaults.object(forKey: AccountStorage.weatherConnectionKey(userID: owner)) as? Bool ?? true
+        return [calendarOn ? event : nil, weatherOn ? weather : nil].compactMap { $0 }.filter {
+            $0.owner == owner && Calendar.current.isDateInToday($0.time) && $0.time.timeIntervalSinceNow > -3600
+        }
+    }
+}
+
+private struct PatriReplyCard: View {
+    let card: PatriChatService.Card
+    let interactive: Bool
+    let select: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !card.items.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 10) {
+                        ForEach(card.items, id: \.id) { item in
+                            VStack(spacing: 6) {
+                                OutfitPhoto(item: item)
+                                Text(item.displayName ?? item.mainCategory)
+                                    .font(.caption.weight(.medium)).lineLimit(2)
+                                    .multilineTextAlignment(.center)
+                            }.frame(width: 84)
+                        }
+                    }.padding(10)
+                }.fitSurfaceCard()
+            }
+            if interactive {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 240 : 126), spacing: 8)], spacing: 8) {
+                    ForEach(card.choices, id: \.self) { choice in
+                        Button { select(choice) } label: {
+                            Text(choice).font(.subheadline.weight(.semibold))
+                                .foregroundStyle(FitcommitDesign.cardTitle)
+                                .padding(.horizontal, 6).padding(.vertical, 8)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .background(FitcommitDesign.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                        }.buttonStyle(PressButtonStyle())
+                    }
+                }
+            }
+        }.padding(.leading, 50)
+    }
 }
 
 private struct PatriAvatar: View {
@@ -322,6 +422,7 @@ private struct MessageBubble: View {
 
 private struct WelcomeMessageBubble: View {
     let message: Message
+    @Environment(\.locale) private var locale
     let showsSuggestions: Bool
     var onSelect: (PatriSuggestion) -> Void
 
@@ -330,7 +431,7 @@ private struct WelcomeMessageBubble: View {
             PatriAvatar(size: 50)
 
             VStack(alignment: .leading, spacing: 14) {
-                Text(message.content)
+                Text(AppLanguage.text(message.content, locale: locale))
                     .font(.system(.body, design: .rounded))
                     .foregroundStyle(.primary)
                     .lineSpacing(4)
@@ -358,6 +459,7 @@ private struct WelcomeMessageBubble: View {
 }
 
 private struct SuggestionRow: View {
+    @Environment(\.locale) private var locale
     let suggestion: PatriSuggestion
     var action: () -> Void
 
@@ -367,7 +469,7 @@ private struct SuggestionRow: View {
                 LucideSymbol(suggestion.iconName, size: 16, color: FitcommitDesign.cardTitle)
                     .frame(width: 22)
 
-                Text(suggestion.title)
+                Text(AppLanguage.text(suggestion.title, locale: locale))
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .foregroundStyle(.primary)
 

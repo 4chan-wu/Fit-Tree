@@ -342,6 +342,7 @@ struct HomeView: View {
             let result = try await HomeWeather.fetch(for: place)
             try Task.checkCancellation()
             guard weatherConnected, place == location.place else { return }
+            PatriHints.updateWeather(result, owner: accountID)
             weather = result
             loadedPlace = place
         } catch {

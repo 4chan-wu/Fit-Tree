@@ -31,6 +31,7 @@ import com.fitcommit.app.R;
 import com.fitcommit.app.adapters.ChatMessageAdapter;
 import com.fitcommit.app.models.ChatMessage;
 import com.fitcommit.app.services.ChatService;
+import com.fitcommit.app.services.PatriHints;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,7 @@ public class AIChatActivity extends ThemedActivity {
     private Work work;
     private boolean history;
     private LinearLayout container;
+    private LinearLayout quickReplies;
     private EditText draft;
     private TextView status;
     private ScrollView scroll;
@@ -107,16 +109,17 @@ public class AIChatActivity extends ThemedActivity {
             error = 0;
             pending = text;
             byte[] attachment = photo;
+            long previous = messages.isEmpty() ? 0 : messages.get(messages.size() - 1).serverId;
             notifyView();
             executor.execute(() -> {
                 try {
                     if (room == 0) room = service.createRoom(text);
-                    String answer = service.send(room, text, attachment);
+                    ChatMessage answer = service.send(room, text, attachment, previous);
                     main.post(() -> {
                         messages.add(new ChatMessage(text, true, thumbnail));
                         photo = null;
                         thumbnail = null;
-                        messages.add(new ChatMessage(answer, false));
+                        messages.add(answer);
                         pending = null;
                         busy = false;
                         notifyView();
@@ -171,6 +174,13 @@ public class AIChatActivity extends ThemedActivity {
             work.thumbnail = null;
             render();
         });
+        draft.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            public void onTextChanged(CharSequence text, int start, int before, int count) {}
+            public void afterTextChanged(android.text.Editable text) {
+                if (quickReplies != null) quickReplies.setVisibility(text.length() == 0 ? View.VISIBLE : View.GONE);
+            }
+        });
         draft.setOnEditorActionListener((v, id, event) -> {
             if (id != EditorInfo.IME_ACTION_SEND) return false;
             prepareSend();
@@ -210,6 +220,7 @@ public class AIChatActivity extends ThemedActivity {
 
     @Override protected void onDestroy() {
         if (work != null && !isChangingConfigurations()) work.executor.shutdown();
+        if (adapter != null) adapter.cancelImages();
         super.onDestroy();
     }
 
@@ -341,27 +352,46 @@ public class AIChatActivity extends ThemedActivity {
         visible.addAll(work.messages);
         if (work.pending != null) visible.add(new ChatMessage(work.pending, true, work.thumbnail));
         adapter.bind(container, visible);
-        if (canCompose && work.photo == null && work.messages.isEmpty() && work.error == 0) {
-            addSuggestion(R.string.patri_occasion);
-            addSuggestion(R.string.patri_quiz);
+        quickReplies = null;
+        if (canCompose && work.photo == null && work.error == 0) {
+            boolean welcome = work.messages.isEmpty();
+            List<String> options = welcome ? PatriHints.suggestions(this)
+                    : work.messages.get(work.messages.size() - 1).choices;
+            if (!options.isEmpty()) showChoices(options, welcome);
         }
         scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
     }
 
-    private void addSuggestion(int title) {
-        Button suggestion = new Button(this, null, 0, R.style.FitButton_Secondary);
-        suggestion.setTextColor(getColor(R.color.fit_primary_dark));
-        suggestion.setMinHeight(UiUtils.dp(this, 50));
-        suggestion.setText(title);
-        suggestion.setAllCaps(false);
-        suggestion.setOnClickListener(v -> {
-            draft.setText(title);
-            prepareSend();
-        });
+    private void showChoices(List<String> options, boolean welcome) {
+        quickReplies = new LinearLayout(this);
+        quickReplies.setOrientation(LinearLayout.VERTICAL);
+        quickReplies.setVisibility(draft.length() == 0 ? View.VISIBLE : View.GONE);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMarginStart(UiUtils.dp(this, 60));
-        params.bottomMargin = UiUtils.dp(this, 8);
-        container.addView(suggestion, params);
+        params.setMarginStart(UiUtils.dp(this, welcome ? 60 : 50));
+        container.addView(quickReplies, params);
+        int columns = welcome || getResources().getConfiguration().fontScale > 1.25f ? 1 : 2;
+        for (int i = 0; i < options.size(); i += columns) {
+            LinearLayout row = new LinearLayout(this);
+            quickReplies.addView(row);
+            for (int j = i; j < Math.min(options.size(), i + columns); j++) {
+                String title = options.get(j);
+                Button button = new Button(this, null, 0, R.style.FitButton_Secondary);
+                button.setTextColor(getColor(R.color.fit_primary_dark));
+                button.setMinHeight(UiUtils.dp(this, 50));
+                button.setAllCaps(false);
+                button.setText(title);
+                button.setOnClickListener(v -> {
+                    if (draft.length() != 0 || work.busy || work.photo != null) return;
+                    draft.setText(title);
+                    prepareSend();
+                });
+                LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0,
+                        LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+                if (j > i) cell.setMarginStart(UiUtils.dp(this, 8));
+                cell.bottomMargin = UiUtils.dp(this, 8);
+                row.addView(button, cell);
+            }
+        }
     }
 }

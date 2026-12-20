@@ -5,6 +5,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
+import java.util.ArrayList;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -19,12 +21,16 @@ import java.util.List;
  */
 public class ChatMessageAdapter {
     private final Context context;
+    private final ClosetThumbnailLoader images;
+    private final List<ClosetThumbnailLoader.Request> requests = new ArrayList<>();
 
     public ChatMessageAdapter(Context context) {
         this.context = context;
+        images = new ClosetThumbnailLoader(context);
     }
 
     public void bind(LinearLayout container, List<ChatMessage> messages) {
+        cancelImages();
         container.removeAllViews();
         for (ChatMessage message : messages) {
             if (message.photo != null) {
@@ -55,7 +61,45 @@ public class ChatMessageAdapter {
             }
             row.addView(createBubble(message), ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             container.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (!message.items.isEmpty()) bindCard(container, message);
         }
+    }
+
+    public void cancelImages() {
+        for (var request : requests) request.cancel();
+        requests.clear();
+    }
+
+    private void bindCard(LinearLayout container, ChatMessage message) {
+        HorizontalScrollView scroll = new HorizontalScrollView(context);
+        scroll.setBackgroundResource(R.drawable.bg_card);
+        LinearLayout pieces = new LinearLayout(context);
+        int gap = UiUtils.dp(context, 8);
+        pieces.setPadding(gap, gap, gap, gap);
+        for (var item : message.items) {
+            LinearLayout tile = new LinearLayout(context);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER_HORIZONTAL);
+            ImageView photo = new ImageView(context);
+            photo.setImageResource(R.drawable.ic_garment);
+            photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.addView(photo, UiUtils.dp(context, 72), UiUtils.dp(context, 80));
+            requests.add(images.load(photo, item, photo::setImageBitmap));
+            TextView name = new TextView(context);
+            name.setText(item.name);
+            name.setGravity(Gravity.CENTER);
+            name.setMaxLines(2);
+            name.setTextSize(13);
+            name.setTextColor(context.getColor(R.color.fit_text));
+            tile.addView(name);
+            pieces.addView(tile, UiUtils.dp(context, 92), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        scroll.addView(pieces);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(UiUtils.dp(context, 50));
+        params.bottomMargin = gap;
+        container.addView(scroll, params);
     }
 
     private TextView createBubble(ChatMessage message) {

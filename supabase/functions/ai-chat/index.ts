@@ -1,3 +1,4 @@
+import { converse, type Card, type Weather } from "./conversation.ts";
 import { type ClipMatch, promptLabel, suggestedSlot, rankOutfits, validChoice } from "./outfits.ts";
 import { corsHeaders, errorMessage, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
@@ -50,65 +51,104 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   try {
-    const { user, userClient, adminClient } = await requireUser(req);
-    async function matches(label: string): Promise<ClipMatch[]> {
-      const { data, error } = await userClient.rpc("patri_clip_matches", { p_label: label });
-      if (error) {
-        console.warn("Closet vector search unavailable", error.code);
-        return [];
-      }
-      return data ?? [];
+    return await handleChat(req);
+  } catch (error) {
+    if (error instanceof Error && error.message === "QUOTA") {
+      return json({ error: "채팅 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." }, 429);
     }
+    console.error(errorMessage(error));
+    return json({ error: "채팅 요청을 처리하지 못했습니다." }, 503);
+  }
+});
 
-    const body = await readRequest(req);
-    if (new URL(req.url).pathname.endsWith("/outfits")) {
-      const { occasion, style } = body ?? {};
-      if (typeof occasion !== "string" || typeof style !== "string" || !validChoice(occasion, style)) {
-        return json({ error: "Invalid outfit choices" }, 400);
-      }
-      const rows = [];
-      for (let offset = 0; ; offset += 100) {
-        const { data, error } = await userClient.from("clothes")
-          .select("id,main_category,display_name,subcategory,main_color,style_tags,season,image_path,background_removed_image_path")
-          .eq("user_id", user.id).is("deleted_at", null).order("id").range(offset, offset + 99);
-        if (error) throw error;
-        rows.push(...data);
-        if (data.length < 100) break;
-      }
-      const visual = await matches(occasion + "." + style);
-      return json(rankOutfits(rows, occasion, style, visual));
+async function handleChat(req: Request) {
+  const { user, userClient, adminClient } = await requireUser(req);
+  async function matches(label: string): Promise<ClipMatch[]> {
+    const { data, error } = await userClient.rpc("patri_clip_matches", { p_label: label });
+    if (error) {
+      console.warn("Closet vector search unavailable", error.code);
+      return [];
     }
-    if (!body || typeof body.room_id !== "number" || !Number.isSafeInteger(body.room_id)
-      || body.room_id <= 0 || typeof body.content !== "string" || !body.content.trim()) {
-      return json({ error: "채팅 요청의 내용이나 크기가 올바르지 않습니다." }, 400);
+    return data ?? [];
+  }
+
+  const body = await readRequest(req);
+  if (new URL(req.url).pathname.endsWith("/outfits")) {
+    const { occasion, style } = body ?? {};
+    if (typeof occasion !== "string" || typeof style !== "string" || !validChoice(occasion, style)) {
+      return json({ error: "Invalid outfit choices" }, 400);
     }
-    const photo = body.image;
-    if (photo !== undefined && !validPhoto(photo)) return json({ error: "Invalid JPEG" }, 400);
-    const content = body.content.trim();
-    if (content.length > 1000) return json({ error: "메시지는 1000자 이하로 입력해주세요." }, 400);
+    return json(await wardrobe(occasion, style, ""));
+  }
+  async function wardrobe(occasion: string, style: string, weather: Weather) {
+    const rows = [];
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await userClient.from("clothes")
+        .select("id,main_category,display_name,subcategory,main_color,style_tags,season,image_path,background_removed_image_path")
+        .eq("user_id", user.id).is("deleted_at", null).order("id").range(offset, offset + 99);
+      if (error) throw error;
+      rows.push(...data);
+      if (data.length < 100) break;
+    }
+    const visual = await matches(occasion + "." + style);
+    return rankOutfits(rows, occasion, style, visual, weather);
+  }
+  if (!body || typeof body.room_id !== "number" || !Number.isSafeInteger(body.room_id)
+    || body.room_id <= 0 || typeof body.content !== "string" || !body.content.trim()) {
+    return json({ error: "채팅 요청의 내용이나 크기가 올바르지 않습니다." }, 400);
+  }
+  const photo = body.image;
+  if (photo !== undefined && !validPhoto(photo)) return json({ error: "Invalid JPEG" }, 400);
+  const content = body.content.trim();
+  if (content.length > 1000) return json({ error: "메시지는 1000자 이하로 입력해주세요." }, 400);
 
-    const { data: room, error: roomError } = await userClient
-      .from("chat_rooms").select("id,title").eq("id", body.room_id).eq("user_id", user.id).single();
-    if (roomError || !room) return json({ error: "채팅방을 찾을 수 없습니다." }, 404);
+  const { data: room, error: roomError } = await userClient
+    .from("chat_rooms").select("id,title").eq("id", body.room_id).eq("user_id", user.id).single();
+  if (roomError || !room) return json({ error: "채팅방을 찾을 수 없습니다." }, 404);
 
+  const roomID = body.room_id;
+  const { data: last, error: stateError } = await userClient.from("chat_messages")
+    .select("id,patri").eq("chat_room_id", roomID).order("id", { ascending: false }).limit(1).maybeSingle();
+  if (stateError) throw stateError;
+  const previousID = last?.id ?? 0;
+  const stale = () => json({ error: "다른 대화가 추가됐어요. 채팅방을 다시 열어주세요." }, 409);
+  if (body.previous_id !== undefined && body.previous_id !== previousID) return stale();
+
+  async function savedStyle() {
+    const { data, error } = await userClient.from("chat_messages")
+      .select("patri").eq("patri->>saved", "true").order("id", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return data?.patri?.style;
+  }
+  async function shape() {
+    const { data, error } = await userClient.from("body_measurements").select("body_shape_code")
+      .eq("user_id", user.id).order("measured_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return data?.body_shape_code;
+  }
+  async function chat(): Promise<string> {
     const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) return json({ error: "AI 채팅을 일시적으로 사용할 수 없습니다." }, 503);
+    if (!apiKey) throw new Error("No model key");
     const { data: reserved, error: quotaError } = await adminClient.rpc("reserve_ai_chat_request", {
       p_user: user.id,
     });
     if (quotaError) throw quotaError;
-    if (reserved !== true) return json({ error: "채팅 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요." }, 429);
+    if (reserved !== true) throw new Error("QUOTA");
 
     const { data: messages, error: messagesError } = await userClient
-      .from("chat_messages").select("sender_type,content").eq("chat_room_id", body.room_id)
-      .in("sender_type", ["user", "assistant"]).order("id", { ascending: false }).limit(20);
+      .from("chat_messages").select("id,sender_type,content,model_name").eq("chat_room_id", roomID).lte("id", previousID)
+      .in("sender_type", ["user", "assistant"]).order("id", { ascending: false }).limit(12);
     if (messagesError) throw messagesError;
 
-    const input = (messages ?? []).reverse().map((message) => {
+    // Exclude both halves of guided turns, including locally generated fit tips.
+    const input = (messages ?? []).filter((message, index, all) =>
+      message.sender_type === "assistant" ? message.model_name !== "langgraph" :
+      index > 0 && all[index - 1].model_name !== "langgraph"
+    ).slice(0, 8).reverse().map((message) => {
       const assistant = message.sender_type === "assistant";
       const text = typeof message.content === "string" ? message.content : "";
       const previous = assistant ? text.split(/\n\n(?:내 옷장 후보|From your closet) · /)[0] : text;
-      return { role: assistant ? "assistant" : "user", content: previous.slice(0, 2000) };
+      return { role: assistant ? "assistant" : "user", content: previous.slice(0, 600) };
     });
     const current = photo ? [
       { type: "text", text: content },
@@ -149,27 +189,23 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { error: insertError } = await adminClient.from("chat_messages").insert([
-      { chat_room_id: body.room_id, sender_type: "user", message_type: "text", content: photo ? "📷 " + content : content },
-      { chat_room_id: body.room_id, sender_type: "assistant", message_type: "text", content: answer, model_name: chatModel },
-    ]);
-    if (insertError) throw insertError;
-    await userClient.from("chat_rooms").update({
-      updated_at: new Date().toISOString(),
-      ...(!room.title && { title: content.slice(0, 30) }),
-    }).eq("id", body.room_id);
-    await adminClient.from("ai_request_logs").insert({
-      user_id: user.id,
-      chat_room_id: body.room_id,
-      request_type: "chat",
-      model_name: chatModel,
-      request_payload: { room_id: body.room_id },
-      response_payload: { success: true },
-      success: true,
-    });
-    return json({ user_message: content, ai_message: answer, error: false });
-  } catch (error) {
-    console.error(errorMessage(error));
-    return json({ error: "채팅 요청을 처리하지 못했습니다." }, 503);
+    return answer;
   }
-});
+
+  // Legacy builds have no card renderer. Preserve their text and photo experience.
+  const { answer, card } = body.guided === true
+    ? await converse({ content, photo: !!photo, previous: last?.patri as Card | undefined, wardrobe, savedStyle, shape, chat })
+    : { answer: await chat(), card: null };
+  const model = !card || card.stage === "chat" ? chatModel : "langgraph";
+  const { data: id, error: insertError } = await adminClient.rpc("save_patri_turn", {
+    p_owner: user.id, p_room: roomID, p_previous: previousID, p_question: photo ? "📷 " + content : content,
+    p_answer: answer, p_model: model, p_patri: card,
+  });
+  if (insertError) throw insertError;
+  if (id == null) return stale();
+  if (model === chatModel) await adminClient.from("ai_request_logs").insert({
+    user_id: user.id, chat_room_id: roomID, request_type: "chat", model_name: chatModel,
+    request_payload: { room_id: roomID }, response_payload: { success: true }, success: true,
+  });
+  return json({ id, user_message: content, ai_message: answer, patri: card, error: false });
+}
