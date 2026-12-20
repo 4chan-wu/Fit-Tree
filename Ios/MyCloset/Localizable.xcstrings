@@ -1,6 +1,96 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "신체 치수를 기록하고 내 옷장에 있는 옷으로 AI 코디를 추천받으세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record your measurements and get AI outfit suggestions using clothes from your closet."
+          }
+        }
+      }
+    },
+    "내 체형에 맞는 코디" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find outfits that fit you"
+          }
+        }
+      }
+    },
+    "종류와 색상, 계절별로 옷을 정리하고 원하는 옷을 찾아보세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browse your clothes by type, color, and season to find what you need."
+          }
+        }
+      }
+    },
+    "AI가 옷을 분석해요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let AI sort your clothes"
+          }
+        }
+      }
+    },
+    "옷을 촬영하거나 사진 보관함에서 골라 내 옷장에 추가하세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo or choose one from your library to add an item to your closet."
+          }
+        }
+      }
+    },
+    "사진 한 장으로 옷 등록" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add clothes with a photo"
+          }
+        }
+      }
+    },
+    "시작하기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Started"
+          }
+        }
+      }
+    },
+    "다음" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
+    "건너뛰기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip"
+          }
+        }
+      }
+    },
     "@가 포함된 이메일을 입력해주세요." : {
       "localizations" : {
         "en" : {

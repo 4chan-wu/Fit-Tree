@@ -7,6 +7,8 @@ struct FitcommitApp: App {
     @StateObject private var authenticationManager = AuthenticationManager.shared
     @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = .system
 
+    @AppStorage("onboarding.completed") private var completedOnboarding = false
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -14,6 +16,9 @@ struct FitcommitApp: App {
                    let userID = authenticationManager.currentUserID {
                     AccountContentView(userID: userID)
                         .id(userID)
+                        .onAppear { completedOnboarding = true }
+                } else if !completedOnboarding {
+                    OnboardingView { completedOnboarding = true }
                 } else {
                     LoginView()
                 }
