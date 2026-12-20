@@ -77,7 +77,7 @@ struct AIChatView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.clear)
+        .background(FitcommitDesign.canvas.ignoresSafeArea())
         .onAppear {
             DispatchQueue.main.async {
                 withAnimation(.easeInOut(duration: 0.22)) {
@@ -195,48 +195,16 @@ private struct PatriSuggestion: Identifiable {
     ]
 }
 
-private struct PatriAmbientBackground: View {
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                Circle()
-                    .fill(Color.blue.opacity(0.16))
-                    .frame(width: 280, height: 280)
-                    .blur(radius: 82)
-                    .position(x: geometry.size.width * 0.18, y: geometry.size.height * 0.18)
-
-                Circle()
-                    .fill(Color.purple.opacity(0.16))
-                    .frame(width: 320, height: 320)
-                    .blur(radius: 92)
-                    .position(x: geometry.size.width * 0.86, y: geometry.size.height * 0.42)
-            }
-        }
-    }
-}
-
 private struct PatriAvatar: View {
-    var size: CGFloat
+    let size: CGFloat
 
     var body: some View {
-        ZStack {
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [.blue.opacity(0.82), .purple.opacity(0.82)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            Circle()
-                .fill(.ultraThinMaterial)
-                .padding(size * 0.08)
-
-            LucideSymbol("sparkles", size: size * 0.36, color: .primary)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        Image("FittreeLoginMark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
     }
 }
 
@@ -244,11 +212,11 @@ private struct MessageBubble: View {
     let message: Message
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        HStack(alignment: .top, spacing: 10) {
             if message.isUser {
-                Spacer(minLength: 60)
+                Spacer(minLength: 24)
             } else {
-                PatriAvatar(size: 34)
+                PatriAvatar(size: 40)
             }
 
             VStack(alignment: message.isUser ? .trailing : .leading, spacing: 4) {
@@ -274,7 +242,7 @@ private struct MessageBubble: View {
             )
 
             if !message.isUser {
-                Spacer(minLength: 60)
+                Spacer(minLength: 24)
             }
         }
         .frame(maxWidth: .infinity, alignment: message.isUser ? .trailing : .leading)
@@ -287,8 +255,8 @@ private struct WelcomeMessageBubble: View {
     var onSelect: (PatriSuggestion) -> Void
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 10) {
-            PatriAvatar(size: 34)
+        HStack(alignment: .top, spacing: 10) {
+            PatriAvatar(size: 50)
 
             VStack(alignment: .leading, spacing: 14) {
                 Text(message.content)
@@ -312,7 +280,7 @@ private struct WelcomeMessageBubble: View {
             .frame(maxWidth: ChatBubbleLayout.maxBubbleWidth, alignment: .leading)
             .bubbleBackground(isUser: false)
 
-            Spacer(minLength: 44)
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -325,7 +293,7 @@ private struct SuggestionRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                LucideSymbol(suggestion.iconName, size: 16, color: .secondary)
+                LucideSymbol(suggestion.iconName, size: 16, color: FitcommitDesign.cardTitle)
                     .frame(width: 22)
 
                 Text(suggestion.title)
@@ -334,10 +302,12 @@ private struct SuggestionRow: View {
 
                 Spacer(minLength: 8)
 
-                LucideSymbol("arrow.up.circle", size: 18, color: .secondary)
+                LucideSymbol("arrow.up.circle", size: 18, color: FitcommitDesign.cardTitle)
             }
-            .padding(16)
-            .fitcommitCardStyle()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(minHeight: 48)
+            .background(FitcommitDesign.primary.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(PressButtonStyle())
     }
@@ -364,20 +334,25 @@ private struct ChatInputBar: View {
                 }
 
             Button(action: onSend) {
-                LucideSymbol("arrow.up.circle", size: 31, color: canSend ? .primary : .secondary)
+                Image(systemName: "arrow.up.circle.fill")
+                    .font(.system(size: 34, weight: .semibold))
+                    .foregroundStyle(canSend ? FitcommitDesign.primary : Color.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .accessibilityLabel("전송")
             }
             .buttonStyle(PressButtonStyle())
             .disabled(!canSend)
             .opacity(canSend ? 1 : 0.48)
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 10)
+        .padding(.leading, 18)
+        .padding(.trailing, 6)
         .padding(.vertical, 6)
-        .background(.ultraThinMaterial)
+        .background(FitcommitDesign.surface)
         .clipShape(Capsule(style: .continuous))
         .overlay {
             Capsule(style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.09), lineWidth: 1)
+                .strokeBorder(canSend ? FitcommitDesign.primary : FitcommitDesign.border, lineWidth: 1)
         }
     }
 }
@@ -420,17 +395,10 @@ private struct BubbleBackgroundModifier: ViewModifier {
         content
             .background {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(.regularMaterial)
+                    .fill(isUser ? FitcommitDesign.primary : FitcommitDesign.surface)
                     .overlay {
                         RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(isUser ? Color.blue.opacity(0.42) : Color.clear)
-                    }
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(
-                                isUser ? Color.blue.opacity(0.34) : Color.primary.opacity(0.09),
-                                lineWidth: 1
-                            )
+                            .strokeBorder(isUser ? Color.clear : FitcommitDesign.border, lineWidth: 1)
                     }
             }
     }

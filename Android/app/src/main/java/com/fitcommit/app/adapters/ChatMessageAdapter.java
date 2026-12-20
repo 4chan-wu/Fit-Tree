@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.fitcommit.app.R;
@@ -26,7 +27,23 @@ public class ChatMessageAdapter {
     public void bind(LinearLayout container, List<ChatMessage> messages) {
         container.removeAllViews();
         for (ChatMessage message : messages) {
-            container.addView(createBubble(message));
+            LinearLayout row = new LinearLayout(context);
+            row.setGravity(message.fromUser ? Gravity.END : Gravity.START);
+            row.setPadding(0, 0, 0, UiUtils.dp(context, 12));
+            if (!message.fromUser) {
+                ImageView avatar = new ImageView(context);
+                avatar.setImageResource(R.drawable.patri_avatar);
+                avatar.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+                avatar.setBackgroundResource(R.drawable.bg_patri_avatar);
+                avatar.setClipToOutline(true);
+                avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                int size = UiUtils.dp(context, container.getChildCount() == 0 ? 50 : 40);
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+                params.setMarginEnd(UiUtils.dp(context, 10));
+                row.addView(avatar, params);
+            }
+            row.addView(createBubble(message), ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            container.addView(row, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
     }
 
@@ -41,15 +58,7 @@ public class ChatMessageAdapter {
         bubble.setBackgroundResource(message.fromUser ? R.drawable.bg_chat_user : R.drawable.bg_chat_ai);
         bubble.setTextColor(message.fromUser ? 0xFFFFFFFF : context.getColor(R.color.fit_text));
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        params.width = UiUtils.dp(context, 290);
-        params.setMargins(0, 0, 0, UiUtils.dp(context, 12));
-        params.gravity = message.fromUser ? Gravity.END : Gravity.START;
-        bubble.setLayoutParams(params);
-
+        bubble.setMaxWidth(UiUtils.dp(context, 300));
         return bubble;
     }
 }

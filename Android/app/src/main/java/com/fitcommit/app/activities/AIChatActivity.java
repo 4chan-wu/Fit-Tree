@@ -18,6 +18,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.fitcommit.app.BuildConfig;
+import com.fitcommit.app.utils.UiUtils;
 import com.fitcommit.app.R;
 import com.fitcommit.app.adapters.ChatMessageAdapter;
 import com.fitcommit.app.models.ChatMessage;
@@ -250,13 +251,19 @@ public class AIChatActivity extends ThemedActivity {
     }
 
     private void addSuggestion(int title) {
-        Button suggestion = new Button(this);
+        Button suggestion = new Button(this, null, 0, R.style.FitButton_Secondary);
+        suggestion.setTextColor(getColor(R.color.fit_primary_dark));
+        suggestion.setMinHeight(UiUtils.dp(this, 50));
         suggestion.setText(title);
         suggestion.setAllCaps(false);
         suggestion.setOnClickListener(v -> {
             draft.setText(title);
             prepareSend();
         });
-        container.addView(suggestion);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMarginStart(UiUtils.dp(this, 60));
+        params.bottomMargin = UiUtils.dp(this, 8);
+        container.addView(suggestion, params);
     }
 }
