@@ -81,8 +81,9 @@ public final class ChatService {
         return new JSONArray(request(ApiClient.BASE_URL + "/chat_rooms", body, true)).getJSONObject(0).getLong("id");
     }
 
-    public String send(long room, String content) throws Exception {
+    public String send(long room, String content, byte[] image) throws Exception {
         JSONObject body = new JSONObject().put("room_id", room).put("content", content);
+        if (image != null) body.put("image", android.util.Base64.encodeToString(image, android.util.Base64.NO_WRAP));
         return new JSONObject(request(ApiClient.FUNCTIONS_URL + "/ai-chat", body, false)).getString("ai_message");
     }
 

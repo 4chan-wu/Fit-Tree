@@ -1,6 +1,86 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "사진 첨부" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attach photo"
+          }
+        }
+      }
+    },
+    "사진 제거" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove photo"
+          }
+        }
+      }
+    },
+    "카메라로 촬영" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a photo"
+          }
+        }
+      }
+    },
+    "갤러리에서 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from gallery"
+          }
+        }
+      }
+    },
+    "사진 속 옷에 어울리는 코디를 추천해줘." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest an outfit for the clothing in this photo."
+          }
+        }
+      }
+    },
+    "선택한 사진과 최근 대화를 OpenAI에 보냅니다. 핏트리 채팅 기록에는 텍스트만 저장됩니다." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your selected photo and recent messages will be sent to OpenAI. Fittree saves only text in chat history."
+          }
+        }
+      }
+    },
+    "사진을 불러오지 못했어요. 다른 사진을 골라주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the photo. Please choose another."
+          }
+        }
+      }
+    },
+    "카메라를 사용할 수 없어요. 기기 설정에서 카메라 권한을 확인해주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera unavailable. Check camera access in Settings."
+          }
+        }
+      }
+    },
     "전송" : {
       "localizations" : {
         "en" : {
@@ -297,12 +377,12 @@
         }
       }
     },
-    "패트리 채팅에서 전송에 동의하면 입력한 메시지와 같은 채팅방의 최근 대화를 OpenAI에 전달해 답변을 생성합니다. 채팅방 제목과 대화 기록은 Supabase에 계정별로 저장됩니다." : {
+    "패트리 채팅에서 전송에 동의하면 입력한 메시지, 첨부한 사진과 최근 대화를 OpenAI에 전달해 답변을 생성합니다. 첨부 사진은 핏트리 채팅 기록에 저장하지 않습니다. 채팅방 제목과 대화 기록은 Supabase에 계정별로 저장됩니다." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When you agree to send a message in Patri chat, your message and recent messages in that conversation are sent to OpenAI to generate a reply. Conversation titles and messages are stored in Supabase under your account."
+            "value" : "When you agree to send a message in Patri chat, your message, attached photo and recent conversation are sent to OpenAI to generate a reply. Photos are excluded from Fittree chat history. Conversation titles and messages are stored in Supabase under your account."
           }
         }
       }

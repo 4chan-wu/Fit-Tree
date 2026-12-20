@@ -3,7 +3,17 @@ import { corsHeaders, errorMessage, json } from "../_shared/http.ts";
 import { requireUser } from "../_shared/supabase.ts";
 
 const chatModel = "gpt-6-luna";
-const maxBodyBytes = 8192;
+const maxImageCharacters = 700_000;
+const maxBodyBytes = maxImageCharacters + 8192;
+
+function validPhoto(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > maxImageCharacters || !value.startsWith("/9j/")) return false;
+  try {
+    return atob(value).endsWith("\xff\xd9");
+  } catch {
+    return false;
+  }
+}
 
 async function readRequest(req: Request): Promise<Record<string, unknown> | null> {
   const reader = req.body?.getReader();
@@ -62,6 +72,8 @@ Deno.serve(async (req) => {
       || body.room_id <= 0 || typeof body.content !== "string" || !body.content.trim()) {
       return json({ error: "채팅 요청의 내용이나 크기가 올바르지 않습니다." }, 400);
     }
+    const photo = body.image;
+    if (photo !== undefined && !validPhoto(photo)) return json({ error: "Invalid JPEG" }, 400);
     const content = body.content.trim();
     if (content.length > 1000) return json({ error: "메시지는 1000자 이하로 입력해주세요." }, 400);
 
@@ -86,7 +98,10 @@ Deno.serve(async (req) => {
       role: message.sender_type === "assistant" ? "assistant" : "user",
       content: typeof message.content === "string" ? message.content.slice(0, 2000) : "",
     }));
-    input.push({ role: "user", content });
+    const current = photo ? [
+      { type: "text", text: content },
+      { type: "image_url", image_url: { url: "data:image/jpeg;base64," + photo, detail: "low" } },
+    ] : content;
     const openAIResponse = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       signal: AbortSignal.timeout(15000),
@@ -95,7 +110,7 @@ Deno.serve(async (req) => {
         model: chatModel,
         reasoning_effort: "none",
         max_completion_tokens: 300,
-        messages: [{ role: "system", content: "You are 패트리, a friendly personal stylist. Reply concisely in the language of the user. Use the conversation for follow-up questions. You only see chat text. Ask about the occasion, clothes or weather when needed." }, ...input],
+        messages: [{ role: "system", content: "You are 패트리, a friendly personal stylist. Reply concisely in the language of the user. Use the conversation for follow-up questions. When given a photo, briefly identify the garment and color before giving advice. Earlier photos are unavailable. Ask about the occasion, clothes or weather when needed." }, ...input, { role: "user", content: current }],
       }),
     });
     if (!openAIResponse.ok) throw new Error(`OpenAI request failed: ${openAIResponse.status}`);
@@ -104,7 +119,7 @@ Deno.serve(async (req) => {
     if (!answer) throw new Error("OpenAI response was empty.");
 
     const { error: insertError } = await adminClient.from("chat_messages").insert([
-      { chat_room_id: body.room_id, sender_type: "user", message_type: "text", content },
+      { chat_room_id: body.room_id, sender_type: "user", message_type: "text", content: photo ? "📷 " + content : content },
       { chat_room_id: body.room_id, sender_type: "assistant", message_type: "text", content: answer, model_name: chatModel },
     ]);
     if (insertError) throw insertError;

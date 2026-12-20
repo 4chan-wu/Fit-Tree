@@ -76,6 +76,27 @@
         android:text="@string/patri_retry"
         android:visibility="gone" />
 
+    <LinearLayout
+        android:id="@+id/chatPhotoPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+        <ImageView
+            android:id="@+id/chatPhotoImage"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:contentDescription="@string/chat_photo_attach" />
+        <Button
+            android:id="@+id/chatPhotoRemove"
+            style="@style/FitButton.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:text="@string/chat_photo_remove" />
+    </LinearLayout>
+
     <com.fitcommit.app.views.ResponsiveContentLayout
         android:id="@+id/chatInputContainer"
         android:layout_width="match_parent"
@@ -86,6 +107,17 @@
         android:paddingHorizontal="16dp"
         android:paddingBottom="16dp"
         android:clipToPadding="false">
+
+        <Button
+            android:id="@+id/chatPhotoAdd"
+            style="@style/FitButton.Secondary"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:contentDescription="@string/chat_photo_attach"
+            android:text="@string/ui_003"
+            android:textColor="@color/fit_primary_dark"
+            android:textSize="25sp"
+            android:padding="0dp" />
 
         <EditText
             android:id="@+id/messageEditText"

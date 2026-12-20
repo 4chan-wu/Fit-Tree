@@ -27,6 +27,17 @@ public class ChatMessageAdapter {
     public void bind(LinearLayout container, List<ChatMessage> messages) {
         container.removeAllViews();
         for (ChatMessage message : messages) {
+            if (message.photo != null) {
+                ImageView image = new ImageView(context);
+                image.setImageBitmap(message.photo);
+                image.setAdjustViewBounds(true);
+                image.setMaxHeight(UiUtils.dp(context, 200));
+                LinearLayout.LayoutParams photo = new LinearLayout.LayoutParams(
+                        UiUtils.dp(context, 180), ViewGroup.LayoutParams.WRAP_CONTENT);
+                photo.gravity = Gravity.END;
+                photo.bottomMargin = UiUtils.dp(context, 6);
+                container.addView(image, photo);
+            }
             LinearLayout row = new LinearLayout(context);
             row.setGravity(message.fromUser ? Gravity.END : Gravity.START);
             row.setPadding(0, 0, 0, UiUtils.dp(context, 12));

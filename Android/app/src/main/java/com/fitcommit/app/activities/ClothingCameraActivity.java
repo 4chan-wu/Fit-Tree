@@ -103,7 +103,8 @@ public class ClothingCameraActivity extends ThemedComponentActivity {
         statusText.setVisibility(View.VISIBLE);
         statusText.setText(R.string.clothing_photo_saving);
 
-        File directory = ClothingStorage.accountImageDirectory(this, "closet_originals");
+        File directory = getIntent().getBooleanExtra("chatPhoto", false)
+                ? getCacheDir() : ClothingStorage.accountImageDirectory(this, "closet_originals");
         if (directory == null || (!directory.exists() && !directory.mkdirs())) {
             showError(getString(R.string.camera_folder_error));
             return;

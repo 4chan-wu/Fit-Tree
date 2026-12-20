@@ -18,6 +18,7 @@ enum PatriChatService {
 
     private struct Prompt: Encodable {
         let room_id: Int64
+        let image: Data?
         let content: String
     }
 
@@ -60,8 +61,8 @@ enum PatriChatService {
         return room.id
     }
 
-    static func send(_ content: String, to room: Int64) async throws -> String {
-        let data = try JSONEncoder().encode(Prompt(room_id: room, content: content))
+    static func send(_ content: String, to room: Int64, image: Data? = nil) async throws -> String {
+        let data = try JSONEncoder().encode(Prompt(room_id: room, image: image, content: content))
         let reply: Reply = try await request("functions/v1/ai-chat", body: data)
         return reply.ai_message
     }

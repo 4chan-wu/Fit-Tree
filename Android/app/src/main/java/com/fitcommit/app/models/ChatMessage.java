@@ -6,8 +6,14 @@ package com.fitcommit.app.models;
 public class ChatMessage {
     public final String content;
     public final boolean fromUser;
+    public final android.graphics.Bitmap photo;
 
     public ChatMessage(String content, boolean fromUser) {
+        this(content, fromUser, null);
+    }
+
+    public ChatMessage(String content, boolean fromUser, android.graphics.Bitmap photo) {
+        this.photo = photo;
         this.content = content;
         this.fromUser = fromUser;
     }

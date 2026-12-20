@@ -418,7 +418,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MyCloset/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "신체 치수 측정 및 3D 스캔을 위해 카메라 권한이 필요합니다.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "옷장 등록, 패트리 사진 상담, 신체 치수 측정 및 3D 스캔에 카메라를 사용합니다.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "신체 측정 기록을 안전하게 보호하기 위해 Face ID를 사용합니다.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "정확한 신체 측정을 위해 기기의 움직임 데이터가 필요합니다.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "측정된 결과 사진을 갤러리에 저장하기 위해 권한이 필요합니다.";
@@ -457,7 +457,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = MyCloset/Info.plist;
-				INFOPLIST_KEY_NSCameraUsageDescription = "신체 치수 측정 및 3D 스캔을 위해 카메라 권한이 필요합니다.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "옷장 등록, 패트리 사진 상담, 신체 치수 측정 및 3D 스캔에 카메라를 사용합니다.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "신체 측정 기록을 안전하게 보호하기 위해 Face ID를 사용합니다.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "정확한 신체 측정을 위해 기기의 움직임 데이터가 필요합니다.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "측정된 결과 사진을 갤러리에 저장하기 위해 권한이 필요합니다.";

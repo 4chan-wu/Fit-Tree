@@ -521,4 +521,11 @@
     <string name="patri_disabled">AI chat is currently unavailable.</string>
     <string name="patri_occasion">Plan an outfit for tomorrow</string>
     <string name="patri_quiz">Try a fashion quiz</string>
+    <string name="chat_photo_attach">Attach photo</string>
+    <string name="chat_photo_remove">Remove photo</string>
+    <string name="chat_photo_camera">Take a photo</string>
+    <string name="chat_photo_gallery">Choose from gallery</string>
+    <string name="chat_photo_prompt">Suggest an outfit for the clothing in this photo.</string>
+    <string name="chat_photo_consent">Your selected photo and recent messages will be sent to OpenAI. Fittree saves only text in chat history.</string>
+    <string name="chat_photo_error">Could not load the photo. Please choose another.</string>
 </resources>

@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import AVFoundation
 
 struct AIChatView: View {
     let chatRoomID: Int64?
@@ -13,6 +15,11 @@ struct AIChatView: View {
     @State private var errorText: String?
     @State private var consentPrompt: String?
     @State private var hasConsented = false
+    @State private var photo: Data?
+    @State private var picked: PhotosPickerItem?
+    @State private var loadingPhoto = false
+    @State private var showLibrary = false
+    @State private var showCamera = false
     @State private var feedbackTrigger = 0
 
     init(
@@ -35,7 +42,7 @@ struct AIChatView: View {
                         if message.id == messages.first?.id && !message.isUser {
                             WelcomeMessageBubble(
                                 message: message,
-                                showsSuggestions: messages.count == 1 && historyReady && !isSending
+                                showsSuggestions: messages.count == 1 && historyReady && !isSending && photo == nil && !loadingPhoto
                             ) { suggestion in
                                 prepareToSend(suggestion.title)
                             }
@@ -62,11 +69,20 @@ struct AIChatView: View {
                         if !historyReady {
                             Button("다시 시도") { Task { await loadHistory() } }
                         }
-                    } else if isSending || !historyReady {
+                    } else if isSending || !historyReady || loadingPhoto {
                         ProgressView()
                     }
-                    ChatInputBar(text: $draftMessage) { prepareToSend(draftMessage) }
-                        .disabled(isSending || !historyReady)
+                    if let photo, let image = UIImage(data: photo) {
+                        HStack {
+                            Image(uiImage: image).resizable().scaledToFit().frame(width: 76, height: 76)
+                            Button("사진 제거") { self.photo = nil }.frame(minHeight: 44)
+                            Spacer()
+                        }.disabled(loadingPhoto)
+                    }
+                    ChatInputBar(text: $draftMessage, hasPhoto: photo != nil,
+                                 camera: openCamera, library: { showLibrary = true }) {
+                        prepareToSend(draftMessage)
+                    }.disabled(isSending || !historyReady || loadingPhoto)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
@@ -94,6 +110,23 @@ struct AIChatView: View {
         .fitLocalizedNavigationTitle("AI 패트리")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadHistory() }
+        .photosPicker(isPresented: $showLibrary, selection: $picked, matching: .images)
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            loadingPhoto = true
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                await preparePhoto(data.flatMap { UIImage(data: $0) })
+                picked = nil
+            }
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraImagePicker { image in
+                showCamera = false
+                loadingPhoto = true
+                Task { await preparePhoto(image) }
+            }.ignoresSafeArea()
+        }
         .alert("패트리와 대화하기", isPresented: Binding(
             get: { consentPrompt != nil }, set: { if !$0 { consentPrompt = nil } }
         ), presenting: consentPrompt) { prompt in
@@ -103,9 +136,36 @@ struct AIChatView: View {
                 send(prompt)
             }
         } message: { _ in
-            Text("답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다.")
+            if photo != nil {
+                Text("선택한 사진과 최근 대화를 OpenAI에 보냅니다. 핏트리 채팅 기록에는 텍스트만 저장됩니다.")
+            } else {
+                Text("답변을 만들기 위해 이 대화의 최근 메시지를 OpenAI에 보내고 대화 기록을 내 계정에 저장합니다.")
+            }
         }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.65), trigger: feedbackTrigger)
+    }
+
+    private func openCamera() {
+        Task {
+            guard UIImagePickerController.isSourceTypeAvailable(.camera),
+                  await AVCaptureDevice.requestAccess(for: .video) else {
+                errorText = String(localized: "카메라를 사용할 수 없어요. 기기 설정에서 카메라 권한을 확인해주세요.")
+                return
+            }
+            showCamera = true
+        }
+    }
+
+    private func preparePhoto(_ image: UIImage?) async {
+        defer { loadingPhoto = false }
+        guard let resized = await image?.downsampledInBackground(maxPixelSize: 768),
+              let jpeg = await resized.jpegDataInBackground(compressionQuality: 0.78),
+              jpeg.count <= 525_000 else {
+            errorText = String(localized: "사진을 불러오지 못했어요. 다른 사진을 골라주세요.")
+            return
+        }
+        errorText = nil
+        photo = jpeg
     }
 
     private func loadHistory() async {
@@ -124,13 +184,15 @@ struct AIChatView: View {
     }
 
     private func prepareToSend(_ text: String) {
-        let content = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard historyReady, !isSending, !content.isEmpty else { return }
+        var content = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard historyReady, !isSending, !loadingPhoto else { return }
+        if content.isEmpty && photo != nil { content = String(localized: "사진 속 옷에 어울리는 코디를 추천해줘.") }
+        guard !content.isEmpty else { return }
         guard content.utf16.count <= 1000 else {
             errorText = String(localized: "메시지는 1000자 이하로 입력해주세요.")
             return
         }
-        if hasConsented { send(content) } else { consentPrompt = content }
+        if hasConsented && photo == nil { send(content) } else { consentPrompt = content }
     }
 
     private func send(_ content: String) {
@@ -139,7 +201,9 @@ struct AIChatView: View {
         errorText = nil
         feedbackTrigger += 1
         draftMessage = ""
-        let outgoing = Message(content: content, isUser: true)
+        let attachment = photo
+        photo = nil
+        let outgoing = Message(content: content, isUser: true, photo: attachment)
         messages.append(outgoing)
         Task {
             defer { isSending = false }
@@ -149,10 +213,11 @@ struct AIChatView: View {
                     room = try await PatriChatService.createRoom(for: content)
                     activeRoom = room
                 }
-                let answer = try await PatriChatService.send(content, to: room)
+                let answer = try await PatriChatService.send(content, to: room, image: attachment)
                 messages.append(Message(content: answer, isUser: false))
             } catch {
                 messages.removeAll { $0.id == outgoing.id }
+                photo = attachment
                 draftMessage = content
                 errorText = error.localizedDescription
             }
@@ -172,6 +237,7 @@ struct Message: Identifiable {
     let id = UUID()
     let content: String
     let isUser: Bool
+    var photo: Data? = nil
     static let patriWelcome = Message(
         content: "안녕하세요! 저는 패션 전문 AI 패트리에요. 오늘 어떤 스타일을 완성해볼까요? 궁금하신 것을 편하게 물어보세요.",
         isUser: false
@@ -220,6 +286,11 @@ private struct MessageBubble: View {
             }
 
             VStack(alignment: message.isUser ? .trailing : .leading, spacing: 4) {
+                if let data = message.photo, let image = UIImage(data: data) {
+                    Image(uiImage: image).resizable().scaledToFit()
+                        .frame(maxWidth: 190, maxHeight: 210)
+                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                }
                 if !message.content.isEmpty {
                     Text(message.content)
                         .font(.system(.body, design: .rounded))
@@ -315,14 +386,24 @@ private struct SuggestionRow: View {
 
 private struct ChatInputBar: View {
     @Binding var text: String
+    let hasPhoto: Bool
+    let camera: () -> Void
+    let library: () -> Void
     var onSend: () -> Void
 
     private var canSend: Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        hasPhoto || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var body: some View {
         HStack(spacing: 10) {
+            Menu {
+                Button("카메라로 촬영", systemImage: "camera", action: camera)
+                Button("갤러리에서 선택", systemImage: "photo", action: library)
+            } label: {
+                Image(systemName: "plus.circle.fill").font(.title2)
+                    .foregroundStyle(FitcommitDesign.cardTitle).frame(width: 44, height: 44)
+            }.accessibilityLabel("사진 첨부")
             TextField("패트리에게 물어보기", text: $text, axis: .vertical)
                 .font(.system(.body, design: .rounded))
                 .lineLimit(1...4)
@@ -345,7 +426,7 @@ private struct ChatInputBar: View {
             .disabled(!canSend)
             .opacity(canSend ? 1 : 0.48)
         }
-        .padding(.leading, 18)
+        .padding(.leading, 6)
         .padding(.trailing, 6)
         .padding(.vertical, 6)
         .background(FitcommitDesign.surface)

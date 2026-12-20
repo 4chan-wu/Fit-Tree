@@ -2,7 +2,15 @@ package com.fitcommit.app.activities;
 
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
+import android.widget.ImageView;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import com.fitcommit.app.services.BackgroundRemover;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -32,6 +40,8 @@ import java.util.concurrent.Executors;
 public class AIChatActivity extends ThemedActivity {
     static final String EXTRA_HISTORY = "history";
     private static final String ROOM = "room";
+    private static final int CAMERA = 501;
+    private static final int GALLERY = 502;
     private Work work;
     private boolean history;
     private LinearLayout container;
@@ -50,6 +60,9 @@ public class AIChatActivity extends ThemedActivity {
         Runnable observer;
         volatile long room;
         String pending;
+        byte[] photo;
+        Bitmap thumbnail;
+        boolean loadingPhoto;
         String restoredDraft;
         boolean busy, ready, consented;
         int error;
@@ -93,13 +106,16 @@ public class AIChatActivity extends ThemedActivity {
             busy = true;
             error = 0;
             pending = text;
+            byte[] attachment = photo;
             notifyView();
             executor.execute(() -> {
                 try {
                     if (room == 0) room = service.createRoom(text);
-                    String answer = service.send(room, text);
+                    String answer = service.send(room, text, attachment);
                     main.post(() -> {
-                        messages.add(new ChatMessage(text, true));
+                        messages.add(new ChatMessage(text, true, thumbnail));
+                        photo = null;
+                        thumbnail = null;
                         messages.add(new ChatMessage(answer, false));
                         pending = null;
                         busy = false;
@@ -149,6 +165,12 @@ public class AIChatActivity extends ThemedActivity {
         findViewById(R.id.backText).setOnClickListener(v -> finish());
         findViewById(R.id.chatRetry).setOnClickListener(v -> work.load(history));
         findViewById(R.id.sendButton).setOnClickListener(v -> prepareSend());
+        findViewById(R.id.chatPhotoAdd).setOnClickListener(v -> choosePhoto());
+        findViewById(R.id.chatPhotoRemove).setOnClickListener(v -> {
+            work.photo = null;
+            work.thumbnail = null;
+            render();
+        });
         draft.setOnEditorActionListener((v, id, event) -> {
             if (id != EditorInfo.IME_ACTION_SEND) return false;
             prepareSend();
@@ -191,15 +213,88 @@ public class AIChatActivity extends ThemedActivity {
         super.onDestroy();
     }
 
+    private void choosePhoto() {
+        String[] options = {getString(R.string.chat_photo_camera), getString(R.string.chat_photo_gallery)};
+        new AlertDialog.Builder(this).setItems(options, (dialog, index) -> {
+            if (index == 0) {
+                startActivityForResult(new Intent(this, ClothingCameraActivity.class)
+                        .putExtra("chatPhoto", true), CAMERA);
+            } else {
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE);
+                try {
+                    startActivityForResult(pick, GALLERY);
+                } catch (android.content.ActivityNotFoundException e) {
+                    UiUtils.toast(this, getString(R.string.chat_photo_error));
+                }
+            }
+        }).show();
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != RESULT_OK || data == null || (request != CAMERA && request != GALLERY)) return;
+        String path = request == CAMERA ? data.getStringExtra(ClothingCameraActivity.EXTRA_CAPTURED_IMAGE_PATH) : null;
+        Uri uri = request == GALLERY ? data.getData() : null;
+        Work state = work;
+        state.loadingPhoto = true;
+        state.error = 0;
+        state.notifyView();
+        state.executor.execute(() -> {
+            File file = null;
+            try {
+                if (path != null) {
+                    file = new File(path);
+                } else {
+                    file = File.createTempFile("patri-", ".jpg", getCacheDir());
+                    try (InputStream input = getContentResolver().openInputStream(uri);
+                         FileOutputStream output = new FileOutputStream(file)) {
+                        byte[] buffer = new byte[16384];
+                        int count;
+                        while ((count = input.read(buffer)) != -1) {
+                            if (output.getChannel().position() + count > 40L * 1024 * 1024) throw new java.io.IOException();
+                            output.write(buffer, 0, count);
+                        }
+                    }
+                }
+                Bitmap image = BackgroundRemover.loadOrientedBitmap(file.getPath(), 768);
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                if (!image.compress(Bitmap.CompressFormat.JPEG, 78, output) || output.size() > 525000) {
+                    throw new java.io.IOException();
+                }
+                byte[] bytes = output.toByteArray();
+                float scale = Math.min(1f, 360f / Math.max(image.getWidth(), image.getHeight()));
+                Bitmap thumb = Bitmap.createScaledBitmap(image, Math.max(1, Math.round(image.getWidth() * scale)),
+                        Math.max(1, Math.round(image.getHeight() * scale)), true);
+                state.main.post(() -> {
+                    state.photo = bytes;
+                    state.thumbnail = thumb;
+                    state.loadingPhoto = false;
+                    state.notifyView();
+                });
+            } catch (Exception e) {
+                state.main.post(() -> {
+                    state.loadingPhoto = false;
+                    state.error = R.string.chat_photo_error;
+                    state.notifyView();
+                });
+            } finally {
+                if (file != null) file.delete();
+            }
+        });
+    }
+
     private void prepareSend() {
-        String text = draft.getText().toString().trim();
+        String input = draft.getText().toString().trim();
+        String text = input.isEmpty() && work.photo != null ? getString(R.string.chat_photo_prompt) : input;
+        if (work.loadingPhoto) return;
         if (work.busy || !work.ready || text.isEmpty()) return;
         if (text.length() > 1000) {
             draft.setError(getString(R.string.patri_limit));
             return;
         }
-        if (work.consented) { send(text); return; }
-        new AlertDialog.Builder(this).setTitle(R.string.ui_002).setMessage(R.string.patri_consent)
+        if (work.consented && work.photo == null) { send(text); return; }
+        new AlertDialog.Builder(this).setTitle(R.string.ui_002).setMessage(work.photo == null ? R.string.patri_consent : R.string.chat_photo_consent)
                 .setNegativeButton(R.string.action_cancel, null)
                 .setPositiveButton(R.string.patri_agree, (dialog, which) -> {
                     work.consented = true;
@@ -230,7 +325,10 @@ public class AIChatActivity extends ThemedActivity {
             }
             return;
         }
-        boolean canCompose = work.ready && !work.busy;
+        boolean canCompose = work.ready && !work.busy && !work.loadingPhoto;
+        findViewById(R.id.chatPhotoAdd).setEnabled(canCompose);
+        findViewById(R.id.chatPhotoPreview).setVisibility(work.photo != null && canCompose ? View.VISIBLE : View.GONE);
+        ((ImageView) findViewById(R.id.chatPhotoImage)).setImageBitmap(work.thumbnail);
         draft.setEnabled(canCompose);
         findViewById(R.id.sendButton).setEnabled(canCompose);
         if (work.restoredDraft != null) {
@@ -241,9 +339,9 @@ public class AIChatActivity extends ThemedActivity {
         List<ChatMessage> visible = new ArrayList<>();
         visible.add(new ChatMessage(getString(R.string.ai_greeting), false));
         visible.addAll(work.messages);
-        if (work.pending != null) visible.add(new ChatMessage(work.pending, true));
+        if (work.pending != null) visible.add(new ChatMessage(work.pending, true, work.thumbnail));
         adapter.bind(container, visible);
-        if (canCompose && work.messages.isEmpty() && work.error == 0) {
+        if (canCompose && work.photo == null && work.messages.isEmpty() && work.error == 0) {
             addSuggestion(R.string.patri_occasion);
             addSuggestion(R.string.patri_quiz);
         }

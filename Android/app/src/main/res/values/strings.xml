@@ -523,4 +523,11 @@
     <string name="patri_disabled">현재 AI 채팅을 사용할 수 없습니다.</string>
     <string name="patri_occasion">내일 일정 맞춤 코디</string>
     <string name="patri_quiz">패션 상식 퀴즈</string>
+    <string name="chat_photo_attach">사진 첨부</string>
+    <string name="chat_photo_remove">사진 제거</string>
+    <string name="chat_photo_camera">카메라로 촬영</string>
+    <string name="chat_photo_gallery">갤러리에서 선택</string>
+    <string name="chat_photo_prompt">사진 속 옷에 어울리는 코디를 추천해줘.</string>
+    <string name="chat_photo_consent">선택한 사진과 최근 대화를 OpenAI에 보냅니다. 핏트리 채팅 기록에는 텍스트만 저장됩니다.</string>
+    <string name="chat_photo_error">사진을 불러오지 못했어요. 다른 사진을 골라주세요.</string>
 </resources>
