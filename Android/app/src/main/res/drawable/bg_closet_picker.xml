@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_input" />
+    <item android:gravity="end|center_vertical" android:end="14dp">
+        <vector android:width="16dp" android:height="16dp"
+            android:viewportWidth="16" android:viewportHeight="16">
+            <path android:pathData="M3,6 L8,11 L13,6"
+                android:strokeColor="@color/fit_text_secondary"
+                android:strokeWidth="1.7" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </vector>
+    </item>
+</layer-list>

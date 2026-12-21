@@ -486,10 +486,7 @@ public class ClothesBackendService {
         if (name.trim().isEmpty()) name = fallbackName;
         String note = "source=backend; status=" + status + "; subcategory=" + subcategory
                 + "; style_tags=" + styleTags;
-        if ("pending".equals(status)) {
-            season = "분석 대기";
-        } else if ("failed".equals(status)) {
-            season = "분석 실패";
+        if (ApiClient.ENABLE_AI_ANALYSIS && "failed".equals(status)) {
             note += "; retry_available=true";
         }
         return new ClosetItem(
@@ -647,7 +644,7 @@ public class ClothesBackendService {
         if (!manual) {
             payload.put("analyzed_at", isoNow());
         }
-        payload.put("needs_analysis", manual);
+        payload.put("needs_analysis", manual && ApiClient.ENABLE_AI_ANALYSIS);
         payload.put("sync_status", "synced");
         payload.put("memo", "");
         return payload;

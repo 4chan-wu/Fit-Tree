@@ -409,6 +409,7 @@ private struct ClosetWorkspaceCard: View {
 
     private var status: (title: LocalizedStringKey, color: Color)? {
         if item.syncStatus == "sync_failed" { return ("동기화 실패", .red) }
+        guard BackendClothesService.isAIAnalysisEnabled else { return nil }
         if item.analysisStatus == "failed" { return ("분석 실패", .orange) }
         if item.analysisStatus == "pending", item.needsAnalysis { return ("분석 대기", .secondary) }
         return nil

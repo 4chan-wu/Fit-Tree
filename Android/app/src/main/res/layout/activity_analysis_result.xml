@@ -51,6 +51,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:id="@+id/resultHeading"
                 android:text="@string/ui_009"
                 android:textColor="@color/fit_text"
                 android:textSize="20sp"
@@ -60,6 +61,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
+                android:id="@+id/resultSubtitle"
                 android:text="@string/ui_010"
                 android:textColor="@color/fit_text_secondary"
                 android:textSize="13sp" />
@@ -80,6 +82,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
+                android:labelFor="@id/categorySpinner"
+                android:textAlignment="viewStart"
                 android:text="@string/ui_011"
                 android:textColor="@color/fit_text"
                 android:textSize="14sp"
@@ -90,13 +94,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
-                android:paddingHorizontal="14dp" />
+                android:background="@drawable/bg_closet_picker"
+                android:paddingStart="14dp"
+                android:paddingEnd="40dp"
+                android:paddingVertical="0dp" />
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
+                android:labelFor="@id/wardrobeSpinner"
+                android:textAlignment="viewStart"
                 android:text="@string/ui_012"
                 android:textColor="@color/fit_text"
                 android:textSize="14sp"
@@ -107,14 +115,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
-                android:paddingHorizontal="14dp" />
+                android:background="@drawable/bg_closet_picker"
+                android:paddingStart="14dp"
+                android:paddingEnd="40dp"
+                android:paddingVertical="0dp" />
 
             <TextView
-                android:id="@+id/colorSummaryText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
+                android:labelFor="@id/colorSpinner"
+                android:textAlignment="viewStart"
                 android:text="@string/ui_013"
                 android:textColor="@color/fit_text"
                 android:textSize="14sp"
@@ -122,20 +133,15 @@
 
             <Spinner
                 android:id="@+id/colorSpinner"
+                android:spinnerMode="dropdown"
+                android:popupBackground="@color/fit_surface"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/bg_input"
-                android:paddingHorizontal="14dp" />
-
-            <EditText
-                android:id="@+id/colorEditText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:importantForAutofill="no"
-                android:inputType="text"
-                android:hint="@string/ui_013"
-                android:visibility="gone" />
+                android:background="@drawable/bg_closet_picker"
+                android:paddingStart="14dp"
+                android:paddingEnd="40dp"
+                android:paddingVertical="0dp" />
 
             <LinearLayout
                 android:id="@+id/detailsContainer"

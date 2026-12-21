@@ -36,7 +36,6 @@ public class ClothingSaveActivity extends ThemedActivity {
         }
 
         categoryEditText.setText(getString(R.string.new_top));
-        colorEditText.setText(getString(R.string.analysis_planned));
 
         findViewById(R.id.saveBackText).setOnClickListener(v -> finish());
         findViewById(R.id.saveClothingButton).setOnClickListener(v -> saveClothing());
@@ -45,8 +44,8 @@ public class ClothingSaveActivity extends ThemedActivity {
     private void saveClothing() {
         String name = valueOrDefault(nameEditText.getText().toString(), getString(R.string.new_clothing));
         String category = valueOrDefault(categoryEditText.getText().toString(), getString(R.string.new_top));
-        String color = valueOrDefault(colorEditText.getText().toString(), getString(R.string.analysis_planned));
-        String memo = valueOrDefault(memoEditText.getText().toString(), getString(R.string.ai_analysis_planned));
+        String color = valueOrDefault(colorEditText.getText().toString(), "");
+        String memo = valueOrDefault(memoEditText.getText().toString(), "");
 
         ClothingStorage.save(this, new ClosetItem(name, category, color, getString(R.string.registered), memo, imagePath));
         UiUtils.toast(this, getString(R.string.clothing_saved));

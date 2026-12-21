@@ -14,7 +14,7 @@
     <string name="ui_010">Confirm the category and color, then save.</string>
     <string name="ui_011">Categories</string>
     <string name="ui_012">Save to</string>
-    <string name="ui_013">Color detected in photo</string>
+    <string name="ui_013">Main color</string>
     <string name="ui_014">More details</string>
     <string name="ui_015">Everything below is optional.</string>
     <string name="ui_016">Item name (optional)</string>
@@ -55,9 +55,9 @@
     <string name="ui_051">Save new item</string>
     <string name="ui_052">Item name</string>
     <string name="ui_053">Category, e.g. Top</string>
-    <string name="ui_054">Color, e.g. Analysis pending</string>
+    <string name="ui_054">Color (optional)</string>
     <string name="ui_055">Note</string>
-    <string name="ui_056">Category: Top\nColor: Analysis pending\nStyle: AI analysis pending</string>
+    <string name="ui_056">You can edit the item after saving.</string>
     <string name="ui_057">Save</string>
     <string name="ui_059">A smarter way\nto manage your wardrobe.</string>
     <string name="ui_060">Save your clothes with ease\nand browse your wardrobe anytime.</string>
@@ -123,7 +123,6 @@
     <string name="ui_124">Sign out</string>
     <string name="ui_125">Delete account</string>
     <string name="analysis_confidence">%1$d%% confidence</string>
-    <string name="analysis_color_summary">Main color · %1$s</string>
     <string name="analysis_hide_details">Hide details</string>
     <string name="body_ar_tracking_guide">Move your phone slowly so it can detect the floor and your body.</string>
     <string name="body_ar_start_failed">AR depth couldn’t start. Switching to the standard camera.</string>
@@ -290,7 +289,7 @@
     <string name="select_wardrobe">Choose a wardrobe.</string>
     <string name="saving_original_and_cutout">Securely saving the original and background-free images…</string>
     <string name="saving_original">Securely saving the original image…</string>
-    <string name="server_item_saved">Item saved to the server.</string>
+    <string name="server_item_saved">Saved to your wardrobe.</string>
     <string name="server_save_local_fallback">Server save failed. The item was saved temporarily on this device.</string>
     <string name="saved_on_device">Saved temporarily on this device.</string>
     <string name="confirmed_info_saved">Confirmed item details saved on this device.</string>
@@ -306,8 +305,6 @@
     <string name="auth_details_missing">Couldn’t verify your sign-in details. Request a new verification email.</string>
     <string name="email_verified">Email verified.</string>
     <string name="welcome">Welcome to Fittree.</string>
-    <string name="analysis_planned">Analysis pending</string>
-    <string name="ai_analysis_planned">AI analysis pending</string>
     <string name="registered">Added</string>
     <string name="clothing_saved">Item saved.</string>
     <string name="space_scan_title">Scan space</string>
@@ -328,8 +325,8 @@
     <string name="onboarding_start">Get started</string>
     <string name="onboarding_1_title">Add clothes with one photo</string>
     <string name="onboarding_1_body">Take a photo and we remove the background\nand save it neatly to your wardrobe.</string>
-    <string name="onboarding_2_title">AI analyzes your clothes</string>
-    <string name="onboarding_2_body">Type, color and season are detected automatically\nso you can find any item quickly.</string>
+    <string name="onboarding_2_title">Your wardrobe at a glance</string>
+    <string name="onboarding_2_body">Organize your wardrobe by category, color and season to find what you need.</string>
     <string name="onboarding_3_title">Outfits that fit your body</string>
     <string name="onboarding_3_body">Measure your proportions and get AI outfit\nrecommendations from your own wardrobe.</string>
     <string name="password_show">Show password</string>
@@ -535,4 +532,6 @@
     <string name="patri_cold">Outfit for a chilly day</string>
     <string name="patri_hot">Outfit for a hot day</string>
     <string name="patri_stale">This chat changed. Reopen it to continue.</string>
+    <string name="clothing_other_color">Other color</string>
+    <string name="edit_clothing_title">Edit item</string>
 </resources>

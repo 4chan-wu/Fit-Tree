@@ -512,24 +512,23 @@ extension UIImage {
     }
 
     nonisolated private func fitcommitDominantColorName() -> String {
-        let sampleSize = CGSize(width: 1, height: 1)
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1
-        format.opaque = true
-
-        let image = UIGraphicsImageRenderer(size: sampleSize, format: format).image { _ in
-            self.normalizedForProcessing().draw(in: CGRect(origin: .zero, size: sampleSize))
-        }
-
-        guard let cgImage = image.cgImage,
-              let data = cgImage.dataProvider?.data,
-              let bytes = CFDataGetBytePtr(data) else {
-            return "gray"
-        }
-
-        let red = Double(bytes[0])
-        let green = Double(bytes[1])
-        let blue = Double(bytes[2])
+        // UIKit can supply BGRA or extended-range pixels. Request a known RGBA layout
+        // before matching the sample to the wardrobe palette.
+        guard let source = cgImage ?? normalizedForProcessing().cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                                      bytesPerRow: 4, space: space,
+                                      bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue |
+                                          CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = context.data else { return "gray" }
+        context.interpolationQuality = .high
+        context.draw(source, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let bytes = data.assumingMemoryBound(to: UInt8.self)
+        guard bytes[3] > 0 else { return "gray" }
+        let scale = 255.0 / Double(bytes[3])
+        let red = Double(bytes[0]) * scale
+        let green = Double(bytes[1]) * scale
+        let blue = Double(bytes[2]) * scale
         let candidates: [(name: String, rgb: (Double, Double, Double))] = [
             ("black", (20, 20, 20)),
             ("white", (245, 245, 245)),

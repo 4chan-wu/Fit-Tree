@@ -109,3 +109,30 @@ struct MyClosetTests {
     }
 
 }
+
+@MainActor
+struct ClosetRegistrationTests {
+    @Test func colorSamplesUseRGBOrder() async {
+        for (color, expected) in [(UIColor.red, "red"), (.blue, "blue"), (.white, "white"), (.black, "black")] {
+            let bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+            let image = UIGraphicsImageRenderer(bounds: bounds).image { context in
+                color.setFill()
+                context.fill(bounds)
+            }
+            let sample = await image.dominantColorInBackground()
+            #expect(sample == expected)
+        }
+    }
+
+    @Test func legacyClothingKeepsOriginalColorAndSeason() throws {
+        let data = Data(##"{"main_category":"top","analysis_status":"pending","main_color":"#14235A","season":["winter"]}"##.utf8)
+        let item = try JSONDecoder().decode(BackendClothesRow.self, from: data).closetItem
+        #expect(item.color == "#14235A")
+        #expect(item.season == "winter")
+        #expect(ClosetItemPresentation.colorLabel(for: item.color) == "네이비")
+        #expect(ClosetItemPresentation.colorLabel(for: "회색") == "그레이")
+        #expect(ClosetItemPresentation.colorLabel(for: "grey") == "그레이")
+        #expect(ClosetItemPresentation.colorLabel(for: "#fff") == "화이트")
+        #expect(ClosetItemPresentation.colorLabel(for: "unknown") == "기타 색상")
+    }
+}

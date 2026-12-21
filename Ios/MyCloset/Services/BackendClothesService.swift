@@ -564,7 +564,7 @@ struct BackendClothesRow: Decodable {
         let name = [displayName, subcategory, mainCategory].compactMap {
             $0?.trimmingCharacters(in: .whitespacesAndNewlines)
         }.first { !$0.isEmpty } ?? mainCategory
-        let displaySeason = status == "completed" ? seasonLabel(from: season ?? []) : analysisStatusLabel(status)
+        let displaySeason = seasonLabel(from: season ?? [])
         return ClosetItem(
             id: id.flatMap(UUID.init(uuidString:)) ?? UUID(),
             name: name,
@@ -604,17 +604,6 @@ struct BackendClothesRow: Decodable {
             return "All-Season"
         }
         return values.joined(separator: "/")
-    }
-
-    private func analysisStatusLabel(_ status: String) -> String {
-        switch status {
-        case "pending":
-            return "분석 대기"
-        case "failed":
-            return "분석 실패"
-        default:
-            return "분석 필요"
-        }
     }
 
     private func parseDate(_ value: String?) -> Date? {

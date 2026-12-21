@@ -26,11 +26,11 @@ public final class ColorSearchUtils {
             {"orange", "주황", "주황색", "오렌지"},
     };
 
-    /** AnalysisResultActivity의 대표 색상 팔레트(앞 12개 그룹 순서와 동일)입니다. */
+    /** COLOR_GROUPS 및 clothing_color_labels와 같은 순서입니다. */
     private static final int[][] PALETTE_RGB = {
             {20, 20, 20}, {245, 245, 245}, {140, 140, 140}, {20, 35, 90},
             {50, 100, 210}, {120, 80, 50}, {210, 190, 150}, {220, 40, 40},
-            {230, 130, 170}, {50, 150, 80}, {230, 210, 50}, {130, 80, 180}
+            {230, 130, 170}, {50, 150, 80}, {230, 210, 50}, {130, 80, 180}, {227, 130, 54}
     };
 
     private ColorSearchUtils() {
@@ -52,6 +52,35 @@ public final class ColorSearchUtils {
         return group == null ? "" : String.join(" ", group);
     }
 
+    public static String[] paletteValues() {
+        String[] result = new String[COLOR_GROUPS.length];
+        for (int i = 0; i < result.length; i++) result[i] = COLOR_GROUPS[i][0];
+        return result;
+    }
+
+    // Only the label is approximated. Keep the original value and exact swatch for custom colors.
+    public static int labelIndex(String value) {
+        if (value == null) return -1;
+        String key = value.trim().toLowerCase(Locale.ROOT);
+        for (int i = 0; i < COLOR_GROUPS.length; i++) {
+            for (String alias : COLOR_GROUPS[i]) {
+                if (key.equals(alias)) return i;
+            }
+        }
+        int rgb = parseRgb(key);
+        return rgb < 0 ? -1 : nearestIndex(rgb);
+    }
+
+    public static int swatch(String value, int fallback) {
+        if (value == null) return fallback;
+        int rgb = parseRgb(value.trim());
+        if (rgb >= 0) return 0xff000000 | rgb;
+        int index = labelIndex(value);
+        if (index < 0) return fallback;
+        int[] channels = PALETTE_RGB[index];
+        return 0xff000000 | (channels[0] << 16) | (channels[1] << 8) | channels[2];
+    }
+
     private static String[] findGroupByName(String normalized) {
         for (String[] group : COLOR_GROUPS) {
             for (String alias : group) {
@@ -62,21 +91,31 @@ public final class ColorSearchUtils {
     }
 
     private static String[] findGroupByHex(String hex) {
-        String digits = hex.substring(1);
+        int rgb = parseRgb(hex);
+        return rgb < 0 ? null : COLOR_GROUPS[nearestIndex(rgb)];
+    }
+
+    private static int parseRgb(String hex) {
+        boolean prefixed = hex.startsWith("#");
+        if (!prefixed && hex.length() != 6) return -1;
+        String digits = prefixed ? hex.substring(1) : hex;
         if (digits.length() == 8) digits = digits.substring(2); // #AARRGGBB → RRGGBB
         if (digits.length() == 3) {
             digits = "" + digits.charAt(0) + digits.charAt(0)
                     + digits.charAt(1) + digits.charAt(1)
                     + digits.charAt(2) + digits.charAt(2);
         }
-        if (digits.length() != 6) return null;
-
-        int rgb;
-        try {
-            rgb = Integer.parseInt(digits, 16);
-        } catch (NumberFormatException ignored) {
-            return null;
+        if (digits.length() != 6) return -1;
+        int rgb = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            int digit = Character.digit(digits.charAt(i), 16);
+            if (digit < 0) return -1;
+            rgb = (rgb << 4) | digit;
         }
+        return rgb;
+    }
+
+    private static int nearestIndex(int rgb) {
         int red = (rgb >> 16) & 0xFF;
         int green = (rgb >> 8) & 0xFF;
         int blue = rgb & 0xFF;
@@ -92,7 +131,7 @@ public final class ColorSearchUtils {
                 bestIndex = i;
             }
         }
-        return COLOR_GROUPS[bestIndex];
+        return bestIndex;
     }
 
     private static long square(int value) {

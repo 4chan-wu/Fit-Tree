@@ -22,6 +22,7 @@ import com.fitcommit.app.services.ClothingStorage;
 import com.fitcommit.app.services.TokenManager;
 import com.fitcommit.app.services.FashionAiService;
 import com.fitcommit.app.utils.UiUtils;
+import com.fitcommit.app.adapters.ClothingColorAdapter;
 
 import java.io.File;
 import java.util.Arrays;
@@ -52,7 +53,6 @@ public class AnalysisResultActivity extends ThemedActivity {
     private static final String[] CATEGORIES = {"top", "bottom", "outer", "shoes", "hat", "bag", "dress"};
     private static final String[] COLORS = {"black", "white", "gray", "navy", "blue", "brown", "beige", "red", "pink", "green", "yellow", "purple"};
     private String[] categoryLabels;
-    private String[] colorLabels;
     private final FashionAiService fashionAiService = new FashionAiService();
     private ClothesBackendService clothesBackendService;
 
@@ -74,7 +74,6 @@ public class AnalysisResultActivity extends ThemedActivity {
         setContentView(R.layout.activity_analysis_result);
         clothesBackendService = new ClothesBackendService(this);
         categoryLabels = getResources().getStringArray(R.array.clothing_category_labels);
-        colorLabels = getResources().getStringArray(R.array.clothing_color_labels);
 
         imagePath = getIntent().getStringExtra(EXTRA_IMAGE_PATH);
         originalImagePath = valueOrDefault(
@@ -103,8 +102,7 @@ public class AnalysisResultActivity extends ThemedActivity {
         String original = getIntent().getStringExtra(EXTRA_ORIGINAL_STORAGE_PATH);
         String savedColor = getIntent().getStringExtra(EXTRA_COLOR);
         // Existing metadata is immediately editable, even if the remote photo is offline.
-        boolean needsSample = !editing || savedColor == null || savedColor.trim().isEmpty()
-                || "#CCCCCC".equalsIgnoreCase(savedColor.trim());
+        boolean needsSample = !editing || savedColor == null || savedColor.trim().isEmpty();
         if (needsSample) setLoading(true, "");
         else setupEditMode();
         com.fitcommit.app.services.PreviewImages.execute(() -> {
@@ -137,20 +135,6 @@ public class AnalysisResultActivity extends ThemedActivity {
         categorySpinner.setAdapter(adapter);
         int hintIndex = Arrays.asList(CATEGORIES).indexOf(categoryHint);
         categorySpinner.setSelection(Math.max(hintIndex, 0));
-
-        Spinner colorSpinner = findViewById(R.id.colorSpinner);
-        ArrayAdapter<String> colorAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, colorLabels);
-        colorSpinner.setAdapter(colorAdapter);
-        colorSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                ((EditText) findViewById(R.id.colorEditText)).setText(COLORS[position]);
-            }
-
-            @Override
-            public void onNothingSelected(android.widget.AdapterView<?> parent) {
-            }
-        });
 
         findViewById(R.id.editResultButton).setOnClickListener(v -> setDetailsVisible(!detailsVisible));
         findViewById(R.id.saveResultButton).setOnClickListener(v -> saveConfirmedResult());
@@ -225,6 +209,8 @@ public class AnalysisResultActivity extends ThemedActivity {
     }
 
     private void setupEditMode() {
+        ((TextView) findViewById(R.id.resultHeading)).setText(R.string.edit_clothing_title);
+        ((TextView) findViewById(R.id.resultSubtitle)).setVisibility(View.GONE);
         String savedColor = getIntent().getStringExtra(EXTRA_COLOR);
         result = new AnalysisResult(
                 categoryHint,
@@ -355,21 +341,15 @@ public class AnalysisResultActivity extends ThemedActivity {
         ((TextView) findViewById(R.id.resultConfidenceText)).setText(
                 getString(R.string.analysis_confidence, Math.round(result.confidence * 100))
         );
-        String color = normalizeColor(result.mainColor);
-        int colorIndex = Arrays.asList(COLORS).indexOf(color);
-        String colorLabel = colorIndex >= 0 ? colorLabels[colorIndex] : color;
-        ((TextView) findViewById(R.id.colorSummaryText)).setText(
-                getString(R.string.analysis_color_summary, colorLabel)
-        );
+        String color = valueOrDefault(result.mainColor, sampledColor);
+        if ("fallback".equals(result.method)) color = sampledColor;
+        Spinner colorSpinner = findViewById(R.id.colorSpinner);
+        ClothingColorAdapter colors = new ClothingColorAdapter(this, color);
+        colorSpinner.setAdapter(colors);
+        colorSpinner.setSelection(colors.getPosition(color), false);
         ((EditText) findViewById(R.id.clothingNameEditText)).setText(defaultNameFor(result.mainCategory));
         ((EditText) findViewById(R.id.subcategoryEditText)).setText(result.subcategory);
-        ((EditText) findViewById(R.id.colorEditText)).setText(color);
         ((EditText) findViewById(R.id.styleTagsEditText)).setText(joinTags(result.styleTags));
-        Spinner colorSpinner = findViewById(R.id.colorSpinner);
-        if (colorIndex >= 0) {
-            colorSpinner.setSelection(colorIndex);
-        }
-
         Spinner categorySpinner = findViewById(R.id.categorySpinner);
         categorySpinner.setSelection(Math.max(categoryIndex, 0));
 
@@ -402,7 +382,7 @@ public class AnalysisResultActivity extends ThemedActivity {
                 ? defaultNameFor(category)
                 : enteredName;
         String subcategory = ((EditText) findViewById(R.id.subcategoryEditText)).getText().toString().trim();
-        String color = valueOrDefault(((EditText) findViewById(R.id.colorEditText)).getText().toString(), "gray");
+        String color = (String) ((Spinner) findViewById(R.id.colorSpinner)).getSelectedItem();
         String styleTags = ((EditText) findViewById(R.id.styleTagsEditText)).getText().toString().trim();
         String season = selectedSeason();
 
@@ -639,13 +619,6 @@ public class AnalysisResultActivity extends ThemedActivity {
         }
     }
 
-    private String normalizeColor(String color) {
-        if (color == null || color.trim().isEmpty() || "#CCCCCC".equalsIgnoreCase(color.trim())) {
-            return sampledColor;
-        }
-        return color.trim().toLowerCase(Locale.ROOT);
-    }
-
     private static String dominantColorName(String imagePath) {
         try {
             Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(imagePath, 128);
@@ -756,6 +729,8 @@ public class AnalysisResultActivity extends ThemedActivity {
         statusText.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
         findViewById(R.id.saveResultButton).setEnabled(!loading && wardrobesReady);
         findViewById(R.id.editResultButton).setEnabled(!loading);
+        findViewById(R.id.colorSpinner).setEnabled(!loading);
+        findViewById(R.id.categorySpinner).setEnabled(!loading);
         findViewById(R.id.deleteResultButton).setEnabled(!loading);
     }
 

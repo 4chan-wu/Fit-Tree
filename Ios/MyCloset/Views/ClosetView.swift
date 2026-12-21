@@ -390,40 +390,29 @@ enum ClosetItemEditOptions {
         "fall",
         "winter",
     ]
-
-    static let colors = [
-        "black",
-        "white",
-        "gray",
-        "navy",
-        "blue",
-        "brown",
-        "beige",
-        "red",
-        "pink",
-        "green",
-        "yellow",
-        "purple",
-    ]
 }
 
 private enum AnalysisRequestState {
     case idle
     case loading
-    case saved(String)
+    case saved(LocalizedStringKey)
     case success(AnalysisResponse)
-    case failure(String)
+    case failure(LocalizedStringKey)
 }
 
 private struct ClothesUploadView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var analysisState: AnalysisRequestState = .idle
-    @State private var isShowingAnalysisError = false
-    @State private var alertMessage = ""
-    @State private var loadingProgress = 0.08
-    @State private var loadingPulse = false
-    @State private var processedImage: UIImage?
+    @Environment(\.locale) private var locale
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var selectedColor = ""
+    @State private var clothingName = ""
+    private let analysisEnabled = BackendClothesService.isAIAnalysisEnabled
+    private var saving: Bool {
+        if case .loading = analysisState { return true }
+        return false
+    }
     @State private var imageDataForSaving: Data
     @State private var selectedCategoryHint = "top"
     @State private var selectedWardrobeSelection = ""
@@ -481,127 +470,86 @@ private struct ClothesUploadView: View {
                     Button("닫기") {
                         dismiss()
                     }
+                    .disabled(saving)
                 }
             }
-            .alert("저장 상태", isPresented: $isShowingAnalysisError) {
-                Button("확인", role: .cancel) {}
-            } message: {
-                Text(alertMessage)
+            .interactiveDismissDisabled(saving)
+            .task {
+                guard selectedColor.isEmpty else { return }
+                let sample = await image.dominantColorInBackground()
+                if !Task.isCancelled && selectedColor.isEmpty { selectedColor = sample }
             }
         }
     }
 
     private var imagePreview: some View {
-        Image(uiImage: activeImage)
+        let height: CGFloat = verticalSizeClass == .compact ? 132 : 260
+        return Image(uiImage: image)
             .resizable()
             .scaledToFit()
-            .frame(maxWidth: .infinity, maxHeight: 236)
+            .frame(maxWidth: .infinity, maxHeight: height - 24)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(12)
-            .frame(height: 260)
+            .frame(height: height)
             .fitSurfaceCard()
     }
 
     private var uploadForm: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("아이템 종류")
-                .font(.headline)
-
-            Picker("아이템 종류", selection: $selectedCategoryHint) {
-                ForEach(categoryOptions, id: \.self) { category in
-                    Text(categoryLabel(for: category)).tag(category)
+        VStack(spacing: 16) {
+            VStack(spacing: 4) {
+                LabeledContent("카테고리") {
+                    Picker("", selection: $selectedCategoryHint) {
+                        ForEach(categoryOptions, id: \.self) { category in
+                            Text(ClosetBrowseCategory(rawValue: category)?.title ?? "미분류").tag(category)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(minHeight: 44)
                 }
-            }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
-            .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-            VStack(alignment: .leading, spacing: 8) {
-                Label("옷 한 벌만 화면 중앙에 놓고 촬영해주세요.", systemImage: "viewfinder")
-                Label("배경은 단순할수록 분석 정확도가 높아집니다.", systemImage: "sparkles")
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-
-            Text("선택한 카테고리는 서버 저장 시 main_category로 저장됩니다.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-
-            if wardrobes.isEmpty == false {
-                Text("저장할 옷장")
-                    .font(.headline)
-
-                Picker("저장할 옷장", selection: $selectedWardrobeSelection) {
-                    Text("기본 옷장").tag("")
-                    ForEach(wardrobes) { wardrobe in
-                        Text(wardrobe.isDefault ? "\(wardrobe.name) · 기본" : wardrobe.name).tag(wardrobe.id)
+                Divider()
+                ClosetColorPicker(selection: $selectedColor)
+                if !wardrobes.isEmpty {
+                    Divider()
+                    LabeledContent("저장할 옷장") {
+                        Picker("", selection: $selectedWardrobeSelection) {
+                            if !wardrobes.contains(where: \.isDefault) {
+                                Text("기본 옷장").tag("")
+                            }
+                            ForEach(wardrobes) { wardrobe in
+                                Text(wardrobe.name).tag(wardrobe.id)
+                            }
+                        }
+                        .labelsHidden()
+                        .frame(minHeight: 44)
                     }
                 }
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 11)
-                .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Divider()
+                TextField("옷 이름 (선택)", text: $clothingName)
+                    .submitLabel(.done)
+                    .frame(minHeight: 44)
             }
-
-            Text("AI 서버가 꺼져 있어도 Backend 저장은 먼저 진행됩니다.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .fitSurfaceCard()
 
             Button {
-                Task {
-                    await registerClothing()
-                }
+                Task { await registerClothing() }
             } label: {
-                Label("저장하기", systemImage: "tray.and.arrow.down.fill")
+                Text("옷장에 저장")
             }
             .buttonStyle(FitPrimaryButtonStyle())
+            .disabled(selectedColor.isEmpty)
         }
-        .padding(18)
-        .fitSurfaceCard()
     }
 
     private var loadingView: some View {
-        VStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .fill(FitcommitDesign.primary.opacity(0.12))
-                    .frame(width: 86, height: 86)
-                    .scaleEffect(loadingPulse ? 1.08 : 0.94)
-                    .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: loadingPulse)
-
-                Image(systemName: "sparkles")
-                    .font(.system(size: 34, weight: .semibold))
-                    .foregroundStyle(FitcommitDesign.primary)
-            }
-
-            Text("의류 정보를 저장 중이에요...")
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.primary)
-
-            Text("Backend /clothes 저장을 먼저 완료하고, AI 분석은 설정에 따라 후처리로 진행합니다.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-
-            ProgressView(value: loadingProgress)
-                .tint(FitcommitDesign.primary)
-                .frame(maxWidth: 220)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(20)
-        .fitSurfaceCard()
-        .onAppear {
-            loadingPulse = true
-        }
-        .task {
-            await animateLoadingProgress()
-        }
+        ProgressView("옷장에 저장하고 있어요")
+            .frame(maxWidth: .infinity)
+            .padding(20)
+            .fitSurfaceCard()
     }
 
-    private func savedView(message: String) -> some View {
+    private func savedView(message: LocalizedStringKey) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 44, weight: .semibold))
@@ -629,7 +577,7 @@ private struct ClothesUploadView: View {
         .fitSurfaceCard()
     }
 
-    private func failureView(message: String) -> some View {
+    private func failureView(message: LocalizedStringKey) -> some View {
         VStack(spacing: 16) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "wifi.exclamationmark")
@@ -660,11 +608,6 @@ private struct ClothesUploadView: View {
                 Label("저장 다시 시도", systemImage: "arrow.clockwise")
             }
             .buttonStyle(FitPrimaryButtonStyle())
-
-            Text("사진과 기본 카테고리는 기기 옷장에 남아 있어 닫은 뒤에도 확인할 수 있습니다.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(20)
@@ -677,37 +620,30 @@ private struct ClothesUploadView: View {
 
     @MainActor
     private func registerClothing() async {
-        print("[ClothesUploadView] Registration started")
-        loadingProgress = 0.08
+        guard !saving, !selectedColor.isEmpty else { return }
         analysisState = .loading
-
         do {
-            print("[ClothesUploadView] Preparing image")
-            let imageForAnalysis = await prepareImageForAnalysis()
-            print("[ClothesUploadView] Image prepared")
-            processedImage = imageForAnalysis
-            imageDataForSaving = await imageForAnalysis.imageDataForClosetStorageInBackground(compressionQuality: 0.82) ?? Data()
-            try await saveLocalPendingItem()
-            loadingProgress = max(loadingProgress, 0.2)
+            guard let data = await image.imageDataForClosetStorageInBackground(compressionQuality: 0.82),
+                  !data.isEmpty else {
+                analysisState = .failure("사진을 준비할 수 없어요. 다른 사진을 선택해 주세요.")
+                return
+            }
+            imageDataForSaving = data
+            try saveLocalItem()
+            await syncClothingRow()
 
-            await syncPendingClothingRow()
-            loadingProgress = max(loadingProgress, 0.62)
-
-            guard BackendClothesService.isAIAnalysisEnabled else {
-                print("[ClothesUploadView] AI analysis skipped ENABLE_AI_ANALYSIS=false")
-                let message = serverClothingID == nil
-                    ? "기기에 저장되었습니다. Backend 연결 실패 시에도 옷장에 남아 있습니다."
-                    : "Backend에 저장되었습니다. AI 분석은 나중에 다시 분석하기로 진행할 수 있습니다."
-                analysisState = .saved(message)
-                loadingProgress = 1
-                try? await Task.sleep(nanoseconds: 650_000_000)
-                dismiss()
+            guard analysisEnabled else {
+                if serverClothingID == nil || backendImageURL?.isEmpty != false {
+                    analysisState = .saved("이 기기에 저장했어요. 다른 기기에서는 사진이 보이지 않을 수 있어요.")
+                } else {
+                    dismiss()
+                }
                 return
             }
 
             print("[ClothesUploadView] AI analysis attempt started")
             do {
-                let response = try await analysisService.uploadImage(imageForAnalysis, categoryHint: selectedCategoryHint)
+                let response = try await analysisService.uploadImage(image, categoryHint: selectedCategoryHint)
                 print("[ClothesUploadView] AI analysis succeeded")
                 await markAnalysisCompleted(response.analysis)
                 analysisState = .success(response)
@@ -715,33 +651,11 @@ private struct ClothesUploadView: View {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 print("[ClothesUploadView] AI analysis failed: \(message)")
                 await markAnalysisFailed(message)
-                analysisState = .saved("옷 데이터는 저장되었습니다. AI 분석은 실패 상태로 남겨두었고 나중에 다시 분석할 수 있습니다.")
-                loadingProgress = 1
+                analysisState = .saved("옷은 저장했어요. 상세 정보는 옷장에서 수정할 수 있어요.")
             }
         } catch {
-            let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-            print("[ClothesUploadView] Registration failed before local save: \(message)")
-            alertMessage = message
-            isShowingAnalysisError = true
-            analysisState = .failure(message)
+            analysisState = .failure("옷을 저장하지 못했어요. 다시 시도해 주세요.")
         }
-    }
-
-    @MainActor
-    private func animateLoadingProgress() async {
-        while case .loading = analysisState {
-            loadingProgress = min(loadingProgress + 0.08, 0.92)
-            try? await Task.sleep(nanoseconds: 450_000_000)
-        }
-    }
-
-    private var activeImage: UIImage {
-        processedImage ?? image
-    }
-
-    @MainActor
-    private func prepareImageForAnalysis() async -> UIImage {
-        image
     }
 
     private var localImageReference: String {
@@ -756,16 +670,18 @@ private struct ClothesUploadView: View {
     }
 
     @MainActor
-    private func saveLocalPendingItem() async throws {
+    private func saveLocalItem() throws {
         guard localItem == nil else { return }
+        let trimmed = clothingName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let defaultName = AppLanguage.text(Self.defaultName(for: selectedCategoryHint), locale: locale)
         let item = ClosetItem(
             id: UUID(),
-            name: Self.defaultName(for: selectedCategoryHint),
+            name: trimmed.isEmpty ? defaultName : trimmed,
             category: selectedCategoryHint,
             wardrobeID: normalizedWardrobeID,
             subcategory: "",
-            color: await activeImage.dominantColorInBackground(),
-            season: "분석 대기",
+            color: selectedColor,
+            season: "",
             styleTags: [],
             confidence: 0,
             imageURL: nil,
@@ -775,19 +691,24 @@ private struct ClothesUploadView: View {
             remoteID: nil,
             syncStatus: "pending_sync",
             syncError: nil,
-            analysisStatus: "pending",
+            analysisStatus: analysisEnabled ? "pending" : "completed",
+            analysisMethod: "manual",
             analysisError: nil,
-            needsAnalysis: true
+            needsAnalysis: analysisEnabled
         )
         item.localImagePath = "local://\(item.id.uuidString)"
         modelContext.insert(item)
-        try modelContext.save()
-        localItem = item
-        print("[ClothesUploadView] Local pending item saved id=\(item.id.uuidString)")
+        do {
+            try modelContext.save()
+            localItem = item
+        } catch {
+            modelContext.delete(item)
+            throw error
+        }
     }
 
     @MainActor
-    private func syncPendingClothingRow() async {
+    private func syncClothingRow() async {
         guard serverClothingID == nil else {
             return
         }
@@ -844,12 +765,12 @@ private struct ClothesUploadView: View {
                     backgroundRemovalError: nil,
                     confidence: nil,
                     analysisMethod: "manual",
-                    analysisStatus: "pending",
+                    analysisStatus: analysisEnabled ? "pending" : "completed",
                     analysisError: nil,
                     analyzedAt: nil,
-                    needsAnalysis: true,
+                    needsAnalysis: analysisEnabled,
                     syncStatus: "synced",
-                    memo: "created_before_ai_analysis",
+                    memo: analysisEnabled ? "created_before_ai_analysis" : nil,
                     displayName: localItem?.name
                 )
             )
@@ -974,27 +895,6 @@ private struct ClothesUploadView: View {
         }
     }
 
-    private func categoryLabel(for value: String) -> String {
-        switch value {
-        case "top":
-            return "상의 (top)"
-        case "bottom":
-            return "하의 (bottom)"
-        case "outer":
-            return "아우터 (outer)"
-        case "shoes":
-            return "신발 (shoes)"
-        case "hat":
-            return "모자 (hat)"
-        case "bag":
-            return "가방 (bag)"
-        case "dress":
-            return "원피스 (dress)"
-        default:
-            return value
-        }
-    }
-
     private static func defaultName(for category: String) -> String {
         switch category.lowercased() {
         case "top":
@@ -1073,7 +973,7 @@ private struct ClothingDetailView: View {
 
                     Picker("카테고리", selection: $item.category) {
                         ForEach(ClosetItemEditOptions.categories, id: \.self) { category in
-                            Text(category).tag(category)
+                            Text(ClosetBrowseCategory(rawValue: category)?.title ?? "미분류").tag(category)
                         }
                     }
 
@@ -1082,41 +982,22 @@ private struct ClothingDetailView: View {
                         .autocorrectionDisabled()
                 }
 
-                Section("색상") {
-                    HStack(spacing: 12) {
-                        Circle()
-                            .fill(Color(hexString: item.color) ?? Color(uiColor: .secondarySystemBackground))
-                            .frame(width: 28, height: 28)
-                            .overlay {
-                                Circle()
-                                    .stroke(Color(uiColor: .separator), lineWidth: 1)
-                            }
-
-                        TextField("HEX 색상", text: $item.color)
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                    }
-
-                    Picker("대표 색상", selection: $item.color) {
-                        ForEach(ClosetItemEditOptions.colors, id: \.self) { color in
-                            Text(color).tag(color)
-                        }
-                    }
+                Section {
+                    ClosetColorPicker(selection: $item.color)
                 }
 
                 Section("계절") {
                     ForEach(ClosetItemEditOptions.seasons, id: \.self) { season in
                         Toggle(isOn: seasonBinding(for: season)) {
-                            Label(season, systemImage: seasonIconName(for: season))
+                            Label(ClosetBrowseSeason(rawValue: season)?.title ?? "계절", systemImage: seasonIconName(for: season))
                         }
                     }
-                    Text(selectedSeasonValues.isEmpty ? "선택된 계절 없음" : selectedSeasonValues.sorted().joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
 
                 Section("상태") {
-                    LabeledContent("분석 상태", value: analysisStatusLabel(item.analysisStatus))
+                    if BackendClothesService.isAIAnalysisEnabled {
+                        LabeledContent("분석 상태", value: analysisStatusLabel(item.analysisStatus))
+                    }
                     LabeledContent("동기화 상태", value: syncStatusLabel(item.syncStatus))
                     LabeledContent("배경 제거", value: backgroundRemovalStatusLabel(item.backgroundRemovalStatus))
                     if let error = item.backgroundRemovalError, error.isEmpty == false {
@@ -1340,7 +1221,7 @@ private struct ClothingDetailView: View {
               let jpegData = await image.jpegDataInBackground(compressionQuality: 0.82),
               !Task.isCancelled else { return }
         let color = item.color
-        let sampled = color == "#CCCCCC" || color == "gray" ? await image.dominantColorInBackground() : nil
+        let sampled = color.isEmpty ? await image.dominantColorInBackground() : nil
         guard !Task.isCancelled else { return }
         downloadedOriginal = nil
         changedImageData = jpegData
@@ -1503,9 +1384,6 @@ private struct ClothingDetailView: View {
     }
 
     private func seasonDisplayValue(from values: Set<String>) -> String {
-        if values.isEmpty {
-            return "분석 대기"
-        }
         return ClosetItemEditOptions.seasons.filter { values.contains($0) }.joined(separator: "/")
     }
 

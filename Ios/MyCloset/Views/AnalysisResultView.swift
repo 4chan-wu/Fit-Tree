@@ -122,19 +122,7 @@ struct AnalysisResultView: View {
                 .autocorrectionDisabled()
                 .modifier(ResultInputStyle())
 
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(Color(hexString: selectedColor) ?? result.swiftUIColor)
-                    .frame(width: 34, height: 34)
-                    .overlay {
-                        Circle().stroke(Color.primary.opacity(0.12), lineWidth: 1)
-                    }
-
-                TextField("대표 색상 HEX", text: $selectedColor)
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .modifier(ResultInputStyle())
-            }
+            ClosetColorPicker(selection: $selectedColor)
 
             Picker("계절", selection: $selectedSeason) {
                 ForEach(effectiveSeasonOptions, id: \.self) { season in

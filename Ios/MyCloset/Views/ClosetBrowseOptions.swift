@@ -98,20 +98,20 @@ enum ClosetBrowseSort: String, CaseIterable, Identifiable {
 }
 
 enum ClosetItemPresentation {
-    private static let colors: [(hex: String, aliases: [String])] = [
-        ("#141414", ["black", "검정", "검은색", "까망", "블랙"]),
-        ("#F5F5F5", ["white", "흰색", "하양", "하얀색", "화이트"]),
-        ("#8C8C8C", ["gray", "grey", "회색", "그레이"]),
-        ("#14235A", ["navy", "네이비", "남색", "곤색"]),
-        ("#3264D2", ["blue", "파랑", "파란색", "푸른색", "청색", "블루"]),
-        ("#785032", ["brown", "갈색", "밤색", "브라운"]),
-        ("#D2BE96", ["beige", "베이지"]),
-        ("#DC2828", ["red", "빨강", "빨간색", "붉은색", "레드"]),
-        ("#E682AA", ["pink", "분홍", "핑크"]),
-        ("#329650", ["green", "초록", "녹색", "그린"]),
-        ("#E6D232", ["yellow", "노랑", "노란색", "옐로우"]),
-        ("#8250B4", ["purple", "보라", "퍼플"]),
-        ("#E38236", ["orange", "주황", "오렌지"]),
+    private static let colors: [(hex: String, label: String, aliases: [String])] = [
+        ("#141414", "블랙", ["black", "검정", "검정색", "검은색", "까망", "블랙"]),
+        ("#F5F5F5", "화이트", ["white", "흰색", "하양", "하얀색", "화이트"]),
+        ("#8C8C8C", "그레이", ["gray", "grey", "회색", "그레이"]),
+        ("#14235A", "네이비", ["navy", "네이비", "남색", "곤색"]),
+        ("#3264D2", "블루", ["blue", "파랑", "파란색", "푸른색", "청색", "블루"]),
+        ("#785032", "브라운", ["brown", "갈색", "밤색", "브라운"]),
+        ("#D2BE96", "베이지", ["beige", "베이지"]),
+        ("#DC2828", "레드", ["red", "빨강", "빨간색", "붉은색", "레드"]),
+        ("#E682AA", "핑크", ["pink", "분홍", "분홍색", "핑크"]),
+        ("#329650", "그린", ["green", "초록", "초록색", "녹색", "그린"]),
+        ("#E6D232", "옐로", ["yellow", "노랑", "노란색", "옐로", "옐로우"]),
+        ("#8250B4", "퍼플", ["purple", "보라", "보라색", "퍼플"]),
+        ("#E38236", "오렌지", ["orange", "주황", "주황색", "오렌지"]),
     ]
 
     static func name(for item: ClosetItem, locale: Locale) -> String {
@@ -140,12 +140,18 @@ enum ClosetItemPresentation {
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: locale)
     }
 
+    static let colorOptions = colors.compactMap { $0.aliases.first }
+
+    static func colorLabel(for value: String) -> String {
+        paletteColor(for: value)?.label ?? "기타 색상"
+    }
+
     static func color(for value: String) -> Color? {
         if let hex = rgbHex(value) { return Color(hexString: hex) }
         return paletteColor(for: value).flatMap { Color(hexString: $0.hex) }
     }
 
-    private static func paletteColor(for value: String) -> (hex: String, aliases: [String])? {
+    private static func paletteColor(for value: String) -> (hex: String, label: String, aliases: [String])? {
         let key = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if let named = colors.first(where: { $0.aliases.contains(key) }) { return named }
         guard let hex = rgbHex(key), let rgb = Int(hex, radix: 16) else { return nil }

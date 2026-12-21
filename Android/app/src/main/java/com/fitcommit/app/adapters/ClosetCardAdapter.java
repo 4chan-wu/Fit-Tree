@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.fitcommit.app.R;
 import com.fitcommit.app.models.ClosetItem;
 import com.fitcommit.app.utils.UiUtils;
+import com.fitcommit.app.services.ApiClient;
+import com.fitcommit.app.utils.ColorSearchUtils;
 
 import java.util.List;
 import java.util.Locale;
@@ -86,7 +88,7 @@ public class ClosetCardAdapter extends RecyclerView.Adapter<ClosetCardAdapter.Cl
         holder.name.setText(displayName(item));
         holder.meta.setText(categoryLabel(item.category));
 
-        int itemColor = UiUtils.parseColorOrDefault(item.color, Color.LTGRAY);
+        int itemColor = ColorSearchUtils.swatch(item.color, Color.LTGRAY);
         GradientDrawable colorDot = new GradientDrawable();
         colorDot.setShape(GradientDrawable.OVAL);
         colorDot.setColor(itemColor);
@@ -95,8 +97,8 @@ public class ClosetCardAdapter extends RecyclerView.Adapter<ClosetCardAdapter.Cl
 
         bindImage(holder, item, itemColor);
 
-        boolean analysisFailed = "failed".equals(item.analysisStatus);
-        boolean analysisPending = "pending".equals(item.analysisStatus);
+        boolean analysisFailed = ApiClient.ENABLE_AI_ANALYSIS && "failed".equals(item.analysisStatus);
+        boolean analysisPending = ApiClient.ENABLE_AI_ANALYSIS && "pending".equals(item.analysisStatus);
         boolean syncFailed = "sync_failed".equals(item.syncStatus);
         if (analysisFailed || analysisPending || syncFailed) {
             holder.status.setVisibility(View.VISIBLE);
