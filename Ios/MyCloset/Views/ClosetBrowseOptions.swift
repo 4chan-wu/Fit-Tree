@@ -140,8 +140,6 @@ enum ClosetItemPresentation {
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: locale)
     }
 
-    static let colorOptions = colors.compactMap { $0.aliases.first }
-
     static func colorLabel(for value: String) -> String {
         paletteColor(for: value)?.label ?? "기타 색상"
     }

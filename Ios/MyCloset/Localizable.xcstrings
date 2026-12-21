@@ -1,6 +1,126 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "옷 등록" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add item"
+          }
+        }
+      }
+    },
+    "등록할 옷 사진" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item photo"
+          }
+        }
+      }
+    },
+    "사진을 불러오지 못했어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load the photo"
+          }
+        }
+      }
+    },
+    "새로운 소품" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New accessory"
+          }
+        }
+      }
+    },
+    "선택 입력" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
+          }
+        }
+      }
+    },
+    "예) 네이비 오버핏 반팔티" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Navy oversized tee"
+          }
+        }
+      }
+    },
+    "상세 정보 접기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide details"
+          }
+        }
+      }
+    },
+    "상세 정보 추가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add details"
+          }
+        }
+      }
+    },
+    "계절 · 종류 · 스타일" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season, type, style"
+          }
+        }
+      }
+    },
+    "입기 좋은 계절" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seasons"
+          }
+        }
+      }
+    },
+    "세부 종류 (예) 반팔티" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item type, e.g. T-shirt"
+          }
+        }
+      }
+    },
+    "스타일 태그 (예) 캐주얼, 미니멀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style tags, e.g. casual, minimal"
+          }
+        }
+      }
+    },
     "블랙" : {
       "localizations" : {
         "en" : {

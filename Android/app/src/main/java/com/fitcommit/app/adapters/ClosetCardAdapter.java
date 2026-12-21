@@ -166,7 +166,7 @@ public class ClosetCardAdapter extends RecyclerView.Adapter<ClosetCardAdapter.Cl
         if (name.isEmpty() || normalized.equals("top") || normalized.equals("bottom")
                 || normalized.equals("outer") || normalized.equals("shoes")
                 || normalized.equals("hat") || normalized.equals("bag")
-                || normalized.equals("dress")) {
+                || normalized.equals("dress") || normalized.equals("accessory")) {
             return categoryLabel(item.category);
         }
         return name;
@@ -182,6 +182,7 @@ public class ClosetCardAdapter extends RecyclerView.Adapter<ClosetCardAdapter.Cl
         if (value.contains("hat") || value.contains("모자")) return labels[4];
         if (value.contains("bag") || value.contains("가방")) return labels[5];
         if (value.contains("dress") || value.contains("원피스")) return labels[6];
+        if (value.contains("access") || value.contains("소품")) return labels[7];
         return category == null || category.trim().isEmpty() ? context.getString(R.string.category_other) : category;
     }
 

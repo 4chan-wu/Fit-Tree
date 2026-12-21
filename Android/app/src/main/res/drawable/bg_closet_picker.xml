@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/bg_input" />
+    <item android:drawable="@drawable/bg_closet_control" />
     <item android:gravity="end|center_vertical" android:end="14dp">
         <vector android:width="16dp" android:height="16dp"
             android:viewportWidth="16" android:viewportHeight="16">

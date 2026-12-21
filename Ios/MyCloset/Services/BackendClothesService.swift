@@ -594,15 +594,9 @@ struct BackendClothesRow: Decodable {
     }
 
     private func seasonLabel(from values: [String]) -> String {
-        if values.contains("fall") && values.contains("winter") {
-            return "Fall/Winter"
-        }
-        if values.contains("spring") && values.contains("summer") {
-            return "Spring/Summer"
-        }
-        if values.count >= 4 {
-            return "All-Season"
-        }
+        if Set(values) == ["spring", "summer", "fall", "winter"] { return "All-Season" }
+        if Set(values) == ["spring", "summer"] { return "Spring/Summer" }
+        if Set(values) == ["fall", "winter"] { return "Fall/Winter" }
         return values.joined(separator: "/")
     }
 

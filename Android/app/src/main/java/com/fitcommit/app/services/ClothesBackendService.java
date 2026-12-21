@@ -751,13 +751,15 @@ public class ClothesBackendService {
         if (seasons.length() >= 4) {
             return "All-Season";
         }
-        if (fall && winter) {
+        if (seasons.length() == 2 && fall && winter) {
             return "Fall/Winter";
         }
-        if (spring && summer) {
+        if (seasons.length() == 2 && spring && summer) {
             return "Spring/Summer";
         }
-        return seasons.length() > 0 ? seasons.optString(0) : "All-Season";
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < seasons.length(); i++) labels.add(seasons.optString(i));
+        return android.text.TextUtils.join("/", labels);
     }
 
     private boolean contains(JSONArray array, String value) {

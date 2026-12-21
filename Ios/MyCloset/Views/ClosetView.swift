@@ -374,15 +374,7 @@ private struct UploadImage {
 }
 
 enum ClosetItemEditOptions {
-    static let categories = [
-        "top",
-        "bottom",
-        "outer",
-        "shoes",
-        "hat",
-        "bag",
-        "dress",
-    ]
+    static let categories = ClosetBrowseCategory.allCases.map(\.rawValue)
 
     static let seasons = [
         "spring",
@@ -407,7 +399,11 @@ private struct ClothesUploadView: View {
     @Environment(\.locale) private var locale
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var selectedColor = ""
-    @State private var clothingName = ""
+    @State private var details = ClosetRegistrationDetails()
+    @State private var replacement: PhotosPickerItem?
+    @State private var replacingPhoto = false
+    @State private var replacementFailed = false
+    @State private var manuallySelectedColor = false
     private let analysisEnabled = BackendClothesService.isAIAnalysisEnabled
     private var saving: Bool {
         if case .loading = analysisState { return true }
@@ -421,13 +417,12 @@ private struct ClothesUploadView: View {
     @State private var backendImageURL: String?
     @State private var localItem: ClosetItem?
 
-    let image: UIImage
+    @State private var image: UIImage
     let wardrobes: [BackendWardrobeRow]
     private let analysisService = AnalysisService()
-    private let categoryOptions = ClosetItemEditOptions.categories
 
     init(image: UIImage, selectedWardrobeID: String?, wardrobes: [BackendWardrobeRow]) {
-        self.image = image
+        _image = State(initialValue: image)
         self.wardrobes = wardrobes
         _selectedWardrobeSelection = State(initialValue: selectedWardrobeID ?? wardrobes.first(where: \.isDefault)?.id ?? "")
         _imageDataForSaving = State(initialValue: Data())
@@ -436,12 +431,19 @@ private struct ClothesUploadView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 22) {
+                VStack(spacing: 14) {
                     imagePreview
 
                     switch analysisState {
                     case .idle:
-                        uploadForm
+                        ClosetRegistrationFields(
+                            details: $details, category: $selectedCategoryHint,
+                            color: Binding(get: { selectedColor }, set: {
+                                selectedColor = $0
+                                manuallySelectedColor = true
+                            }),
+                            wardrobe: $selectedWardrobeSelection, wardrobes: wardrobes
+                        )
                     case .loading:
                         loadingView
                     case .saved(let message):
@@ -458,12 +460,27 @@ private struct ClothesUploadView: View {
                     }
                 }
                 .padding(.horizontal, FitcommitDesign.horizontalPadding)
-                .padding(.vertical, 16)
+                .padding(.vertical, 10)
                 .fitResponsiveContent()
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if case .idle = analysisState {
+                    Button("옷장에 저장") {
+                        Task { await registerClothing() }
+                    }
+                    .buttonStyle(FitPrimaryButtonStyle())
+                    .disabled(selectedColor.isEmpty || replacingPhoto)
+                    .padding(.horizontal, FitcommitDesign.horizontalPadding)
+                    .padding(.vertical, 10)
+                    .fitResponsiveContent()
+                    .background(FitcommitDesign.canvas)
+                    .overlay(alignment: .top) { Divider() }
+                }
             }
             .background(FitcommitDesign.canvas.ignoresSafeArea())
             .tint(FitcommitDesign.primary)
-            .fitLocalizedNavigationTitle("의류 등록")
+            .fitLocalizedNavigationTitle("옷 등록")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -474,6 +491,27 @@ private struct ClothesUploadView: View {
                 }
             }
             .interactiveDismissDisabled(saving)
+            .task(id: replacement) {
+                guard let replacement else { return }
+                replacingPhoto = true
+                defer { if self.replacement == replacement { replacingPhoto = false } }
+                guard let data = try? await replacement.loadTransferable(type: Data.self),
+                      !Task.isCancelled,
+                      let photo = await Task.detached(priority: .userInitiated, operation: {
+                          UIImage(data: data)
+                      }).value else {
+                    if !Task.isCancelled { replacementFailed = true }
+                    return
+                }
+                let next = await photo.downsampledInBackground(maxPixelSize: 512)
+                let sample = await next.dominantColorInBackground()
+                guard !Task.isCancelled else { return }
+                image = next
+                if !manuallySelectedColor { selectedColor = sample }
+            }
+            .alert("사진을 불러오지 못했어요", isPresented: $replacementFailed) {
+                Button("확인", role: .cancel) {}
+            }
             .task {
                 guard selectedColor.isEmpty else { return }
                 let sample = await image.dominantColorInBackground()
@@ -483,63 +521,35 @@ private struct ClothesUploadView: View {
     }
 
     private var imagePreview: some View {
-        let height: CGFloat = verticalSizeClass == .compact ? 132 : 260
+        let height: CGFloat = verticalSizeClass == .compact ? 116 : 154
         return Image(uiImage: image)
             .resizable()
             .scaledToFit()
-            .frame(maxWidth: .infinity, maxHeight: height - 24)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .padding(12)
+            .padding(10)
+            .frame(maxWidth: .infinity)
             .frame(height: height)
+            .accessibilityLabel("등록할 옷 사진")
             .fitSurfaceCard()
-    }
-
-    private var uploadForm: some View {
-        VStack(spacing: 16) {
-            VStack(spacing: 4) {
-                LabeledContent("카테고리") {
-                    Picker("", selection: $selectedCategoryHint) {
-                        ForEach(categoryOptions, id: \.self) { category in
-                            Text(ClosetBrowseCategory(rawValue: category)?.title ?? "미분류").tag(category)
-                        }
+            .overlay(alignment: .bottomTrailing) {
+                if case .idle = analysisState {
+                    PhotosPicker(selection: $replacement, matching: .images) {
+                        Label("사진 변경", systemImage: "camera")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 34)
+                            .background(.regularMaterial, in: Capsule())
+                            .overlay(Capsule().strokeBorder(FitcommitDesign.border))
+                            .padding(6)
+                            .contentShape(Rectangle())
                     }
-                    .labelsHidden()
-                    .frame(minHeight: 44)
+                    .disabled(replacingPhoto)
+                    .padding(4)
                 }
-                Divider()
-                ClosetColorPicker(selection: $selectedColor)
-                if !wardrobes.isEmpty {
-                    Divider()
-                    LabeledContent("저장할 옷장") {
-                        Picker("", selection: $selectedWardrobeSelection) {
-                            if !wardrobes.contains(where: \.isDefault) {
-                                Text("기본 옷장").tag("")
-                            }
-                            ForEach(wardrobes) { wardrobe in
-                                Text(wardrobe.name).tag(wardrobe.id)
-                            }
-                        }
-                        .labelsHidden()
-                        .frame(minHeight: 44)
-                    }
-                }
-                Divider()
-                TextField("옷 이름 (선택)", text: $clothingName)
-                    .submitLabel(.done)
-                    .frame(minHeight: 44)
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 10)
-            .fitSurfaceCard()
-
-            Button {
-                Task { await registerClothing() }
-            } label: {
-                Text("옷장에 저장")
+            .overlay {
+                if replacingPhoto { ProgressView().padding().background(.regularMaterial, in: Circle()) }
             }
-            .buttonStyle(FitPrimaryButtonStyle())
-            .disabled(selectedColor.isEmpty)
-        }
     }
 
     private var loadingView: some View {
@@ -620,7 +630,7 @@ private struct ClothesUploadView: View {
 
     @MainActor
     private func registerClothing() async {
-        guard !saving, !selectedColor.isEmpty else { return }
+        guard !saving, !replacingPhoto, !selectedColor.isEmpty else { return }
         analysisState = .loading
         do {
             guard let data = await image.imageDataForClosetStorageInBackground(compressionQuality: 0.82),
@@ -672,17 +682,17 @@ private struct ClothesUploadView: View {
     @MainActor
     private func saveLocalItem() throws {
         guard localItem == nil else { return }
-        let trimmed = clothingName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = details.name.trimmingCharacters(in: .whitespacesAndNewlines)
         let defaultName = AppLanguage.text(Self.defaultName(for: selectedCategoryHint), locale: locale)
         let item = ClosetItem(
             id: UUID(),
             name: trimmed.isEmpty ? defaultName : trimmed,
             category: selectedCategoryHint,
             wardrobeID: normalizedWardrobeID,
-            subcategory: "",
+            subcategory: details.subtype.trimmingCharacters(in: .whitespacesAndNewlines),
             color: selectedColor,
-            season: "",
-            styleTags: [],
+            season: details.seasonKeys.joined(separator: "/"),
+            styleTags: details.styleTags,
             confidence: 0,
             imageURL: nil,
             localImagePath: nil,
@@ -752,10 +762,10 @@ private struct ClothesUploadView: View {
                     userID: userID,
                     wardrobeID: normalizedWardrobeID,
                     mainCategory: selectedCategoryHint,
-                    subcategory: nil,
+                    subcategory: localItem?.subcategory.isEmpty == false ? localItem?.subcategory : nil,
                     mainColor: localItem?.color,
-                    season: [],
-                    styleTags: [],
+                    season: details.seasonKeys,
+                    styleTags: details.styleTags,
                     imageURL: imageURL,
                     imagePath: imagePath,
                     localImagePath: localImageReference,
@@ -911,6 +921,8 @@ private struct ClothesUploadView: View {
             return "새로운 가방"
         case "dress":
             return "새로운 원피스"
+        case "accessory":
+            return "새로운 소품"
         default:
             return "새로운 옷"
         }

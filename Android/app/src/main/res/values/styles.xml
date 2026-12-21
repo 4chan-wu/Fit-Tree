@@ -175,4 +175,16 @@
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/fit_text_secondary</item>
     </style>
+    <style name="ClosetEntryLabel" parent="FitScheduleLabel">
+        <item name="android:layout_marginBottom">7dp</item>
+        <item name="android:layout_marginTop">16dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+    <style name="ClosetEntryField" parent="FitScheduleField">
+        <item name="android:layout_marginBottom">0dp</item>
+        <item name="android:background">@drawable/bg_closet_control</item>
+        <item name="android:inputType">textCapWords</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:minHeight">50dp</item>
+    </style>
 </resources>

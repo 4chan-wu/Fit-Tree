@@ -8,26 +8,14 @@
     <string name="ui_003">+</string>
     <string name="ui_004">메시지</string>
     <string name="ui_005">전송</string>
-    <string name="ui_006">‹ 내 옷장</string>
     <string name="ui_007">등록할 의류 이미지</string>
-    <string name="ui_008">의류 정보를 준비하고 있습니다…</string>
-    <string name="ui_009">이대로 옷장에 추가할까요?</string>
-    <string name="ui_010">카테고리와 색상만 확인하면 바로 저장할 수 있어요.</string>
-    <string name="ui_011">카테고리</string>
     <string name="ui_012">저장할 옷장</string>
     <string name="ui_013">대표 색상</string>
-    <string name="ui_014">상세 정보</string>
-    <string name="ui_015">필요한 내용만 선택해서 추가할 수 있어요.</string>
-    <string name="ui_016">옷 이름 (선택)</string>
     <string name="ui_017">예: 네이비 오버핏 티셔츠</string>
-    <string name="ui_018">세부 종류 (선택)</string>
-    <string name="ui_019">입기 좋은 계절 (선택)</string>
     <string name="ui_020">봄</string>
     <string name="ui_021">여름</string>
     <string name="ui_022">가을</string>
     <string name="ui_023">겨울</string>
-    <string name="ui_024">스타일 태그 (선택)</string>
-    <string name="ui_025">상세 정보 추가</string>
     <string name="ui_026">옷장에 저장</string>
     <string name="ui_027">−  옷 삭제</string>
     <string name="ui_028">← 뒤로</string>
@@ -123,7 +111,6 @@
     <string name="ui_123">앱 버전    1.0</string>
     <string name="ui_124">로그아웃</string>
     <string name="ui_125">계정 삭제</string>
-    <string name="analysis_confidence">신뢰도 %1$d%%</string>
     <string name="analysis_hide_details">상세 정보 접기</string>
     <string name="body_ar_tracking_guide">휴대전화를 천천히 움직여 바닥과 사람을 인식해주세요.</string>
     <string name="body_ar_start_failed">AR 깊이 측정을 시작할 수 없어 일반 카메라 모드로 전환합니다.</string>
@@ -182,8 +169,6 @@
     <string name="camera_folder_error">촬영 이미지를 저장할 폴더를 만들 수 없습니다.</string>
     <string name="camera_capture_error">사진 촬영에 실패했습니다. %1$s</string>
     <string name="clothing_camera_permission">옷을 촬영하려면 카메라 권한이 필요합니다.</string>
-    <string name="add_item_type_title">아이템 종류 선택</string>
-    <string name="action_next">다음</string>
     <string name="source_preparing">원본 이미지를 준비하고 있습니다…</string>
     <string name="image_select_failed">이미지를 선택하지 못했습니다.</string>
     <string name="image_read_failed">이미지를 읽을 수 없습니다. %1$s</string>
@@ -536,4 +521,16 @@
     <string name="patri_stale">다른 대화가 추가됐어요. 채팅방을 다시 열어주세요.</string>
     <string name="clothing_other_color">기타 색상</string>
     <string name="edit_clothing_title">옷 정보 수정</string>
+    <string name="entry_title">옷 등록</string>
+    <string name="entry_photo">사진 변경</string>
+    <string name="entry_color">직접 선택</string>
+    <string name="entry_details">＋  상세 정보 추가</string>
+    <string name="entry_other">새로운 소품</string>
+    <string name="entry_name">옷 이름</string>
+    <string name="entry_optional">선택 입력</string>
+    <string name="entry_style">스타일 태그 (예) 캐주얼, 미니멀</string>
+    <string name="entry_type">세부 종류 (예) 반팔티</string>
+    <string name="entry_category">카테고리</string>
+    <string name="entry_seasons">입기 좋은 계절</string>
+    <string name="entry_selected" translatable="false">✓ %1$s</string>
 </resources>

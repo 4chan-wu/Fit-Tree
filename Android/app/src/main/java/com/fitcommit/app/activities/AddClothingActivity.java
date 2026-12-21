@@ -18,12 +18,11 @@ import com.fitcommit.app.services.BackgroundRemover;
 
 public class AddClothingActivity extends ThemedComponentActivity {
     public static final String EXTRA_WARDROBE_ID = "wardrobeId";
-    /** 홈의 '새 옷 등록'에서 들어올 때 true: 종류 선택·촬영 방식 선택 없이 바로 카메라를 엽니다. */
+    /** 홈의 '새 옷 등록'에서 들어올 때 true: 촬영 방식 선택 없이 바로 카메라를 엽니다. */
     public static final String EXTRA_START_WITH_CAMERA = "startWithCamera";
     private static final int REQUEST_TAKE_PHOTO = 5102;
     private static final int REQUEST_PICK_IMAGE = 5103;
-    private static final String[] CATEGORY_VALUES = {"top", "bottom", "outer", "shoes", "hat", "bag", "dress"};
-    private String selectedCategoryHint = CATEGORY_VALUES[0];
+    public static final String EXTRA_RETURN_PHOTO = "returnPhoto";
     private String selectedWardrobeId = "";
     private boolean startWithCamera;
     private AlertDialog progressDialog;
@@ -40,25 +39,16 @@ public class AddClothingActivity extends ThemedComponentActivity {
         selectedWardrobeId = getIntent().getStringExtra(EXTRA_WARDROBE_ID);
         if (selectedWardrobeId == null) selectedWardrobeId = "";
         startWithCamera = getIntent().getBooleanExtra(EXTRA_START_WITH_CAMERA, false);
-        if (startWithCamera) {
-            // 화면이 다시 만들어질 때(회전 등) 카메라가 또 열리지 않도록 최초 생성에서만 엽니다.
-            if (savedInstanceState == null) {
-                openCamera();
-            }
-        } else {
-            showCategoryDialog(this::showSourceDialog);
+        pendingRequestCode = savedInstanceState == null ? 0 : savedInstanceState.getInt("pendingRequest");
+        if (pendingRequestCode == 0) {
+            if (startWithCamera) openCamera();
+            else showSourceDialog();
         }
     }
 
-    private void showCategoryDialog(Runnable onNext) {
-        selectedCategoryHint = CATEGORY_VALUES[0];
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.add_item_type_title)
-                .setSingleChoiceItems(R.array.clothing_category_labels, 0, (dialog, which) -> selectedCategoryHint = CATEGORY_VALUES[which])
-                .setPositiveButton(R.string.action_next, (dialog, which) -> onNext.run())
-                .setNegativeButton(R.string.action_cancel, (dialog, which) -> finish())
-                .setOnCancelListener(dialog -> finish())
-                .show();
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("pendingRequest", pendingRequestCode);
+        super.onSaveInstanceState(state);
     }
 
     private void showSourceDialog() {
@@ -103,6 +93,7 @@ public class AddClothingActivity extends ThemedComponentActivity {
     }
 
     private void handleActivityResult(int requestCode, int resultCode, Intent data) {
+        pendingRequestCode = 0;
         if (resultCode != Activity.RESULT_OK || data == null) {
             if (startWithCamera) {
                 // 바로 촬영 모드에서 촬영을 취소하면 원래 화면(홈)으로 돌아갑니다.
@@ -110,21 +101,6 @@ public class AddClothingActivity extends ThemedComponentActivity {
             } else {
                 showSourceDialog();
             }
-            return;
-        }
-
-        if (requestCode == REQUEST_TAKE_PHOTO && startWithCamera) {
-            // 바로 촬영 모드: 사진을 찍은 뒤에 옷 종류를 물어봅니다.
-            startWithCamera = false;
-            String capturedPath = data.getStringExtra(ClothingCameraActivity.EXTRA_CAPTURED_IMAGE_PATH);
-            if (capturedPath == null || capturedPath.trim().isEmpty()) {
-                showProcessingError(getString(R.string.capture_load_failed));
-                return;
-            }
-            showCategoryDialog(() -> {
-                showProcessingDialog(getString(R.string.source_preparing));
-                prepareCapturedPhoto(capturedPath);
-            });
             return;
         }
 
@@ -192,13 +168,14 @@ public class AddClothingActivity extends ThemedComponentActivity {
     private void openAnalysisResult(String originalPath, String displayImagePath, boolean backgroundRemoved) {
         if (isFinishing() || isDestroyed()) return;
         dismissProgressDialog();
-        Intent intent = new Intent(this, AnalysisResultActivity.class);
+        boolean returnPhoto = getIntent().getBooleanExtra(EXTRA_RETURN_PHOTO, false);
+        Intent intent = returnPhoto ? new Intent() : new Intent(this, AnalysisResultActivity.class);
         intent.putExtra(AnalysisResultActivity.EXTRA_IMAGE_PATH, displayImagePath);
         intent.putExtra(AnalysisResultActivity.EXTRA_ORIGINAL_IMAGE_PATH, originalPath);
         intent.putExtra(AnalysisResultActivity.EXTRA_BACKGROUND_REMOVED, backgroundRemoved);
-        intent.putExtra(AnalysisResultActivity.EXTRA_CATEGORY_HINT, selectedCategoryHint);
         intent.putExtra(AnalysisResultActivity.EXTRA_WARDROBE_ID, selectedWardrobeId);
-        startActivity(intent);
+        if (returnPhoto) setResult(Activity.RESULT_OK, intent);
+        else startActivity(intent);
         finish();
     }
 

@@ -3,77 +3,82 @@ import SwiftUI
 /// Preserve the original stored value, including custom HEX colors, until a new color is chosen.
 struct ClosetColorPicker: View {
     @Binding var selection: String
+    var inline = false
     @State private var expanded = false
-    @Environment(\.dynamicTypeSize) private var typeSize
+    private let palette = ["black", "gray", "white", "beige", "brown", "navy", "blue",
+                           "green", "yellow", "orange", "red", "pink", "purple"]
 
     var body: some View {
         VStack(spacing: 8) {
-            Button {
-                expanded.toggle()
-            } label: {
-                HStack {
-                    Text("대표 색상")
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    if selection.isEmpty {
-                        ProgressView()
-                    } else {
-                        swatch(selection)
-                        Text(LocalizedStringKey(ClosetItemPresentation.colorLabel(for: selection)))
-                            .foregroundStyle(FitcommitDesign.cardTitle)
-                    }
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.bold())
-                        .foregroundStyle(.secondary)
+            if inline {
+                heading
+            } else {
+                Button { expanded.toggle() } label: {
+                    heading.frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityValue(expanded ? Text("펼쳐짐") : Text("접힘"))
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(expanded ? Text("펼쳐짐") : Text("접힘"))
-
-            if expanded {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 150 : 88))]) {
-                    ForEach(ClosetItemPresentation.colorOptions, id: \.self) { value in
+            if inline || expanded {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 2)], spacing: 2) {
+                    ForEach(palette, id: \.self) { value in
                         let selected = selection == value
                         Button {
                             selection = value
                             expanded = false
                         } label: {
-                            HStack(spacing: 5) {
-                                swatch(value)
-                                Text(LocalizedStringKey(ClosetItemPresentation.colorLabel(for: value)))
-                                    .font(.subheadline)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .background(FitcommitDesign.canvas, in: RoundedRectangle(cornerRadius: 12))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .stroke(selected ? FitcommitDesign.primary : .clear, lineWidth: 2)
-                            }
+                            swatch(value, size: 32)
+                                .overlay {
+                                    if selected {
+                                        Image(systemName: "checkmark")
+                                            .font(.footnote.bold())
+                                            .foregroundStyle(["white", "beige", "yellow", "pink", "orange"].contains(value) ? Color.black : .white)
+                                    }
+                                }
+                                .background {
+                                    if selected {
+                                        Circle().stroke(FitcommitDesign.primary, lineWidth: 2)
+                                            .frame(width: 39, height: 39)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Text(LocalizedStringKey(ClosetItemPresentation.colorLabel(for: value))))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
-                    HStack(spacing: 4) {
-                        Text("직접 선택")
-                            .font(.subheadline)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .accessibilityHidden(true)
-                        ColorPicker("직접 선택", selection: customColor, supportsOpacity: false)
-                            .labelsHidden()
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    ColorPicker("직접 선택", selection: customColor, supportsOpacity: false)
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
+                .frame(maxWidth: 364)
             }
         }
     }
 
-    private func swatch(_ value: String) -> some View {
+    private var heading: some View {
+        HStack(spacing: 7) {
+            Text("대표 색상").font(.subheadline.weight(.semibold))
+            Spacer()
+            if selection.isEmpty {
+                ProgressView()
+            } else {
+                swatch(selection, size: 16)
+                Text(LocalizedStringKey(ClosetItemPresentation.colorLabel(for: selection)))
+                    .font(.subheadline.weight(.medium))
+            }
+            if !inline {
+                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    .font(.caption.bold()).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func swatch(_ value: String, size: CGFloat) -> some View {
         Circle()
             .fill(ClosetItemPresentation.color(for: value) ?? .clear)
-            .frame(width: 20, height: 20)
+            .frame(width: size, height: size)
             .overlay(Circle().stroke(Color.primary.opacity(0.18), lineWidth: 1))
             .accessibilityHidden(true)
     }

@@ -136,3 +136,18 @@ struct ClosetRegistrationTests {
         #expect(ClosetItemPresentation.colorLabel(for: "unknown") == "기타 색상")
     }
 }
+
+extension ClosetRegistrationTests {
+    @Test func registrationIncludesSelectedDetails() throws {
+        var draft = ClosetRegistrationDetails()
+        #expect(draft.styleTags.isEmpty)
+        draft.seasons = [.fall, .winter, .spring]
+        draft.tags = " 캐주얼, #미니멀 ，  "
+        #expect(draft.styleTags == ["캐주얼", "미니멀"])
+        #expect(draft.seasonKeys == ["spring", "fall", "winter"])
+        let data = Data(#"{"main_category":"accessory","season":["spring","fall","winter"]}"#.utf8)
+        let row = try JSONDecoder().decode(BackendClothesRow.self, from: data)
+        #expect(row.closetItem.season == "spring/fall/winter")
+        #expect(ClosetItemEditOptions.categories.contains("accessory"))
+    }
+}
