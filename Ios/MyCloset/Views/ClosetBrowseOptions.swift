@@ -103,7 +103,7 @@ enum ClosetBrowseSort: String, CaseIterable, Identifiable {
 }
 
 enum ClosetItemPresentation {
-    nonisolated fileprivate static let colors: [(hex: String, label: String, aliases: [String])] = [
+    private static let colors: [(hex: String, label: String, aliases: [String])] = [
         ("#141414", "블랙", ["black", "검정", "검정색", "검은색", "까망", "블랙"]),
         ("#F5F5F5", "화이트", ["white", "흰색", "하양", "하얀색", "화이트"]),
         ("#8C8C8C", "그레이", ["gray", "grey", "회색", "그레이"]),
@@ -189,64 +189,4 @@ enum ClosetItemPresentation {
 
 private extension String {
     var nilIfBlank: String? { isEmpty ? nil : self }
-}
-
-nonisolated struct GarmentColors: Sendable {
-    let main: String
-    let accent: String?
-    let coverage: Double
-}
-
-// Quantize directly into the closet palette so both clients store the same search keys.
-nonisolated struct GarmentHistogram {
-    private static let palette = ClosetItemPresentation.colors.map { color in
-        let rgb = Int(color.hex.dropFirst(), radix: 16)!
-        return (name: color.aliases[0], r: rgb >> 16, g: rgb >> 8 & 255, b: rgb & 255)
-    }
-
-    private struct Bin {
-        var count = 0, red = 0, green = 0, blue = 0
-        func contrast(to other: Bin) -> Int {
-            let dr = red / count - other.red / other.count
-            let dg = green / count - other.green / other.count
-            let db = blue / count - other.blue / other.count
-            return dr * dr + dg * dg + db * db
-        }
-    }
-
-    private var bins = Array(repeating: Bin(), count: palette.count)
-
-    mutating func add(_ r: Int, _ g: Int, _ b: Int) {
-        var best = 0, minimum = Int.max
-        for (index, target) in Self.palette.enumerated() {
-            let dr = r - target.r, dg = g - target.g, db = b - target.b
-            let distance = dr * dr + dg * dg + db * db
-            if distance < minimum {
-                minimum = distance
-                best = index
-            }
-        }
-        bins[best].count += 1
-        bins[best].red += r
-        bins[best].green += g
-        bins[best].blue += b
-    }
-
-    func result(area: Int, allowAccent: Bool) -> GarmentColors? {
-        let total = bins.reduce(0) { $0 + $1.count }
-        guard total > 0, total * 1000 >= area * 15,
-              let main = bins.indices.max(by: { bins[$0].count < bins[$1].count }) else { return nil }
-        var accent: String?
-        var bestScore = 0
-        // Reject tiny specks and nearby shades. Score the remaining colors by area and contrast.
-        for i in bins.indices where allowAccent && i != main && bins[i].count * 50 >= total {
-            let contrast = bins[i].contrast(to: bins[main])
-            let score = contrast * bins[i].count
-            if contrast >= 165 * 165 && score > bestScore {
-                accent = Self.palette[i].name
-                bestScore = score
-            }
-        }
-        return GarmentColors(main: Self.palette[main].name, accent: accent, coverage: Double(total) / Double(area))
-    }
 }

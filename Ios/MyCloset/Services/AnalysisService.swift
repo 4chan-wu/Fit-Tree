@@ -535,7 +535,7 @@ extension UIImage {
     nonisolated func sampleGarmentColors(
         centerOnly: Bool = false, allowAccent: Bool = true, requireTransparency: Bool = false
     ) -> GarmentColors? {
-        let size = 128
+        let size = GarmentHistogram.sampleSize
         guard let source = cgImage ?? normalizedForProcessing().cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
@@ -558,9 +558,12 @@ extension UIImage {
             for x in edge..<(size - edge) {
                 let i = 4 * (y * size + x)
                 let alpha = Int(bytes[i + 3])
-                guard alpha >= 192 else { continue }
+                guard alpha >= 192 else {
+                    histogram.skip(column: x)
+                    continue
+                }
                 histogram.add(Int(bytes[i]) * 255 / alpha, Int(bytes[i + 1]) * 255 / alpha,
-                              Int(bytes[i + 2]) * 255 / alpha)
+                              Int(bytes[i + 2]) * 255 / alpha, column: x)
             }
         }
         return histogram.result(area: (size - 2 * edge) * (size - 2 * edge), allowAccent: allowAccent)

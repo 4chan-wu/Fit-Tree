@@ -246,3 +246,69 @@ extension ClosetRegistrationTests {
         #expect(histogram.result(area: 100, allowAccent: true)?.accent == nil)
     }
 }
+
+extension ClosetRegistrationTests {
+    @Test func garmentShadesUnderVaryingLight() {
+        let samples: [(Int, String)] = [
+            (0x393b40, "black"),
+            (0x303030, "black"),
+            (0x666666, "gray"),
+            (0x939699, "gray"),
+            (0xe4e0d8, "white"),
+            (0xd1d2d3, "white"),
+            (0x151f35, "navy"),
+            (0x26354f, "navy"),
+            (0x82b5dc, "blue"),
+            (0x5d7ea3, "blue"),
+            (0x304fa0, "blue"),
+            (0x214834, "green"),
+            (0x80854b, "green"),
+            (0xb5d5bf, "green"),
+            (0x573977, "purple"),
+            (0xb19dd9, "purple"),
+            (0x452d20, "brown"),
+            (0xe4cfaa, "beige"),
+            (0x861828, "red"),
+            (0xaf2540, "red"),
+            (0xe38236, "orange"),
+            (0xf6d662, "yellow"),
+            (0xf3baca, "pink"),
+        ]
+        for (rgb, expected) in samples {
+            var histogram = GarmentHistogram()
+            histogram.add(rgb >> 16, rgb >> 8 & 255, rgb & 255)
+            #expect(histogram.result(area: 1, allowAccent: true)?.main == expected)
+        }
+    }
+
+    @Test func neighboringWarmShadesDoNotCreateAnAccent() {
+        var histogram = GarmentHistogram()
+        for _ in 0..<80 { histogram.add(227, 130, 54) }
+        for _ in 0..<20 { histogram.add(220, 40, 40) }
+        #expect(histogram.result(area: 100, allowAccent: true)?.accent == nil)
+    }
+
+    @Test func pinkPrintOutranksBlackOutline() {
+        for scenario in ["flower", "scattered", "monochrome", "shadow"] {
+            var histogram = GarmentHistogram()
+            for y in 0..<40 {
+                for x in 0..<40 {
+                    if scenario == "shadow" && y < 26 {
+                        histogram.add(176, 176, 176, column: x)
+                    } else if scenario != "shadow" && y < 10 {
+                        histogram.add(20, 20, 20, column: x)
+                    } else if (scenario == "flower" && (16..<20).contains(x) && (16..<20).contains(y))
+                        || (scenario == "scattered" && y == 16 && x < 32 && x % 2 == 0) {
+                        histogram.add(255, 192, 203, column: x)
+                    } else {
+                        histogram.add(245, 245, 245, column: x)
+                    }
+                }
+            }
+            let colors = histogram.result(area: 1600, allowAccent: true)
+            #expect(colors?.main == "white")
+            let expected: String? = scenario == "flower" ? "pink" : scenario == "shadow" ? nil : "black"
+            #expect(colors?.accent == expected)
+        }
+    }
+}

@@ -115,7 +115,7 @@ public final class ColorSearchUtils {
         return rgb;
     }
 
-    static int nearestIndex(int rgb) {
+    private static int nearestIndex(int rgb) {
         int red = (rgb >> 16) & 0xFF;
         int green = (rgb >> 8) & 0xFF;
         int blue = rgb & 0xFF;
