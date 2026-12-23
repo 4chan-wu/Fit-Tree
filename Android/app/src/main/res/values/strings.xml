@@ -111,7 +111,7 @@
     <string name="ui_123">앱 버전    1.0</string>
     <string name="ui_124">로그아웃</string>
     <string name="ui_125">계정 삭제</string>
-    <string name="analysis_hide_details">상세 정보 접기</string>
+    <string name="analysis_hide_details">스타일 태그 접기</string>
     <string name="body_ar_tracking_guide">휴대전화를 천천히 움직여 바닥과 사람을 인식해주세요.</string>
     <string name="body_ar_start_failed">AR 깊이 측정을 시작할 수 없어 일반 카메라 모드로 전환합니다.</string>
     <string name="body_ar_camera_unavailable">AR 카메라를 사용할 수 없어 일반 카메라 모드로 전환합니다.</string>
@@ -522,7 +522,11 @@
     <string name="clothing_other_color">기타 색상</string>
     <string name="edit_clothing_title">옷 정보 수정</string>
     <string name="entry_accent">사진 속 포인트 색상 · %1$s</string>
-    <string name="entry_help">코디 추천에 사용할 카테고리, 세부 종류, 대표 색상, 계절을 확인해 주세요.</string>
+    <string name="entry_required">필수 입력</string>
+    <string name="entry_name_hint">예) 나이키 클럽 오버핏 후드티</string>
+    <string name="entry_missing_name">옷 이름을 입력하거나 추천 이름을 선택해 주세요.</string>
+    <string name="entry_suggestion">추천 이름 사용  ·  %1$s</string>
+    <string name="entry_help">브랜드와 제품명을 함께 적으면 옷장에서 검색하기 쉬워요.</string>
     <string name="entry_pick">목록에서 선택</string>
     <string name="entry_subtype">세부 종류</string>
     <string name="entry_custom">직접 입력</string>
@@ -591,7 +595,7 @@
     <string name="entry_title">옷 등록</string>
     <string name="entry_photo">사진 변경</string>
     <string name="entry_color">직접 선택</string>
-    <string name="entry_details">＋  상세 정보 추가</string>
+    <string name="entry_details">＋  스타일 태그 추가 (선택)</string>
     <string name="entry_other">새로운 소품</string>
     <string name="entry_name">옷 이름</string>
     <string name="entry_optional">선택 입력</string>

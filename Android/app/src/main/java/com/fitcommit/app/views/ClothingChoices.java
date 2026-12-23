@@ -9,6 +9,9 @@ import android.graphics.drawable.LayerDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
+import android.text.TextWatcher;
+import android.text.Editable;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -37,11 +40,28 @@ public final class ClothingChoices {
     private String accent;
     private boolean enabled;
     private final Runnable onCategoryChanged;
+    private final EditText nameField, typeField;
+    private final Button useName;
 
     public ClothingChoices(Activity activity, Runnable onCategoryChanged) {
         this.onCategoryChanged = onCategoryChanged;
         this.activity = activity;
         colorLabels = activity.getResources().getStringArray(R.array.clothing_color_labels);
+        nameField = activity.findViewById(R.id.clothingNameEditText);
+        typeField = activity.findViewById(R.id.subcategoryEditText);
+        useName = activity.findViewById(R.id.applySuggestedName);
+        useName.setOnClickListener(v -> {
+            if (!nameField.getText().toString().trim().isEmpty()) return;
+            nameField.setText(suggestedName());
+            typeField.clearFocus();
+        });
+        TextWatcher watcher = new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) { refreshName(); }
+        };
+        nameField.addTextChangedListener(watcher);
+        typeField.addTextChangedListener(watcher);
         categories = activity.findViewById(R.id.categoryGrid);
         colors = activity.findViewById(R.id.colorGrid);
         seasons = activity.findViewById(R.id.seasonGroup);
@@ -53,16 +73,28 @@ public final class ClothingChoices {
         grid(colors, null, Arrays.copyOf(PALETTE, PALETTE.length + 1));
     }
 
-    static int missingField(String category, String type, String color, String season) {
+    private String suggestedName() {
+        return label(color) + " " + typeField.getText().toString().trim();
+    }
+
+    private void refreshName() {
+        boolean show = enabled && !color.isEmpty() && !typeField.getText().toString().trim().isEmpty()
+                && nameField.getText().toString().trim().isEmpty();
+        useName.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) useName.setText(activity.getString(R.string.entry_suggestion, suggestedName()));
+    }
+
+    static int missingField(String category, String type, String color, String season, String name) {
         if (!Arrays.asList(CATEGORIES).contains(category)) return R.string.entry_missing_category;
         if (type.trim().isEmpty()) return R.string.entry_missing_type;
         if (color.trim().isEmpty()) return R.string.entry_missing_color;
+        if (name.trim().isEmpty()) return R.string.entry_missing_name;
         if (season.isEmpty()) return R.string.entry_missing_season;
         return 0;
     }
 
     public int missingField(String type) {
-        return missingField(category, type, color, season());
+        return missingField(category, type, color, season(), nameField.getText().toString());
     }
 
     public int typeOptions() {
@@ -179,6 +211,7 @@ public final class ClothingChoices {
     }
 
     private void refresh() {
+        refreshName();
         TextView hint = activity.findViewById(R.id.entryAccent);
         if (accent == null || accent.equals(color)) {
             hint.setVisibility(View.GONE);

@@ -189,6 +189,7 @@ extension ClosetRegistrationTests {
 extension ClosetRegistrationTests {
     @Test func requiredRegistrationFieldsAndName() {
         var draft = ClosetRegistrationDetails()
+        draft.name = "셔츠"
         draft.subtype = "  "
         draft.seasons = [.summer]
         #expect(draft.missingField(category: "top", color: "white") != nil)
@@ -196,9 +197,13 @@ extension ClosetRegistrationTests {
         #expect(draft.missingField(category: "", color: "white") != nil)
         #expect(draft.missingField(category: "top", color: "") != nil)
         #expect(draft.missingField(category: "top", color: "white") == nil)
-        #expect(draft.displayName == "반팔티")
+        draft.name = "  "
+        #expect(draft.missingField(category: "top", color: "white") != nil)
+        let korean = Locale(identifier: "ko")
+        #expect(draft.suggestedName(color: "white", locale: korean) == "화이트 반팔티")
         draft.name = "  여행 티셔츠 "
         #expect(draft.displayName == "여행 티셔츠")
+        #expect(draft.suggestedName(color: "white", locale: korean) == nil)
         draft.seasons.removeAll()
         #expect(draft.missingField(category: "top", color: "white") != nil)
         for category in ClosetBrowseCategory.allCases {

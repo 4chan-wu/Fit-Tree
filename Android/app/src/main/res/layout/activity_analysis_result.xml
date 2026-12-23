@@ -38,8 +38,20 @@
                     android:textColor="@color/fit_text" android:text="@string/entry_photo" />
             </FrameLayout>
 
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
+                <TextView style="@style/ClosetEntryLabel" android:layout_width="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:labelFor="@id/clothingNameEditText" android:text="@string/entry_name"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp" android:layout_marginBottom="7dp"
+                    android:textColor="@color/fit_primary_dark" android:textSize="12sp"
+                    android:text="@string/entry_required"/>
+            </LinearLayout>
+            <EditText android:id="@+id/clothingNameEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
+                android:hint="@string/entry_name_hint" android:imeOptions="actionDone" />
             <TextView android:id="@+id/entryHelp" android:layout_width="match_parent"
-                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:layout_height="wrap_content" android:layout_marginTop="6dp"
                 android:textSize="14sp" android:textColor="@color/fit_text_secondary" android:text="@string/entry_help"/>
 
             <TextView style="@style/ClosetEntryLabel" android:text="@string/entry_category"/>
@@ -60,6 +72,11 @@
                 </LinearLayout>
                 <EditText android:id="@+id/subcategoryEditText" style="@style/ClosetEntryField"
                     android:importantForAutofill="no" android:hint="@string/entry_custom" android:imeOptions="actionDone" />
+                <Button android:id="@+id/applySuggestedName" style="@style/FitButton.Base"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" android:minHeight="48dp" android:visibility="gone"
+                    android:paddingHorizontal="12dp" android:textSize="14sp" android:textAllCaps="false"
+                    android:background="@drawable/bg_closet_control" android:textColor="@color/fit_primary_dark"/>
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -96,19 +113,6 @@
                 android:paddingEnd="4dp" android:text="@string/entry_details" android:textColor="@color/fit_primary_dark"/>
             <LinearLayout android:id="@+id/detailsContainer" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
-                    <TextView style="@style/ClosetEntryLabel" android:layout_width="wrap_content"
-                        android:layout_marginTop="0dp"
-                        android:text="@string/entry_name"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp" android:layout_marginBottom="7dp"
-                        android:textColor="@color/fit_text_secondary" android:textSize="12sp"
-                        android:text="@string/entry_optional"/>
-                </LinearLayout>
-                <EditText android:id="@+id/clothingNameEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
-                    android:hint="@string/ui_017" android:imeOptions="actionDone" />
-
                 <EditText android:id="@+id/styleTagsEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
                     android:layout_marginTop="10dp" android:hint="@string/entry_style" android:imeOptions="actionDone" />
             </LinearLayout>

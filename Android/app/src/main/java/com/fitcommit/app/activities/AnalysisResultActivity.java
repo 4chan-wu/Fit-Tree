@@ -485,8 +485,10 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         if (!editing && missing != 0) {
             UiUtils.toast(this, getString(missing));
             View field = findViewById(missing == R.string.entry_missing_category ? R.id.categoryGrid
+                    : missing == R.string.entry_missing_name ? R.id.clothingNameEditText
                     : missing == R.string.entry_missing_type ? R.id.subcategoryEditText
                     : missing == R.string.entry_missing_season ? R.id.seasonGroup : R.id.colorGrid);
+            if (field instanceof EditText) field.requestFocus();
             field.requestRectangleOnScreen(new android.graphics.Rect(0, 0, field.getWidth(), field.getHeight()));
             return;
         }

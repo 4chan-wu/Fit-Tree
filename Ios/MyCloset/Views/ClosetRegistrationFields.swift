@@ -24,14 +24,20 @@ struct ClosetRegistrationDetails {
     var itemType: String { subtype.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var displayName: String {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? itemType : trimmed
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    func suggestedName(color: String, locale: Locale) -> String? {
+        guard displayName.isEmpty, !itemType.isEmpty, !color.isEmpty else { return nil }
+        let label = AppLanguage.text(ClosetItemPresentation.colorLabel(for: color), locale: locale)
+        return "\(label) \(itemType)"
     }
 
     func missingField(category: String, color: String) -> LocalizedStringKey? {
         if ClosetBrowseCategory(rawValue: category) == nil { return "카테고리를 선택해 주세요." }
         if itemType.isEmpty { return "세부 종류를 선택하거나 입력해 주세요." }
         if color.isEmpty { return "대표 색상을 선택해 주세요." }
+        if displayName.isEmpty { return "옷 이름을 입력하거나 추천 이름을 선택해 주세요." }
         if seasons.isEmpty { return "계절을 하나 이상 선택해 주세요." }
         return nil
     }
@@ -69,8 +75,19 @@ struct ClosetRegistrationFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("코디 추천에 사용할 카테고리, 세부 종류, 대표 색상, 계절을 확인해 주세요.")
-                .font(.footnote).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Text("옷 이름").font(.subheadline.weight(.semibold))
+                    Text("필수 입력").font(.caption).foregroundStyle(FitcommitDesign.primary)
+                }
+                TextField("예) 나이키 클럽 오버핏 후드티", text: $details.name)
+                    .accessibilityLabel("옷 이름")
+                    .focused($focus, equals: .name)
+                    .submitLabel(.done)
+                    .registrationInput()
+                Text("브랜드와 제품명을 함께 적으면 옷장에서 검색하기 쉬워요.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             VStack(alignment: .leading, spacing: 8) {
                 Text("카테고리").font(.subheadline.weight(.semibold))
                 LazyVGrid(columns: columns, spacing: 8) {
@@ -106,6 +123,22 @@ struct ClosetRegistrationFields: View {
                         .focused($focus, equals: .subtype)
                         .submitLabel(.done)
                         .registrationInput()
+                    if let suggestion = details.suggestedName(color: color, locale: locale) {
+                        Button {
+                            focus = nil
+                            details.name = suggestion
+                        } label: {
+                            HStack {
+                                Label("추천 이름 사용", systemImage: "text.badge.plus")
+                                Spacer()
+                                Text(verbatim: suggestion).fontWeight(.semibold).multilineTextAlignment(.trailing)
+                            }
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 44)
+                            .background(FitcommitDesign.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
                 }
             }
             ClosetColorPicker(selection: $color, inline: true)
@@ -153,10 +186,10 @@ struct ClosetRegistrationFields: View {
                     HStack(spacing: 8) {
                         Image(systemName: expanded ? "minus" : "plus")
                             .font(.subheadline.bold())
-                        Text(expanded ? "상세 정보 접기" : "상세 정보 추가")
+                        Text(expanded ? "스타일 태그 접기" : "스타일 태그 추가")
                         Spacer()
                         if !expanded {
-                            Text("옷 이름 · 스타일 태그").font(.caption).foregroundStyle(.secondary)
+                            Text("선택 입력").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     .foregroundStyle(FitcommitDesign.cardTitle)
@@ -164,27 +197,14 @@ struct ClosetRegistrationFields: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(expanded ? Text("상세 정보 접기") : Text("상세 정보 추가"))
+                .accessibilityLabel(expanded ? Text("스타일 태그 접기") : Text("스타일 태그 추가"))
 
                 if expanded {
-                    VStack(alignment: .leading, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 6) {
-                                Text("옷 이름").font(.subheadline.weight(.semibold))
-                                Text("선택 입력").font(.caption).foregroundStyle(.secondary)
-                            }
-                            TextField("예) 네이비 오버핏 반팔티", text: $details.name)
-                                .accessibilityLabel("옷 이름")
-                                .focused($focus, equals: .name)
-                                .submitLabel(.done)
-                                .registrationInput()
-                        }
-                        TextField("스타일 태그 (예) 캐주얼, 미니멀", text: $details.tags)
-                            .focused($focus, equals: .tags)
-                            .submitLabel(.done)
-                            .registrationInput()
-                    }
-                    .padding(.bottom, 14)
+                    TextField("스타일 태그 (예) 캐주얼, 미니멀", text: $details.tags)
+                        .focused($focus, equals: .tags)
+                        .submitLabel(.done)
+                        .registrationInput()
+                        .padding(.bottom, 14)
                 }
             }
             .font(.subheadline.weight(.medium))

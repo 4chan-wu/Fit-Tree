@@ -110,7 +110,7 @@
     <string name="ui_123">App version    1.0</string>
     <string name="ui_124">Sign out</string>
     <string name="ui_125">Delete account</string>
-    <string name="analysis_hide_details">Hide details</string>
+    <string name="analysis_hide_details">Hide style tags</string>
     <string name="body_ar_tracking_guide">Move your phone slowly so it can detect the floor and your body.</string>
     <string name="body_ar_start_failed">AR depth couldn’t start. Switching to the standard camera.</string>
     <string name="body_ar_camera_unavailable">The AR camera is unavailable. Switching to the standard camera.</string>
@@ -520,7 +520,11 @@
     <string name="clothing_other_color">Other color</string>
     <string name="edit_clothing_title">Edit item</string>
     <string name="entry_accent">Accent color in photo · %1$s</string>
-    <string name="entry_help">Check the category, item type, main color and seasons for outfit suggestions.</string>
+    <string name="entry_required">Required</string>
+    <string name="entry_name_hint">e.g. Nike Club oversized hoodie</string>
+    <string name="entry_missing_name">Enter an item name or use the suggested name.</string>
+    <string name="entry_suggestion">Use suggested name  ·  %1$s</string>
+    <string name="entry_help">Include the brand and product name to find it easily in your closet.</string>
     <string name="entry_pick">Choose from list</string>
     <string name="entry_subtype">Item type</string>
     <string name="entry_custom">Enter your own</string>
@@ -589,7 +593,7 @@
     <string name="entry_title">Add item</string>
     <string name="entry_photo">Change photo</string>
     <string name="entry_color">Custom color</string>
-    <string name="entry_details">＋  Add details</string>
+    <string name="entry_details">＋  Add style tags (optional)</string>
     <string name="entry_other">New accessory</string>
     <string name="entry_name">Item name</string>
     <string name="entry_optional">Optional</string>

@@ -1,23 +1,82 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "브랜드와 제품명을 함께 적으면 옷장에서 검색하기 쉬워요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include the brand and product name to find it easily in your closet."
+          }
+        }
+      }
+    },
+    "필수 입력" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required"
+          }
+        }
+      }
+    },
+    "예) 나이키 클럽 오버핏 후드티" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Nike Club oversized hoodie"
+          }
+        }
+      }
+    },
+    "옷 이름을 입력하거나 추천 이름을 선택해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an item name or use the suggested name."
+          }
+        }
+      }
+    },
+    "스타일 태그 추가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add style tags"
+          }
+        }
+      }
+    },
+    "스타일 태그 접기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide style tags"
+          }
+        }
+      }
+    },
+    "추천 이름 사용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use suggested name"
+          }
+        }
+      }
+    },
     "사진 속 포인트 색상" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accent color in photo"
-          }
-        }
-      }
-    },
-    "코디 추천에 사용할 카테고리, 세부 종류, 대표 색상, 계절을 확인해 주세요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the category, item type, main color and seasons for outfit suggestions."
           }
         }
       }
@@ -95,17 +154,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose a main color."
-          }
-        }
-      }
-    },
-    "옷 이름 · 스타일 태그" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Item name and style tags"
           }
         }
       }
