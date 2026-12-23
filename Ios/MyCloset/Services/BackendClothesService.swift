@@ -564,7 +564,7 @@ struct BackendClothesRow: Decodable {
         let name = [displayName, subcategory, mainCategory].compactMap {
             $0?.trimmingCharacters(in: .whitespacesAndNewlines)
         }.first { !$0.isEmpty } ?? mainCategory
-        let displaySeason = seasonLabel(from: season ?? [])
+        let displaySeason = Self.seasonLabel(from: season ?? [])
         return ClosetItem(
             id: id.flatMap(UUID.init(uuidString:)) ?? UUID(),
             name: name,
@@ -593,7 +593,7 @@ struct BackendClothesRow: Decodable {
         )
     }
 
-    private func seasonLabel(from values: [String]) -> String {
+    static func seasonLabel(from values: [String]) -> String {
         if Set(values) == ["spring", "summer", "fall", "winter"] { return "All-Season" }
         if Set(values) == ["spring", "summer"] { return "Spring/Summer" }
         if Set(values) == ["fall", "winter"] { return "Fall/Winter" }

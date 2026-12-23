@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
+    "저장 상태 확인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save status"
+          }
+        }
+      }
+    },
+    "수정 내용은 기기에 저장했어요. 서버 동기화에 실패했으니 수정 완료를 다시 눌러 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes are saved on this device. Sync failed. Tap Done again to retry."
+          }
+        }
+      }
+    },
+    "서버에 반영했지만 기기의 동기화 상태를 저장하지 못했어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server saved your changes, but this device could not save the sync status."
+          }
+        }
+      }
+    },
     "브랜드와 제품명을 함께 적으면 옷장에서 검색하기 쉬워요." : {
       "localizations" : {
         "en" : {

@@ -18,6 +18,7 @@ import android.widget.TextView;
 
 import com.fitcommit.app.R;
 import com.fitcommit.app.utils.ColorSearchUtils;
+import com.fitcommit.app.utils.ClosetSearch;
 import com.fitcommit.app.utils.UiUtils;
 
 import java.util.Arrays;
@@ -121,9 +122,8 @@ public final class ClothingChoices {
         this.color = color;
         manualColor = manual;
         selectedSeasons.clear();
-        String normalized = season == null ? "" : season.toLowerCase(Locale.ROOT);
         for (String key : SEASONS) {
-            if (normalized.contains(key) || normalized.contains("all-season")) selectedSeasons.add(key);
+            if (ClosetSearch.matchesSeason(season, key)) selectedSeasons.add(key);
         }
         refresh();
     }

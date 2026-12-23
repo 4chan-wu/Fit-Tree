@@ -88,9 +88,14 @@ struct ClosetView: View {
                         wardrobes: wardrobes
                     )
                 case .detail(let item):
-                    ClothingDetailView(item: item, wardrobes: wardrobes) {
+                    ClothingDetailView(item: item, wardrobes: wardrobes, onSaved: { saved in
+                        // Retain the committed edit even if the post-dismiss refresh fails.
+                        if let id = saved.remoteID, let index = backendItems.firstIndex(where: { $0.remoteID == id }) {
+                            backendItems[index] = saved
+                        }
+                    }, onDelete: {
                         try await removeItem(item)
-                    }
+                    })
                 case .wardrobes:
                     WardrobeManagementView(wardrobes: wardrobes) {
                         Task { await reload() }
@@ -215,7 +220,7 @@ struct ClosetView: View {
         )
         for remoteItem in backendItems {
             guard let id = remoteItem.remoteID, !removedRemoteIDs.contains(id) else { continue }
-            if let cached = cachedByRemoteID[id], cached.syncStatus == "sync_failed" {
+            if let cached = cachedByRemoteID[id], cached.hasUnsyncedEdit {
                 merged.append(cached)
             } else {
                 // Server state wins so moves, edits and deletions from other devices are visible.
@@ -805,8 +810,9 @@ private struct ClothesUploadView: View {
             localItem?.remoteID = row.id
             localItem?.wardrobeID = row.wardrobeID ?? normalizedWardrobeID
             localItem?.imageURL = row.imageURL ?? backendImageURL
-            localItem?.syncStatus = "synced"
-            localItem?.syncError = nil
+            if let localItem {
+                localItem.recordCreatedPhoto(path: row.imagePath ?? backendImagePath)
+            }
             try? modelContext.save()
             print("[ClothesUploadView] Backend save succeeded id=\(row.id ?? "unknown")")
         } catch {
@@ -926,21 +932,36 @@ private struct ClothesUploadView: View {
 private struct ClothingDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Bindable var item: ClosetItem
+    @State private var item: ClosetItem
+    @State private var draft: ClosetEditDraft
     let wardrobes: [BackendWardrobeRow]
+    let onSaved: @MainActor (ClosetItem) -> Void
     let onDelete: @MainActor () async throws -> Void
     @State private var isShowingDeleteAlert = false
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var selectedSeasonValues: Set<String> = []
-    @State private var selectedWardrobeSelection = ""
+    @State private var loadingPhoto = false
     @State private var isSaving = false
     @State private var isDeleting = false
     @State private var isRemovingBackground = false
     @State private var saveMessage: String?
-    @State private var changedImageData: Data?
+    @State private var editError: LocalizedStringKey?
+    private var busy: Bool { isDeleting || isSaving || isRemovingBackground || loadingPhoto }
+
+    init(item: ClosetItem, wardrobes: [BackendWardrobeRow],
+         onSaved: @escaping @MainActor (ClosetItem) -> Void,
+         onDelete: @escaping @MainActor () async throws -> Void) {
+        self.wardrobes = wardrobes
+        self.onSaved = onSaved
+        self.onDelete = onDelete
+        _item = State(initialValue: item)
+        _draft = State(initialValue: ClosetEditDraft(item, defaultWardrobe: wardrobes.first(where: \.isDefault)?.id ?? ""))
+    }
+
     // Keep downloaded originals in the detail sheet, not every visited SwiftData row.
     @State private var downloadedOriginal: Data?
-    private var detailData: Data { item.imageData.isEmpty ? downloadedOriginal ?? Data() : item.imageData }
+    private var detailData: Data {
+        draft.photo ?? (item.imageData.isEmpty ? downloadedOriginal ?? Data() : item.imageData)
+    }
 
     var body: some View {
         NavigationStack {
@@ -966,30 +987,32 @@ private struct ClothingDetailView: View {
                 }
 
                 Section("기본 정보") {
-                    TextField("옷 이름", text: $item.name)
+                    TextField("옷 이름", text: $draft.name)
 
                     if wardrobes.isEmpty == false {
-                        Picker("옷장", selection: $selectedWardrobeSelection) {
-                            Text("기본 옷장").tag("")
+                        Picker("옷장", selection: $draft.wardrobe) {
+                            if !wardrobes.contains(where: \.isDefault) {
+                                Text("기본 옷장").tag("")
+                            }
                             ForEach(wardrobes) { wardrobe in
                                 Text(wardrobe.isDefault ? "\(wardrobe.name) · 기본" : wardrobe.name).tag(wardrobe.id)
                             }
                         }
                     }
 
-                    Picker("카테고리", selection: $item.category) {
+                    Picker("카테고리", selection: $draft.category) {
                         ForEach(ClosetItemEditOptions.categories, id: \.self) { category in
                             Text(ClosetBrowseCategory(rawValue: category)?.title ?? "미분류").tag(category)
                         }
                     }
 
-                    TextField("세부 종류", text: $item.subcategory)
+                    TextField("세부 종류", text: $draft.subcategory)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
 
                 Section {
-                    ClosetColorPicker(selection: $item.color)
+                    ClosetColorPicker(selection: $draft.color)
                 }
 
                 Section("계절") {
@@ -1026,7 +1049,7 @@ private struct ClothingDetailView: View {
                     } label: {
                         Label(isRemovingBackground ? "배경 제거 중" : "배경 제거 다시 시도", systemImage: "wand.and.sparkles")
                     }
-                    .disabled(isRemovingBackground || item.remoteID == nil)
+                    .disabled(item.remoteID == nil || draft.photo != nil || item.hasUnsyncedEdit)
 
                     Text("배경 제거는 선택 기능입니다. 실패해도 원본 이미지와 옷 데이터는 유지됩니다.")
                         .font(.caption)
@@ -1047,8 +1070,16 @@ private struct ClothingDetailView: View {
             .fitFormBackground()
             .tint(FitcommitDesign.primary)
             .fitLocalizedNavigationTitle("의류 정보")
-            .disabled(isDeleting)
-            .interactiveDismissDisabled(isDeleting)
+            .disabled(busy)
+            .interactiveDismissDisabled(busy)
+            .alert("저장 상태 확인", isPresented: Binding(
+                get: { editError != nil },
+                set: { if !$0 { editError = nil } }
+            )) {
+                Button("확인", role: .cancel) {}
+            } message: {
+                if let editError { Text(editError) }
+            }
             .task(id: item.localImagePath) {
                 guard item.imageData.isEmpty, let path = item.localImagePath,
                       let data = await ImagePreviews.shared.original(path: path),
@@ -1056,10 +1087,6 @@ private struct ClothingDetailView: View {
                 downloadedOriginal = data
             }
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                selectedSeasonValues = seasonValues(from: item.season)
-                selectedWardrobeSelection = item.wardrobeID ?? wardrobes.first(where: \.isDefault)?.id ?? ""
-            }
             .task(id: selectedPhotoItem) {
                 await loadChangedPhoto(selectedPhotoItem)
             }
@@ -1076,6 +1103,7 @@ private struct ClothingDetailView: View {
                     Button("닫기") {
                         dismiss()
                     }
+                    .disabled(busy)
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {
@@ -1088,7 +1116,7 @@ private struct ClothingDetailView: View {
                             .foregroundStyle(.primary)
                     }
                     .fontWeight(.semibold)
-                    .disabled(isSaving)
+                    .disabled(busy)
                 }
             }
         }
@@ -1096,88 +1124,46 @@ private struct ClothingDetailView: View {
 
     @MainActor
     private func saveAndDismiss() async {
+        guard !busy else { return }
         isSaving = true
-        item.name = normalizedValue(item.name, fallback: "새로운 옷")
-        item.category = normalizedValue(item.category, fallback: "top")
-        item.subcategory = normalizedValue(item.subcategory, fallback: "")
-        item.color = normalizedValue(item.color, fallback: "gray")
-        item.season = seasonDisplayValue(from: selectedSeasonValues)
-        item.wardrobeID = normalizedWardrobeID
-        item.analysisMethod = "manual"
-        item.syncStatus = item.remoteID == nil ? "local_only" : "pending_sync"
-        try? modelContext.save()
-
-        guard let remoteID = item.remoteID, remoteID.isEmpty == false else {
-            isSaving = false
+        defer { isSaving = false }
+        do {
+            item = try draft.persist(item, in: modelContext)
+            draft.photo = nil
+        } catch {
+            editError = "옷을 저장하지 못했어요. 다시 시도해 주세요."
+            return
+        }
+        guard item.remoteID?.isEmpty == false else {
             dismiss()
             return
         }
 
-        var imagePathForUpdate = item.localImagePath
-        var imageURLForUpdate = item.imageURL
-        var replacedPhoto = false
-
-        if let changedImageData,
-           let userID = BackendClothesService.configuredUserID {
-            do {
-                let upload = try await BackendClothesService.uploadImage(
-                    imageData: changedImageData,
-                    userID: userID,
-                    mainCategory: item.category
-                )
-                imagePathForUpdate = upload.imagePath
-                imageURLForUpdate = upload.imageURL
-                item.localImagePath = upload.imagePath
-                item.imageURL = upload.imageURL
-                replacedPhoto = true
-            } catch {
-                print("[ClothingDetailView] Image upload failed, keeping local edit: \(error.localizedDescription)")
-                saveMessage = "이미지 업로드 실패, 기존 서버 이미지는 유지됩니다."
-            }
-        }
-
         do {
-            let row = try await BackendClothesService.update(
-                clothingID: remoteID,
-                payload: BackendClothesUpdatePayload(
-                    wardrobeID: normalizedWardrobeID,
-                    mainCategory: item.category,
-                    subcategory: item.subcategory.isEmpty ? nil : item.subcategory,
-                    mainColor: item.color,
-                    season: selectedSeasonValues.sorted(),
-                    styleTags: item.styleTags,
-                    imageURL: imageURLForUpdate,
-                    imagePath: imagePathForUpdate,
-                    localImagePath: item.localImagePath,
-                    backgroundRemovedImagePath: replacedPhoto ? "" : item.backgroundRemovedImagePath,
-                    backgroundRemovedImageURL: replacedPhoto ? "" : item.backgroundRemovedImageURL,
-                    backgroundRemovalStatus: replacedPhoto ? "not_requested" : item.backgroundRemovalStatus,
-                    backgroundRemovalError: replacedPhoto ? "" : item.backgroundRemovalError,
-                    confidence: nil,
-                    analysisMethod: "manual",
-                    analysisStatus: item.analysisStatus,
-                    analysisError: item.analysisError,
-                    analyzedAt: nil,
-                    needsAnalysis: item.needsAnalysis,
-                    syncStatus: "synced",
-                    memo: "manual_edit",
-                    displayName: item.name
+            try await ClosetEditSync.send(item, upload: { data, category in
+                guard let userID = BackendClothesService.configuredUserID else {
+                    throw URLError(.userAuthenticationRequired)
+                }
+                return try await BackendClothesService.uploadImage(
+                    imageData: data, userID: userID, mainCategory: category
                 )
-            )
-            apply(row: row)
-            item.syncStatus = "synced"
-            item.syncError = nil
-            try? modelContext.save()
-            saveMessage = "서버에 수정 사항이 반영되었습니다."
-            isSaving = false
-            dismiss()
+            }, update: { id, payload in
+                try await BackendClothesService.update(clothingID: id, payload: payload)
+            })
         } catch {
             item.syncStatus = "sync_failed"
             item.syncError = error.localizedDescription
-            try? modelContext.save()
-            saveMessage = "서버 수정 실패, 기기에는 저장되었습니다."
-            print("[ClothingDetailView] Backend update failed: \(error.localizedDescription)")
-            isSaving = false
+            do { try modelContext.save() } catch { modelContext.rollback() }
+            editError = "수정 내용은 기기에 저장했어요. 서버 동기화에 실패했으니 수정 완료를 다시 눌러 주세요."
+            return
+        }
+        do {
+            try modelContext.save()
+            onSaved(item)
+            dismiss()
+        } catch {
+            modelContext.rollback()
+            editError = "서버에 반영했지만 기기의 동기화 상태를 저장하지 못했어요."
         }
     }
 
@@ -1210,54 +1196,29 @@ private struct ClothingDetailView: View {
 
     private func seasonBinding(for season: String) -> Binding<Bool> {
         Binding {
-            selectedSeasonValues.contains(season)
+            draft.seasons.contains(season)
         } set: { isSelected in
             if isSelected {
-                selectedSeasonValues.insert(season)
+                draft.seasons.insert(season)
             } else {
-                selectedSeasonValues.remove(season)
+                draft.seasons.remove(season)
             }
         }
     }
 
     private func loadChangedPhoto(_ photoItem: PhotosPickerItem?) async {
-        guard let photoItem,
-              let data = try? await photoItem.loadTransferable(type: Data.self),
+        guard let photoItem else { return }
+        loadingPhoto = true
+        defer { loadingPhoto = false }
+        guard let data = try? await photoItem.loadTransferable(type: Data.self),
               !Task.isCancelled, let image = UIImage(data: data),
-              let jpegData = await image.jpegDataInBackground(compressionQuality: 0.82),
-              !Task.isCancelled else { return }
-        let color = item.color
-        let sampled = color.isEmpty ? await image.dominantColorInBackground() : nil
-        guard !Task.isCancelled else { return }
-        downloadedOriginal = nil
-        changedImageData = jpegData
-        item.imageData = jpegData
-        if let sampled, item.color == color { item.color = sampled }
-        item.localImagePath = "local://\(item.id.uuidString)"
-        try? modelContext.save()
-    }
-
-    private func apply(row: BackendClothesRow) {
-        item.remoteID = row.id ?? item.remoteID
-        if let name = row.displayName, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            item.name = name
+              let jpegData = await image.jpegDataInBackground(compressionQuality: 0.82) else {
+            if !Task.isCancelled { editError = "사진을 불러오지 못했어요. 다른 사진을 골라주세요." }
+            return
         }
-        item.wardrobeID = row.wardrobeID ?? item.wardrobeID
-        item.category = row.mainCategory
-        item.subcategory = row.subcategory ?? item.subcategory
-        item.color = row.mainColor ?? item.color
-        item.season = seasonDisplayValue(from: Set(row.season ?? []))
-        item.imageURL = row.imageURL ?? item.imageURL
-        item.localImagePath = row.localImagePath ?? row.imagePath ?? item.localImagePath
-        item.backgroundRemovedImagePath = row.backgroundRemovedImagePath ?? item.backgroundRemovedImagePath
-        item.backgroundRemovedImageURL = row.backgroundRemovedImageURL ?? item.backgroundRemovedImageURL
-        item.backgroundRemovalStatus = row.backgroundRemovalStatus ?? item.backgroundRemovalStatus
-        item.backgroundRemovalError = row.backgroundRemovalError
-        item.syncStatus = row.syncStatus ?? "synced"
-        item.analysisStatus = row.analysisStatus ?? item.analysisStatus
-        item.analysisMethod = row.analysisMethod ?? item.analysisMethod
-        item.analysisError = row.analysisError
-        item.needsAnalysis = row.needsAnalysis ?? item.needsAnalysis
+        guard !Task.isCancelled else { return }
+        draft.photo = jpegData
+        if draft.color.isEmpty { draft.color = await image.dominantColorInBackground() }
     }
 
     @MainActor
@@ -1323,7 +1284,10 @@ private struct ClothingDetailView: View {
                     memo: "background_removed_image_uploaded"
                 )
             )
-            apply(row: row)
+            item.backgroundRemovedImagePath = row.backgroundRemovedImagePath ?? upload.imagePath
+            item.backgroundRemovedImageURL = row.backgroundRemovedImageURL ?? upload.imageURL
+            item.backgroundRemovalStatus = row.backgroundRemovalStatus ?? "completed"
+            item.backgroundRemovalError = nil
             saveMessage = "배경 제거 이미지가 업로드되었습니다."
         } catch {
             let message = error.localizedDescription
@@ -1366,33 +1330,6 @@ private struct ClothingDetailView: View {
         try? modelContext.save()
     }
 
-    private func seasonValues(from value: String) -> Set<String> {
-        let normalized = value.lowercased()
-        if normalized == "spring/summer" {
-            return ["spring", "summer"]
-        }
-        if normalized == "fall/winter" {
-            return ["fall", "winter"]
-        }
-        if normalized == "all-season" {
-            return Set(ClosetItemEditOptions.seasons)
-        }
-        return Set(
-            normalized
-                .split { $0 == "/" || $0 == "," || $0 == " " }
-                .map(String.init)
-                .filter { ClosetItemEditOptions.seasons.contains($0) }
-        )
-    }
-
-    private var normalizedWardrobeID: String? {
-        selectedWardrobeSelection.isEmpty ? nil : selectedWardrobeSelection
-    }
-
-    private func seasonDisplayValue(from values: Set<String>) -> String {
-        return ClosetItemEditOptions.seasons.filter { values.contains($0) }.joined(separator: "/")
-    }
-
     private func analysisStatusLabel(_ value: String) -> String {
         switch value {
         case "completed":
@@ -1428,11 +1365,6 @@ private struct ClothingDetailView: View {
         default:
             return "배경 제거 안 함"
         }
-    }
-
-    private func normalizedValue(_ value: String, fallback: String) -> String {
-        let trimmedValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmedValue.isEmpty ? fallback : trimmedValue
     }
 }
 

@@ -82,17 +82,8 @@ struct AnalysisResult: Decodable, Equatable, Sendable {
     }
 
     private static func decodeSeason(from container: KeyedDecodingContainer<CodingKeys>) throws -> String {
-        if let seasons = try container.decodeIfPresent([String].self, forKey: .season) {
-            if seasons.contains("fall") && seasons.contains("winter") {
-                return "Fall/Winter"
-            }
-            if seasons.contains("spring") && seasons.contains("summer") {
-                return "Spring/Summer"
-            }
-            if seasons.count >= 4 {
-                return "All-Season"
-            }
-            return seasons.joined(separator: "/")
+        if let seasons = try? container.decode([String].self, forKey: .season) {
+            return BackendClothesRow.seasonLabel(from: seasons)
         }
         return try container.decodeIfPresent(String.self, forKey: .season) ?? ""
     }
