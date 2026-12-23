@@ -10,7 +10,7 @@
     <string name="ui_007">Clothing item to add</string>
     <string name="ui_012">Save to</string>
     <string name="ui_013">Main color</string>
-    <string name="ui_017">Example: Navy oversized T-shirt</string>
+
     <string name="ui_020">Spring</string>
     <string name="ui_021">Summer</string>
     <string name="ui_022">Fall</string>
@@ -72,42 +72,17 @@
     <string name="ui_081">Take a photo</string>
     <string name="ui_082">Choose from gallery</string>
     <string name="ui_083">Cancel</string>
-    <string name="ui_084">Clothing image</string>
+
     <string name="ui_085">Saving</string>
     <string name="ui_086">Manage item</string>
     <string name="ui_087">⋮</string>
-    <string name="ui_091">✦\n👤</string>
-    <string name="ui_092">Patry, AI Stylist</string>
-    <string name="ui_093">Ask Patry, your AI fashion assistant.</string>
-    <string name="ui_094">Start a new outfit chat\nTell Patry about the occasion and style you want.</string>
-    <string name="ui_095">View chat history\nRevisit your previous style conversations.</string>
-    <string name="ui_096">Loading your clothes…</string>
-    <string name="ui_097">Search clothes</string>
-    <string name="ui_098">Filter by season</string>
-    <string name="ui_099">Couldn’t load your data</string>
-    <string name="ui_100">Reload data</string>
+
     <string name="ui_101">Try again</string>
-    <string name="ui_102">Wardrobe</string>
-    <string name="ui_103">Choose where your clothes are stored</string>
-    <string name="ui_104">Manage</string>
-    <string name="ui_105">New wardrobe</string>
-    <string name="ui_106">Items</string>
+
     <string name="ui_107">Newest ︾</string>
-    <string name="ui_108">Add your first item</string>
-    <string name="ui_109">One photo is all it takes\nto start organizing your wardrobe.</string>
-    <string name="ui_110">Add your first item</string>
-    <string name="ui_111">No matching items.\nTry changing your search or filters.</string>
-    <string name="ui_112">Add new item</string>
-    <string name="ui_113">FITCOMMIT</string>
-    <string name="ui_114">Your wardrobe,\nall in one place</string>
-    <string name="ui_115">Add clothes with a photo and quickly find them by category or season.</string>
-    <string name="ui_116">From today’s outfit to your latest find,\nkeep everything in your digital wardrobe.</string>
-    <string name="ui_117">Add new item</string>
-    <string name="ui_119">My body profile</string>
-    <string name="ui_120">Measure body proportions</string>
+
     <string name="ui_121">Information &amp; legal</string>
-    <string name="ui_122">Privacy Policy  ›</string>
-    <string name="ui_123">App version    1.0</string>
+
     <string name="ui_124">Sign out</string>
     <string name="ui_125">Delete account</string>
     <string name="analysis_hide_details">Hide style tags</string>
@@ -140,15 +115,15 @@
     <string name="body_leg_result">Leg length  ·  %1$s</string>
     <string name="body_manual_reset_guide">Enter your height and stand 2–3 m away with your full body in frame.</string>
     <string name="body_error">Body analysis failed.\n%1$s</string>
-    <string name="item_meta">%1$s · %2$s</string>
+
     <string name="signup_email">Create account</string><string name="login_switch_login">Already have an account?  Sign in</string>
     <string name="login_subtitle">Connect your body profile and wardrobe for better outfit ideas every day.</string><string name="signup_subtitle">Enter a few details to start your smart wardrobe.</string>
     <string name="loading">Please wait…</string><string name="session_restoring">Checking your sign-in…</string><string name="validation_email">Enter a valid email address.</string><string name="validation_password">Use at least 8 characters and three character types.</string><string name="validation_signup">Check your name, phone number, and password confirmation.</string>
     <string name="sort_name_short">Name A–Z ︾</string>
     <plurals name="closet_count_total"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
-    <plurals name="closet_count_filtered"><item quantity="one">Showing %1$d of %2$d item</item><item quantity="other">Showing %1$d of %2$d items</item></plurals>
+
     <string name="wardrobe_fetch_failed">Couldn’t load wardrobes</string><string name="local_fallback_unstable">Connection is unstable. Showing items saved on this device.</string><string name="local_fallback">Showing items saved on this device.</string>
-    <string name="season_all_year">All-season</string><string name="category_other">Other</string>
+    <string name="category_other">Other</string>
     <string name="item_sync_required">Sync needed</string>
     <string name="item_review_required">Review details</string>
     <string name="item_saving">Saving</string>
@@ -175,35 +150,27 @@
     <string name="capture_prepare_failed">Couldn’t prepare the captured image. %1$s</string>
     <string name="background_original_fallback">Could not remove the background. Using the original photo.</string>
     <string name="background_removing">Separating the item from its background on this device…</string>
-    <string name="background_difficult_title">This photo is difficult to isolate</string>
-    <string name="background_difficult_message">%1$s\n\nYou can still add the original photo.</string>
-    <string name="use_original">Use original</string>
+
     <string name="photo_preparing_title">Preparing photo</string>
     <string name="background_failed_title">Couldn’t remove the background</string>
-    <string name="ai_attachment_later">Photo and file attachments are coming later.</string>
+
     <string name="ai_greeting">Hi! I’m Patry, your fashion AI. What kind of look would you like today?</string>
     <string name="legal_back">‹  Back</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="body_model_failed">Couldn’t load the body analysis model.</string>
     <string name="body_saved">Body analysis saved.</string>
     <string name="action_back">← Back</string>
-    <string name="body_history_open">View progress</string>
-    <string name="body_history_title">Body progress</string>
-    <string name="body_history_subtitle">Measure from the same distance and pose for a more reliable comparison over time.</string>
+
     <string name="body_history_latest">LATEST</string>
-    <string name="body_history_records">Measurement history</string>
+
     <string name="body_history_loading">Loading your Supabase history…</string>
     <string name="body_history_local_only">Showing measurements saved on this device.</string>
-    <plurals name="body_history_synced_count"><item quantity="one">Synced with Supabase · %1$d record</item><item quantity="other">Synced with Supabase · %1$d records</item></plurals>
+
     <string name="body_history_sync_failed">The connection is unstable. Showing measurements saved on this device.</string>
     <string name="body_history_empty">No saved measurements yet.\nNew measurements will appear here over time.</string>
     <string name="body_history_latest_metrics">Height %1$.1f cm · Shoulders %2$.1f cm · Hips %3$.1f cm</string>
     <string name="body_history_item_metrics">Height %1$.1f cm · Shoulders %2$.1f cm · Hips %3$.1f cm\nArms %4$.1f cm · Legs %5$.1f cm</string>
-    <string name="body_history_change">Since last time: shoulders %1$s · hips %2$s</string>
-    <string name="body_history_first_record">This is your first body record.</string>
-    <string name="body_history_method_ar">AR measurement</string>
-    <string name="body_history_method_camera">Camera AI estimate</string>
-    <string name="body_history_method_manual">Height calibrated</string>
+
     <string name="body_shape_inverted_triangle">Inverted triangle</string>
     <string name="body_shape_triangle">Triangle</string>
     <string name="body_shape_rectangle">Rectangle / balanced</string>
@@ -228,16 +195,12 @@
     <string name="delete_requires_server">Connect to the server, then try deleting again.</string>
     <string name="item_deleting">Deleting item…</string>
     <string name="item_delete_failed">Couldn’t delete item: %1$s</string>
-    <string name="add_item_button_description">Add item button</string>
-    <string name="search_hint">Search name, category, or color</string>
-    <string name="search_title">Search wardrobe</string>
-    <string name="action_search">Search</string>
-    <string name="action_reset">Reset</string>
+
     <string name="season_filter_title">Season</string>
     <string name="sort_title">Sort</string>
-    <string name="wardrobe_tools_title">Wardrobe options</string>
+
     <string name="create_wardrobe_action">Create wardrobe</string>
-    <string name="all_clothes">All items</string>
+
     <string name="wardrobe_name_hint">Wardrobe name</string>
     <string name="description_hint">Description</string>
     <string name="create_wardrobe_title">Create wardrobe</string>
@@ -255,9 +218,7 @@
     <string name="delete_wardrobe_message">Items in this wardrobe will move to the default wardrobe.</string>
     <string name="wardrobe_deleted">Wardrobe deleted.</string>
     <string name="wardrobe_delete_failed">Couldn’t delete wardrobe: %1$s</string>
-    <string name="chat_history_later">Chat history will be available after server integration.</string>
-    <string name="body_no_result">No saved measurement yet.\nUse the camera to analyze your proportions.</string>
-    <string name="body_summary">%1$s · Est. height %2$.1f cm\nShoulders %3$.1f cm · Hips %4$.1f cm</string>
+
     <string name="delete_account_title">Delete your account?</string>
     <string name="delete_account_message">Your account, wardrobe data, and uploaded photos will be permanently deleted. This can’t be undone.</string>
     <string name="delete_account_action">Delete account</string>
@@ -381,7 +342,7 @@
     <string name="home_schedule_connect">Connect calendar</string>
     <string name="home_schedule_permission">Allow calendar access in Settings to see today’s events.</string>
     <string name="home_schedule_settings">Open calendar settings</string>
-    <string name="home_schedule_disconnect">Disconnect</string>
+
     <string name="home_schedule_loading">Loading events…</string>
     <string name="home_schedule_empty">No events scheduled for today.</string>
     <string name="home_schedule_failed">Couldn’t load events.</string>
@@ -597,11 +558,11 @@
     <string name="entry_details">＋  Add style tags (optional)</string>
     <string name="entry_other">New accessory</string>
     <string name="entry_name">Item name</string>
-    <string name="entry_optional">Optional</string>
+
     <string name="entry_style">Style tags, e.g. casual, minimal</string>
-    <string name="entry_type">Item type, e.g. T-shirt</string>
+
     <string name="entry_category">Category</string>
-    <string name="entry_seasons">Seasons</string>
+
     <string name="weather_sources_link">Weather data sources</string>
     <string name="weather_air">Air quality</string>
     <string name="weather_air_source">Air quality · OpenWeather ↗</string>

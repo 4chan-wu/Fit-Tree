@@ -1,5 +1,7 @@
 package com.fitcommit.app.activities;
 
+import com.fitcommit.app.BuildConfig;
+import android.util.Log;
 import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -252,7 +254,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
                     }
                 });
             } catch (Exception error) {
-                System.out.println("[AnalysisResultActivity] Backend wardrobes fetch failed: " + error.getMessage());
+                if (BuildConfig.DEBUG) Log.d("AnalysisResultActivity", "Backend wardrobes fetch failed");
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     wardrobesReady = false;
@@ -337,19 +339,6 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         }).start();
     }
 
-    private void deleteLocalImage(String path) {
-        if (path == null || path.trim().isEmpty()) return;
-        try {
-            File file = new File(path);
-            String appFilesPath = getFilesDir().getCanonicalPath() + File.separator;
-            if (file.getCanonicalPath().startsWith(appFilesPath) && file.exists() && !file.delete()) {
-                System.out.println("[AnalysisResultActivity] Local image cleanup failed: " + path);
-            }
-        } catch (Exception error) {
-            System.out.println("[AnalysisResultActivity] Local image cleanup failed: " + error.getMessage());
-        }
-    }
-
     private void registerClothing() {
         if (!ApiClient.ENABLE_AI_ANALYSIS) {
             result = AnalysisResult.fallback(categoryHint);
@@ -367,9 +356,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
                 }
                 ensurePendingClothingRow();
 
-                System.out.println("[AnalysisResultActivity] AI analysis attempt started");
                 AnalysisResult analyzed = fashionAiService.analyze(new File(imagePath), categoryHint);
-                System.out.println("[AnalysisResultActivity] AI analysis succeeded");
                 updateAnalysisCompleted(analyzed);
                 runOnUiThread(() -> {
                     result = analyzed;
@@ -377,7 +364,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
                     setLoading(false, "");
                 });
             } catch (Exception error) {
-                System.out.println("[AnalysisResultActivity] AI analysis failed: " + error.getMessage());
+                if (BuildConfig.DEBUG) Log.d("AnalysisResultActivity", "AI analysis failed");
                 updateAnalysisFailed(error.getMessage());
                 runOnUiThread(() -> {
                     result = AnalysisResult.fallback(categoryHint);
@@ -531,7 +518,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
                     });
                 } catch (Exception error) {
                     runOnUiThread(() -> {
-                        System.out.println("[AnalysisResultActivity] Backend save failed, local item retained: " + error.getMessage());
+                        if (BuildConfig.DEBUG) Log.d("AnalysisResultActivity", "Backend save failed, local item retained");
                         ClothingStorage.updateSync(this, localItemId, serverClothingId, "sync_failed", error.getMessage());
                         UiUtils.toast(this, getString(R.string.server_save_local_fallback));
                         finish();
@@ -618,7 +605,6 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         );
         localItemId = item.localId;
         ClothingStorage.saveOrReplace(this, item);
-        System.out.println("[AnalysisResultActivity] Local pending item saved id=" + localItemId);
     }
 
     private void ensurePendingClothingRow() {
@@ -626,12 +612,10 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
             return;
         }
         if (!clothesBackendService.isConfigured()) {
-            System.out.println("[AnalysisResultActivity] Backend save skipped: Backend config missing");
             ClothingStorage.updateSync(this, localItemId, "", "local_only", "");
             return;
         }
         try {
-            System.out.println("[AnalysisResultActivity] Backend /clothes request started");
             org.json.JSONObject row = clothesBackendService.createPending(
                     categoryHint,
                     originalImagePath,
@@ -642,10 +626,9 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
             serverClothingId = id == null ? null : String.valueOf(id);
             selectedWardrobeId = row.optString("wardrobe_id", selectedWardrobeId);
             ClothingStorage.updateSync(this, localItemId, serverClothingId, "synced", "");
-            System.out.println("[AnalysisResultActivity] Backend save succeeded id=" + serverClothingId);
         } catch (Exception error) {
             ClothingStorage.updateSync(this, localItemId, "", "sync_failed", error.getMessage());
-            System.out.println("[AnalysisResultActivity] Backend save failed, local item retained: " + error.getMessage());
+            if (BuildConfig.DEBUG) Log.d("AnalysisResultActivity", "Backend save failed, local item retained");
         }
     }
 
@@ -734,7 +717,6 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
                     selectedWardrobeId
             );
         } catch (Exception error) {
-            System.out.println("[AnalysisResultActivity] Failed to mark completed: " + error.getMessage());
         }
     }
 
@@ -746,7 +728,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         try {
             clothesBackendService.updateFailed(serverClothingId, imagePath, message);
         } catch (Exception updateError) {
-            System.out.println("[AnalysisResultActivity] Failed to mark failed: " + updateError.getMessage());
+            if (BuildConfig.DEBUG) Log.d("AnalysisResultActivity", "Failed to mark failed");
         }
     }
 

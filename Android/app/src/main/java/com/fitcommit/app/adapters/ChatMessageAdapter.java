@@ -11,6 +11,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.fitcommit.app.R;
+import com.fitcommit.app.services.PreviewImages;
 import com.fitcommit.app.models.ChatMessage;
 import com.fitcommit.app.utils.UiUtils;
 
@@ -35,11 +36,14 @@ public final class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAd
     public static final class Row extends RecyclerView.ViewHolder {
         final LinearLayout container;
         ReplyActions review;
+        ImageView attachment;
         final List<ClosetThumbnailLoader.Request> requests = new ArrayList<>();
         Row(LinearLayout view) { super(view); container = view; }
         void clear() {
             for (var request : requests) request.cancel();
             requests.clear();
+            if (attachment != null) PreviewImages.cancel(attachment);
+            attachment = null;
             container.removeAllViews();
             review = null;
         }
@@ -86,7 +90,8 @@ public final class ChatMessageAdapter extends RecyclerView.Adapter<ChatMessageAd
         ChatMessage message = entries.get(position);
         if (message.photo != null) {
             ImageView image = new ImageView(context);
-            com.fitcommit.app.services.PreviewImages.show(image, message.photo, null);
+            holder.attachment = image;
+            PreviewImages.show(image, message.photo, null);
             image.setAdjustViewBounds(true);
             image.setMaxHeight(UiUtils.dp(context, 200));
             LinearLayout.LayoutParams photo = new LinearLayout.LayoutParams(

@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory;
 import android.widget.ImageView;
 
 import java.lang.ref.WeakReference;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -37,22 +38,47 @@ public final class PreviewImages {
         return BitmapFactory.decodeByteArray(data, 0, data.length, options);
     }
 
+    // Only display requests are cancellable. Saving and analysing a photo share
+    // the executor but must survive a recycled row.
+    static final class Request {
+        private FutureTask<Void> job;
+
+        void start(Runnable work) {
+            job = new FutureTask<>(work, null);
+            execute(job);
+        }
+
+        void discard() {
+            if (job == null) return;
+            job.cancel(false);
+            WORKERS.remove(job);
+        }
+    }
+
+    public static void cancel(ImageView view) {
+        if (view.getTag() instanceof Request request) {
+            view.setTag(null);
+            request.discard();
+        }
+    }
+
     public static void show(ImageView view, byte[] bytes, String path) {
-        Object request = new Object();
-        view.setTag(request);
+        cancel(view);
+        Request pending = new Request();
+        view.setTag(pending);
         WeakReference<ImageView> target = new WeakReference<>(view);
         view.post(() -> {
-            if (view.getTag() != request || !view.isAttachedToWindow()) return;
+            if (view.getTag() != pending || !view.isAttachedToWindow()) return;
             int edge = Math.max(view.getWidth(), view.getHeight());
             if (edge < 1) return;
-            execute(() -> {
+            pending.start(() -> {
                 try {
                     Bitmap bitmap = path == null ? decode(bytes, edge)
                             : BackgroundRemover.loadOrientedBitmap(path, edge);
                     ImageView image = target.get();
                     if (bitmap == null || image == null) return;
                     image.post(() -> {
-                        if (image.getTag() != request || !image.isAttachedToWindow()) return;
+                        if (image.getTag() != pending || !image.isAttachedToWindow()) return;
                         image.setImageTintList(null);
                         image.setPadding(0, 0, 0, 0);
                         image.setImageBitmap(bitmap);

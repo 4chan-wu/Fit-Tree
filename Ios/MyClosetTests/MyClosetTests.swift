@@ -66,6 +66,23 @@ struct MyClosetTests {
         #expect(reads == 3)
     }
 
+    @MainActor @Test func damagedLocalPhotoRetriesEachRemotePathOnce() async throws {
+        let thumbnail = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).pngData { _ in }
+        var paths: [String] = []
+        let previews = ImagePreviews { path in
+            paths.append(path)
+            if path == "cutout" { throw URLError(.fileDoesNotExist) }
+            return thumbnail
+        }
+        let image = await previews.clothing(paths: ["local://item", "cutout", "cutout", "original"],
+                                            localID: "item", pixels: 64) { Data([1]) }
+        #expect(image != nil)
+        #expect(paths == ["cutout", "original"])
+        let cached = await previews.clothing(paths: ["cutout", "original"], localID: "item", pixels: 64)
+        #expect(cached === image)
+        #expect(paths.count == 2)
+    }
+
     @MainActor @Test func corruptAndCancelledPreviewsAreDiscarded() async {
         let bad = await ImagePreviews.decode(Data([1, 2, 3]), pixels: 320)
         #expect(bad == nil)

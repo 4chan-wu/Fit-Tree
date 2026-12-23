@@ -1,5 +1,7 @@
 package com.fitcommit.app.activities;
 
+import com.fitcommit.app.BuildConfig;
+import android.util.Log;
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.pm.PackageManager;
@@ -502,7 +504,7 @@ public class BodyMeasureActivity extends ThemedComponentActivity implements
                     BodyMeasurement synced = measurementService.save(savedMeasurement);
                     BodyMeasurementStorage.save(getApplicationContext(), synced);
                 } catch (Exception error) {
-                    System.out.println("[BodyMeasureActivity] Measurement sync deferred: " + error.getMessage());
+                    if (BuildConfig.DEBUG) Log.d("BodyMeasureActivity", "Measurement sync deferred");
                 }
             }).start();
         }

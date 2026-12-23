@@ -150,8 +150,25 @@ struct BackendWardrobeRow: Decodable, Identifiable {
     }
 }
 
+// Authenticated closet photos are served directly by Storage.
+private final class PhotoRedirectPolicy: NSObject, URLSessionTaskDelegate {
+    nonisolated func urlSession(_ session: URLSession, task: URLSessionTask,
+                                willPerformHTTPRedirection response: HTTPURLResponse,
+                                newRequest request: URLRequest,
+                                completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
 enum BackendClothesService {
-    private static let imageSession = URLSession(configuration: .ephemeral)
+    private static let imageSession: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.httpCookieStorage = nil
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 60
+        return URLSession(configuration: configuration, delegate: PhotoRedirectPolicy(), delegateQueue: nil)
+    }()
     static var configuredBaseURL: URL? {
         SupabaseConfiguration.restURL
     }
@@ -160,19 +177,8 @@ enum BackendClothesService {
         configuredBaseURL
     }
 
-    static var configuredUserID: String? {
-        if let authenticatedUserID = AuthenticationManager.shared.currentUserID {
-            return authenticatedUserID
-        }
-        return nil
-    }
-
-    static var configuredAccessToken: String? {
-        if let accessToken = AuthenticationManager.shared.accessToken {
-            return accessToken
-        }
-        return nil
-    }
+    static var configuredUserID: String? { AuthenticationManager.shared.currentUserID }
+    static var configuredAccessToken: String? { AuthenticationManager.shared.accessToken }
 
     static var isConfigured: Bool {
         SupabaseConfiguration.isConfigured && configuredUserID != nil && configuredAccessToken != nil
@@ -372,6 +378,8 @@ enum BackendClothesService {
         var request = URLRequest(url: storageURL.appending(path: "object/authenticated/\(SupabaseConfiguration.clothingBucket)/\(path)"))
         request.cachePolicy = .reloadIgnoringLocalCacheData
         try await applyAuthHeaders(to: &request)
+        try Task.checkCancellation()
+        guard configuredUserID == userID else { throw URLError(.userAuthenticationRequired) }
         let (data, response) = try await imageSession.data(for: request)
         guard configuredUserID == userID,
               let response = response as? HTTPURLResponse, (200..<300).contains(response.statusCode) else {
@@ -428,41 +436,6 @@ private func boolValue(_ value: String) -> Bool {
         return true
     default:
         return false
-    }
-}
-
-private func multipartBody(
-    boundary: String,
-    fields: [String: String],
-    fileField: String,
-    fileName: String,
-    mimeType: String,
-    fileData: Data
-) -> Data {
-    var body = Data()
-    let lineBreak = "\r\n"
-
-    for (key, value) in fields {
-        body.append("--\(boundary)\(lineBreak)")
-        body.append("Content-Disposition: form-data; name=\"\(key)\"\(lineBreak)\(lineBreak)")
-        body.append("\(value)\(lineBreak)")
-    }
-
-    body.append("--\(boundary)\(lineBreak)")
-    body.append("Content-Disposition: form-data; name=\"\(fileField)\"; filename=\"\(fileName)\"\(lineBreak)")
-    body.append("Content-Type: \(mimeType)\(lineBreak)\(lineBreak)")
-    body.append(fileData)
-    body.append(lineBreak)
-    body.append("--\(boundary)--\(lineBreak)")
-
-    return body
-}
-
-private extension Data {
-    mutating func append(_ string: String) {
-        if let data = string.data(using: .utf8) {
-            append(data)
-        }
     }
 }
 

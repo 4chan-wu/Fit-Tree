@@ -113,6 +113,9 @@ SUPABASE_CLOTHING_BUCKET=clothing-images
 
 로컬 업로드 키나 `keystore.properties`가 없으면 개발 확인용 unsigned AAB만 생성됨. Google Play 업로드 전 `jarsigner -verify`로 서명을 확인해야 함.
 
+앱과 라이브러리의 언어 리소스는 한국어와 영어를 포함함. 지원 언어를 늘릴 때 `res/xml/locales_config.xml`과 `app/build.gradle`의 `resourceConfigurations`를 함께 변경함.
+AGP 8.13.2에서 통합 리소스 축소를 사용하면 R8 오류가 재현되어 기본 리소스 축소를 사용함. 릴리스의 코드 난독화와 리소스 축소는 유지함. Gradle JVM의 최대 힙은 4GB로 설정함.
+
 ## 사용자별 옷장 구조
 
 Android 앱은 현재 `wardrobe_id`를 몰라도 옷 등록이 가능함. Backend가 `POST /clothes` 저장 시 사용자 기본 옷장을 자동 생성 또는 조회해서 `clothes.wardrobe_id`에 연결함.

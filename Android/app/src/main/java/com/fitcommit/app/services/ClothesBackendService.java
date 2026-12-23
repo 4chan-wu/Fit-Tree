@@ -1,5 +1,7 @@
 package com.fitcommit.app.services;
 
+import com.fitcommit.app.BuildConfig;
+import android.util.Log;
 import com.fitcommit.app.R;
 
 import com.fitcommit.app.models.AnalysisResult;
@@ -87,16 +89,14 @@ public class ClothesBackendService {
         String storageImagePath = localImageReference(originalImagePath);
         String backgroundRemovedImagePath = "";
         try {
-            System.out.println("[ClothesBackendService] Supabase Storage upload started category=" + category);
             JSONObject upload = uploadImage(category, originalImagePath, "original");
             storageImagePath = upload.optString("image_path", storageImagePath);
             if (processedImagePath != null && !processedImagePath.trim().isEmpty()) {
                 JSONObject cutoutUpload = uploadImage(category, processedImagePath, "background_removed");
                 backgroundRemovedImagePath = cutoutUpload.optString("image_path", "");
             }
-            System.out.println("[ClothesBackendService] Storage upload succeeded path=" + storageImagePath);
         } catch (Exception error) {
-            System.out.println("[ClothesBackendService] Storage upload failed, falling back to local image reference: " + error.getMessage());
+            if (BuildConfig.DEBUG) Log.d("ClothesBackendService", "Storage upload failed, falling back to local image reference");
         }
 
         JSONObject payload = new JSONObject();
@@ -376,61 +376,6 @@ public class ClothesBackendService {
         return true;
     }
 
-    private List<String> fetchClothingStoragePaths(String filter) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(
-                ApiClient.BASE_URL + "/clothes" + filter
-                        + "&select=image_path,background_removed_image_path&limit=1"
-        ).openConnection();
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(10_000);
-        connection.setReadTimeout(15_000);
-        connection.setRequestProperty("Accept", "application/json");
-        applyAuthHeaders(connection);
-        int statusCode = connection.getResponseCode();
-        String body = readResponse(connection, statusCode);
-        if (statusCode < 200 || statusCode >= 300) {
-            throw new IllegalStateException("삭제할 의류 조회 실패: " + statusCode + " " + body);
-        }
-        List<String> paths = new ArrayList<>();
-        JSONArray rows = new JSONArray(body);
-        if (rows.length() == 0) return paths;
-        JSONObject row = rows.getJSONObject(0);
-        addStoragePath(paths, row.optString("image_path", ""));
-        addStoragePath(paths, row.optString("background_removed_image_path", ""));
-        return paths;
-    }
-
-    private void addStoragePath(List<String> paths, String path) {
-        if (path != null && !path.trim().isEmpty() && !path.startsWith("local://")) {
-            paths.add(path);
-        }
-    }
-
-    private void deleteStorageObjects(List<String> paths) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(
-                ApiClient.STORAGE_URL + "/object/" + ApiClient.SUPABASE_CLOTHING_BUCKET
-        ).openConnection();
-        connection.setRequestMethod("DELETE");
-        connection.setConnectTimeout(10_000);
-        connection.setReadTimeout(20_000);
-        connection.setDoOutput(true);
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setRequestProperty("Accept", "application/json");
-        applyAuthHeaders(connection);
-        JSONObject payload = new JSONObject();
-        payload.put("prefixes", new JSONArray(paths));
-        byte[] bodyBytes = payload.toString().getBytes(StandardCharsets.UTF_8);
-        connection.setFixedLengthStreamingMode(bodyBytes.length);
-        try (OutputStream output = connection.getOutputStream()) {
-            output.write(bodyBytes);
-        }
-        int statusCode = connection.getResponseCode();
-        String body = readResponse(connection, statusCode);
-        if (statusCode < 200 || statusCode >= 300) {
-            throw new IllegalStateException("Supabase 이미지 삭제 실패: " + statusCode + " " + body);
-        }
-    }
-
     public List<ClosetItem> fetchClothes() throws Exception {
         return fetchClothes("");
     }
@@ -685,27 +630,6 @@ public class ClothesBackendService {
             return rows.getJSONObject(0);
         }
         return new JSONObject(body);
-    }
-
-    private void writeFormField(OutputStream output, String boundary, String name, String value) throws Exception {
-        output.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
-        output.write(("Content-Disposition: form-data; name=\"" + name + "\"\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-        output.write((value == null ? "" : value).getBytes(StandardCharsets.UTF_8));
-        output.write("\r\n".getBytes(StandardCharsets.UTF_8));
-    }
-
-    private void writeFileField(OutputStream output, String boundary, String name, File file) throws Exception {
-        output.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
-        output.write(("Content-Disposition: form-data; name=\"" + name + "\"; filename=\"" + file.getName() + "\"\r\n").getBytes(StandardCharsets.UTF_8));
-        output.write("Content-Type: image/jpeg\r\n\r\n".getBytes(StandardCharsets.UTF_8));
-        try (FileInputStream input = new FileInputStream(file)) {
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = input.read(buffer)) != -1) {
-                output.write(buffer, 0, read);
-            }
-        }
-        output.write("\r\n".getBytes(StandardCharsets.UTF_8));
     }
 
     private String isoNow() {
@@ -991,6 +915,8 @@ public class ClothesBackendService {
             ).openConnection();
             try {
                 connection.setRequestMethod("GET");
+                connection.setInstanceFollowRedirects(false);
+                connection.setUseCaches(false);
                 connection.setConnectTimeout(10_000);
                 connection.setReadTimeout(20_000);
                 applyAuthHeaders(connection);
@@ -998,6 +924,8 @@ public class ClothesBackendService {
                 int statusCode = connection.getResponseCode();
                 if (statusCode < 200 || statusCode >= 300) return "";
                 checkImageAccount(userId);
+                final int limit = 12 * 1024 * 1024;
+                if (connection.getContentLengthLong() > limit) return "";
                 File temporary = File.createTempFile("closet-image-", extension, directory);
                 try {
                     try (InputStream input = new BufferedInputStream(connection.getInputStream());
@@ -1006,7 +934,7 @@ public class ClothesBackendService {
                         int bytesRead, totalBytes = 0;
                         while ((bytesRead = input.read(buffer)) != -1) {
                             totalBytes += bytesRead;
-                            if (totalBytes > 12 * 1024 * 1024) return "";
+                            if (totalBytes > limit) return "";
                             output.write(buffer, 0, bytesRead);
                         }
                     }
@@ -1020,7 +948,7 @@ public class ClothesBackendService {
                 connection.disconnect();
             }
         } catch (Exception error) {
-            System.out.println("[ClothesBackendService] Private image download failed: " + error.getMessage());
+            if (BuildConfig.DEBUG) Log.d("ClothesBackendService", "Private image download failed");
             return "";
         }
     }

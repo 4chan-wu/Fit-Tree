@@ -12,7 +12,12 @@ final class ImagePreviews {
     private let thumbnails = SharedImageRequests<UIImage>()
     private let originals = SharedImageRequests<Data>()
 
-    init() {
+    private let fetch: @MainActor (String) async throws -> Data
+
+    init(fetch: @escaping @MainActor (String) async throws -> Data = { path in
+        try await BackendClothesService.loadClothingImage(path: path)
+    }) {
+        self.fetch = fetch
         cache.countLimit = 64
         cache.totalCostLimit = 28 * 1024 * 1024
     }
@@ -31,8 +36,8 @@ final class ImagePreviews {
 
     // Share the transfer across thumbnail sizes and the detail sheet, without retaining originals.
     func original(path: String) async -> Data? {
-        await originals.load(path) {
-            try? await BackendClothesService.loadClothingImage(path: path)
+        await originals.load(path) { [fetch] in
+            try? await fetch(path)
         }
     }
 
@@ -40,7 +45,8 @@ final class ImagePreviews {
     func clothing(paths: [String], localID: String = "", version: Int = 0, pixels: Int,
                   localData: @escaping @MainActor () -> Data = { Data() }) async -> UIImage? {
         guard pixels > 0, !Task.isCancelled else { return nil }
-        let remote = paths.filter { !$0.isEmpty && !$0.hasPrefix("local://") }
+        var seen = Set<String>()
+        let remote = paths.filter { !$0.isEmpty && !$0.hasPrefix("local://") && seen.insert($0).inserted }
         let source = remote.isEmpty ? localID : remote.joined(separator: "\n")
         guard !source.isEmpty else { return nil }
         let key = "\(localID):\(version):\(pixels):\(source)"
@@ -49,7 +55,7 @@ final class ImagePreviews {
         let loadEpoch = cacheEpoch
         let image = await thumbnails.load(key) { [self] in
             let data = localData()
-            if !data.isEmpty { return await Self.decode(data, pixels: pixels) }
+            if !data.isEmpty, let preview = await Self.decode(data, pixels: pixels) { return preview }
             for path in remote {
                 guard !Task.isCancelled else { return nil }
                 if let bytes = await original(path: path),

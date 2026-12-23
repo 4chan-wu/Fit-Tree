@@ -113,6 +113,9 @@ AI 서버와 Backend 서버는 분리되어 있음. Backend는 현재 AWS EC2에
 - 원본 이미지는 기존 Storage 경로 `{user_id}/{main_category}/{filename}.jpg`에 저장함
 - 제거본은 `{user_id}/{main_category}/background_removed/`에 별도 저장함. iOS는 투명 PNG, Android는 투명 WebP를 사용함
 - 원본 업로드 후 제거본 업로드만 실패하면 원본 경로로 등록을 계속함
+- iOS 옷장 미리보기는 로컬 데이터를 읽을 수 없으면 서버의 제거본과 원본을 순서대로 시도함. 한 요청에서 같은 경로는 한 번만 조회함
+- Android 채팅에서 첨부 사진을 표시하던 행을 재사용할 때 대기 중인 미리보기 작업을 취소함. 사진 저장과 분석은 계속 진행함
+- 두 앱의 인증된 옷장 사진 다운로드는 HTTP 리디렉션을 따르지 않음. 저장소를 변경할 때 사진을 직접 반환하는지 확인함
 - Backend 연결이 가능하면 `/clothes`로 DB 메타데이터 동기화를 시도함
 - Backend 연결이 가능하면 `/clothes/upload`로 사진을 `clothing-images` bucket에 업로드함
 - Storage 업로드 성공 시 `/clothes` payload에 Supabase Storage `image_path`와 `image_url`을 포함함
@@ -440,7 +443,7 @@ Android 앱은 Android Studio에서 `Android/` 폴더를 열어 실행함.
 - Backend 저장 실패 시에도 `ClothingStorage` 로컬 데이터는 유지됨
 - Android 에뮬레이터에서 Mac localhost에 접근할 때는 `http://10.0.2.2:8000`을 사용해야 함
 - 실제 Android 기기는 Mac과 같은 Wi-Fi에 연결한 뒤 `http://{Mac의_로컬_IP}:8000`을 사용해야 함
-- 현재 Codex 검증 환경에는 Java Runtime이 없어 Android Gradle 빌드는 확인하지 못함
+- Android 릴리스 빌드와 서명 확인 절차는 [Android README](Android/README.md)를 참고함
 
 Android 개발 기본값은 `Android/app/src/main/java/com/fitcommit/app/services/ApiClient.java`에서 관리함.
 

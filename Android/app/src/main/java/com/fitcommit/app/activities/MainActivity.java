@@ -51,7 +51,6 @@ import com.fitcommit.app.views.HomeSchedulePanel;
 import com.fitcommit.app.views.HomeWardrobeBanner;
 import com.fitcommit.app.views.HomeWeatherPanel;
 
-import java.io.File;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -634,14 +633,6 @@ public class MainActivity extends ThemedActivity {
         startActivity(intent);
     }
 
-    /** 홈의 '새 옷 등록': 옷 종류·촬영 방식 선택 없이 바로 카메라를 열고, 촬영 후 종류를 고릅니다. */
-    private void openAddClothingWithCamera() {
-        Intent intent = new Intent(this, AddClothingActivity.class);
-        intent.putExtra(AddClothingActivity.EXTRA_WARDROBE_ID, selectedWardrobeId);
-        intent.putExtra(AddClothingActivity.EXTRA_START_WITH_CAMERA, true);
-        startActivity(intent);
-    }
-
     private void openClothingEditor(ClosetItem item) {
         Intent intent = new Intent(this, AnalysisResultActivity.class);
         intent.putExtra(AnalysisResultActivity.EXTRA_EDIT_MODE, true);
@@ -768,19 +759,6 @@ public class MainActivity extends ThemedActivity {
                 runOnUiThread(() -> UiUtils.toast(this, getString(R.string.item_delete_failed, error.getMessage())));
             }
         }).start();
-    }
-
-    private void deleteLocalClothingImage(String imagePath) {
-        if (imagePath == null || imagePath.trim().isEmpty()) return;
-        try {
-            File file = new File(imagePath);
-            String appFilesPath = getFilesDir().getCanonicalPath() + File.separator;
-            if (file.getCanonicalPath().startsWith(appFilesPath) && file.exists() && !file.delete()) {
-                System.out.println("[MainActivity] Local clothing image cleanup failed: " + imagePath);
-            }
-        } catch (Exception error) {
-            System.out.println("[MainActivity] Local clothing image cleanup failed: " + error.getMessage());
-        }
     }
 
     private boolean matchesAllTokens(String searchable, String[] tokens) {
@@ -1109,7 +1087,7 @@ public class MainActivity extends ThemedActivity {
                 if (profile.photo() != null) {
                     com.fitcommit.app.services.PreviewImages.show(image, profile.photo(), null);
                 } else {
-                    image.setTag(null);
+                    com.fitcommit.app.services.PreviewImages.cancel(image);
                     int padding = dpToPx(17);
                     image.setPadding(padding, padding, padding, padding);
                     image.setImageResource(R.drawable.ic_tab_user);

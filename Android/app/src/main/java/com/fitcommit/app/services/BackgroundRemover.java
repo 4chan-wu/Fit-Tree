@@ -1,5 +1,7 @@
 package com.fitcommit.app.services;
 
+import com.fitcommit.app.BuildConfig;
+import android.util.Log;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -68,7 +70,7 @@ public final class BackgroundRemover {
         }
         String normalizedPath = saveOriginalBitmap(context, loadOrientedBitmap(imagePath, 2000));
         if (!originalFile.getAbsolutePath().equals(normalizedPath) && !originalFile.delete()) {
-            System.out.println("[BackgroundRemover] High-resolution original cleanup failed: " + imagePath);
+            if (BuildConfig.DEBUG) Log.d("BackgroundRemover", "High-resolution original cleanup failed");
         }
         return normalizedPath;
     }

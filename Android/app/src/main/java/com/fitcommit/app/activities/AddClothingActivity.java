@@ -19,13 +19,10 @@ import com.fitcommit.app.utils.UiUtils;
 
 public class AddClothingActivity extends ThemedComponentActivity {
     public static final String EXTRA_WARDROBE_ID = "wardrobeId";
-    /** 홈의 '새 옷 등록'에서 들어올 때 true: 촬영 방식 선택 없이 바로 카메라를 엽니다. */
-    public static final String EXTRA_START_WITH_CAMERA = "startWithCamera";
     private static final int REQUEST_TAKE_PHOTO = 5102;
     private static final int REQUEST_PICK_IMAGE = 5103;
     public static final String EXTRA_RETURN_PHOTO = "returnPhoto";
     private String selectedWardrobeId = "";
-    private boolean startWithCamera;
     private AlertDialog progressDialog;
     private ActivityResultLauncher<Intent> activityResultLauncher;
     private int pendingRequestCode;
@@ -39,11 +36,9 @@ public class AddClothingActivity extends ThemedComponentActivity {
         );
         selectedWardrobeId = getIntent().getStringExtra(EXTRA_WARDROBE_ID);
         if (selectedWardrobeId == null) selectedWardrobeId = "";
-        startWithCamera = getIntent().getBooleanExtra(EXTRA_START_WITH_CAMERA, false);
         pendingRequestCode = savedInstanceState == null ? 0 : savedInstanceState.getInt("pendingRequest");
         if (pendingRequestCode == 0) {
-            if (startWithCamera) openCamera();
-            else showSourceDialog();
+            showSourceDialog();
         }
     }
 
@@ -96,12 +91,7 @@ public class AddClothingActivity extends ThemedComponentActivity {
     private void handleActivityResult(int requestCode, int resultCode, Intent data) {
         pendingRequestCode = 0;
         if (resultCode != Activity.RESULT_OK || data == null) {
-            if (startWithCamera) {
-                // 바로 촬영 모드에서 촬영을 취소하면 원래 화면(홈)으로 돌아갑니다.
-                finish();
-            } else {
-                showSourceDialog();
-            }
+            showSourceDialog();
             return;
         }
 
