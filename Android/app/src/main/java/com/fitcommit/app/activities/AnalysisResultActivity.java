@@ -24,6 +24,7 @@ import com.fitcommit.app.services.ClothingStorage;
 import com.fitcommit.app.services.TokenManager;
 import com.fitcommit.app.services.FashionAiService;
 import com.fitcommit.app.utils.UiUtils;
+import com.fitcommit.app.utils.GarmentColors;
 import com.fitcommit.app.views.ClothingChoices;
 import com.fitcommit.app.services.PreviewImages;
 
@@ -54,7 +55,6 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
     public static final String EXTRA_WARDROBE_ID = "wardrobeId";
 
     private static final String[] CATEGORIES = {"top", "bottom", "outer", "shoes", "hat", "bag", "dress", "accessory"};
-    private static final String[] COLORS = {"black", "white", "gray", "navy", "blue", "brown", "beige", "red", "pink", "green", "yellow", "purple"};
     private ClothingChoices choices;
     private ActivityResultLauncher<Intent> photoLauncher;
     private Bundle restored;
@@ -80,7 +80,10 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_analysis_result);
         clothesBackendService = new ClothesBackendService(this);
-        choices = new ClothingChoices(this);
+        choices = new ClothingChoices(this, () -> {
+            ((EditText) findViewById(R.id.subcategoryEditText)).setText("");
+            updateTypeFields();
+        });
         restored = savedInstanceState;
         photoLauncher = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), response -> {
             if (response.getResultCode() == RESULT_OK && response.getData() != null) {
@@ -114,6 +117,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         findViewById(R.id.resultBackText).setOnClickListener(v -> finish());
         ImageView preview = findViewById(R.id.resultPreviewImage);
         boolean editing = getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false);
+        findViewById(R.id.entryHelp).setVisibility(editing ? View.GONE : View.VISIBLE);
         View change = findViewById(R.id.changePhotoButton);
         if (editing || ApiClient.ENABLE_AI_ANALYSIS) change.setVisibility(View.GONE);
         change.setOnClickListener(v -> photoLauncher.launch(new Intent(this, AddClothingActivity.class)
@@ -132,12 +136,13 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         com.fitcommit.app.services.PreviewImages.execute(() -> {
             if (isFinishing() || isDestroyed()) return;
             String path = editing ? clothesBackendService.resolvePhoto(local, cutout, original) : local;
-            String color = needsSample ? dominantColorName(path) : savedColor;
+            GarmentColors sample = needsSample ? sampleColors(path, backgroundRemoved) : null;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()
                         || !java.util.Objects.equals(accountId, new TokenManager(this).getUserId())) return;
                 if (changingPhoto || !java.util.Objects.equals(imagePath, local)) return;
-                sampledColor = color;
+                sampledColor = sample == null ? savedColor : sample.main;
+                if (!editing && sample != null) choices.setAccent(sample.accent);
                 if (path != null && !path.isEmpty()) {
                     imagePath = path;
                     com.fitcommit.app.services.PreviewImages.show(preview, null, path);
@@ -154,7 +159,20 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
 
     private String sampledColor = "gray";
 
+    private void updateTypeFields() {
+        findViewById(R.id.typeFields).setVisibility(choices.category().isEmpty() ? View.GONE : View.VISIBLE);
+        findViewById(R.id.pickSubtype).setVisibility(choices.typeOptions() == 0 ? View.GONE : View.VISIBLE);
+    }
+
     private void setupStaticForm() {
+        findViewById(R.id.typeFields).setVisibility(View.GONE);
+        findViewById(R.id.pickSubtype).setOnClickListener(v -> {
+            String[] options = getResources().getStringArray(choices.typeOptions());
+            new AlertDialog.Builder(this).setTitle(R.string.entry_subtype)
+                    .setItems(options, (dialog, index) ->
+                            ((EditText) findViewById(R.id.subcategoryEditText)).setText(options[index]))
+                    .show();
+        });
         findViewById(R.id.clothingNameEditText).setEnabled(false);
         findViewById(R.id.editResultButton).setOnClickListener(v -> {
             setDetailsVisible(!detailsVisible);
@@ -373,7 +391,8 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
     private void bindResult(AnalysisResult result) {
         String color = "fallback".equals(result.method) ? sampledColor : valueOrDefault(result.mainColor, sampledColor);
         boolean newManualEntry = !ApiClient.ENABLE_AI_ANALYSIS && !getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false);
-        choices.bind(result.mainCategory, color, false, newManualEntry ? "" : result.season);
+        choices.bind(newManualEntry ? "" : result.mainCategory, color, false, newManualEntry ? "" : result.season);
+        updateTypeFields();
         ((EditText) findViewById(R.id.subcategoryEditText)).setText(result.subcategory);
         ((EditText) findViewById(R.id.styleTagsEditText)).setText(joinTags(result.styleTags));
     }
@@ -404,6 +423,7 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         if (restored == null || !restored.containsKey(EXTRA_COLOR)) return;
         choices.bind(restored.getString(EXTRA_CATEGORY_HINT), restored.getString(EXTRA_COLOR),
                 restored.getBoolean("manualColor"), restored.getString(EXTRA_SEASON));
+        updateTypeFields();
         ((EditText) findViewById(R.id.clothingNameEditText)).setText(restored.getString(EXTRA_NAME));
         ((EditText) findViewById(R.id.subcategoryEditText)).setText(restored.getString("subtype"));
         ((EditText) findViewById(R.id.styleTagsEditText)).setText(restored.getString("tags"));
@@ -418,7 +438,8 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         setLoading(true, getString(R.string.source_preparing));
         String account = new TokenManager(this).getUserId();
         PreviewImages.execute(() -> {
-            String sample = dominantColorName(path);
+            boolean cutout = photo.getBooleanExtra(EXTRA_BACKGROUND_REMOVED, false);
+            GarmentColors sample = sampleColors(path, cutout);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (!java.util.Objects.equals(account, new TokenManager(this).getUserId())) {
@@ -427,15 +448,16 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
                 }
                 imagePath = path;
                 originalImagePath = valueOrDefault(photo.getStringExtra(EXTRA_ORIGINAL_IMAGE_PATH), path);
-                backgroundRemoved = photo.getBooleanExtra(EXTRA_BACKGROUND_REMOVED, false);
+                backgroundRemoved = cutout;
                 PreviewImages.show(findViewById(R.id.resultPreviewImage), null, path);
-                sampledColor = sample;
+                sampledColor = sample.main;
+                choices.setAccent(sample.accent);
                 if (result == null) {
                     result = AnalysisResult.fallback(categoryHint);
                     bindResult(result);
                     restoreDraft();
                 }
-                choices.updateSample(sample);
+                choices.updateSample(sample.main);
                 changingPhoto = false;
                 setLoading(false, "");
             });
@@ -457,9 +479,19 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         }
         String category = choices.category();
         String enteredName = textOf(R.id.clothingNameEditText).trim();
-        String name = enteredName.isEmpty() || isGeneratedDefaultName(enteredName)
-                ? defaultNameFor(category) : enteredName;
         String subcategory = textOf(R.id.subcategoryEditText).trim();
+        boolean editing = getIntent().getBooleanExtra(EXTRA_EDIT_MODE, false);
+        int missing = choices.missingField(subcategory);
+        if (!editing && missing != 0) {
+            UiUtils.toast(this, getString(missing));
+            View field = findViewById(missing == R.string.entry_missing_category ? R.id.categoryGrid
+                    : missing == R.string.entry_missing_type ? R.id.subcategoryEditText
+                    : missing == R.string.entry_missing_season ? R.id.seasonGroup : R.id.colorGrid);
+            field.requestRectangleOnScreen(new android.graphics.Rect(0, 0, field.getWidth(), field.getHeight()));
+            return;
+        }
+        String name = enteredName.isEmpty() || (editing && isGeneratedDefaultName(enteredName))
+                ? valueOrDefault(subcategory, defaultNameFor(category)) : enteredName;
         String color = choices.color();
         String styleTags = textOf(R.id.styleTagsEditText).trim().replace('，', ',').replace('#', ',');
         String season = choices.season();
@@ -665,53 +697,19 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         ));
     }
 
-    private static String dominantColorName(String imagePath) {
+    private static GarmentColors sampleColors(String path, boolean cutout) {
         try {
-            Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(imagePath, 128);
-            if (bitmap == null) {
-                return "gray";
+            Bitmap bitmap = BackgroundRemover.loadOrientedBitmap(path, 128);
+            try {
+                int width = bitmap.getWidth(), height = bitmap.getHeight();
+                int[] pixels = new int[width * height];
+                bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+                return GarmentColors.sample(pixels, width, height, cutout);
+            } finally {
+                bitmap.recycle();
             }
-            Bitmap scaled = Bitmap.createScaledBitmap(bitmap, 64, 64, true);
-            long redTotal = 0;
-            long greenTotal = 0;
-            long blueTotal = 0;
-            long alphaTotal = 0;
-            for (int y = 0; y < scaled.getHeight(); y++) {
-                for (int x = 0; x < scaled.getWidth(); x++) {
-                    int pixel = scaled.getPixel(x, y);
-                    int alpha = android.graphics.Color.alpha(pixel);
-                    if (alpha < 32) continue;
-                    redTotal += (long) android.graphics.Color.red(pixel) * alpha;
-                    greenTotal += (long) android.graphics.Color.green(pixel) * alpha;
-                    blueTotal += (long) android.graphics.Color.blue(pixel) * alpha;
-                    alphaTotal += alpha;
-                }
-            }
-            if (scaled != bitmap) scaled.recycle();
-            bitmap.recycle();
-            if (alphaTotal == 0) return "gray";
-            int red = (int) (redTotal / alphaTotal);
-            int green = (int) (greenTotal / alphaTotal);
-            int blue = (int) (blueTotal / alphaTotal);
-            String bestName = "gray";
-            double bestDistance = Double.MAX_VALUE;
-            int[][] values = {
-                    {20, 20, 20}, {245, 245, 245}, {140, 140, 140}, {20, 35, 90},
-                    {50, 100, 210}, {120, 80, 50}, {210, 190, 150}, {220, 40, 40},
-                    {230, 130, 170}, {50, 150, 80}, {230, 210, 50}, {130, 80, 180}
-            };
-            for (int i = 0; i < COLORS.length; i++) {
-                double distance = Math.pow(red - values[i][0], 2)
-                        + Math.pow(green - values[i][1], 2)
-                        + Math.pow(blue - values[i][2], 2);
-                if (distance < bestDistance) {
-                    bestDistance = distance;
-                    bestName = COLORS[i];
-                }
-            }
-            return bestName;
         } catch (Exception ignored) {
-            return "gray";
+            return GarmentColors.DEFAULT;
         }
     }
 
@@ -759,6 +757,9 @@ public class AnalysisResultActivity extends ThemedComponentActivity {
         findViewById(R.id.saveResultButton).setEnabled(!loading && wardrobesReady);
         findViewById(R.id.editResultButton).setEnabled(!loading);
         choices.setEnabled(!loading);
+        findViewById(R.id.pickSubtype).setEnabled(!loading);
+        findViewById(R.id.subcategoryEditText).setEnabled(!loading);
+        findViewById(R.id.styleTagsEditText).setEnabled(!loading);
         findViewById(R.id.clothingNameEditText).setEnabled(!loading);
         findViewById(R.id.changePhotoButton).setEnabled(!loading);
         findViewById(R.id.deleteResultButton).setEnabled(!loading);

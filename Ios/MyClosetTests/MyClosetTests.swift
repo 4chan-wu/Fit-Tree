@@ -185,3 +185,59 @@ extension ClosetRegistrationTests {
         #expect(sample == "orange")
     }
 }
+
+extension ClosetRegistrationTests {
+    @Test func requiredRegistrationFieldsAndName() {
+        var draft = ClosetRegistrationDetails()
+        draft.subtype = "  "
+        draft.seasons = [.summer]
+        #expect(draft.missingField(category: "top", color: "white") != nil)
+        draft.subtype = "  반팔티  "
+        #expect(draft.missingField(category: "", color: "white") != nil)
+        #expect(draft.missingField(category: "top", color: "") != nil)
+        #expect(draft.missingField(category: "top", color: "white") == nil)
+        #expect(draft.displayName == "반팔티")
+        draft.name = "  여행 티셔츠 "
+        #expect(draft.displayName == "여행 티셔츠")
+        draft.seasons.removeAll()
+        #expect(draft.missingField(category: "top", color: "white") != nil)
+        for category in ClosetBrowseCategory.allCases {
+            #expect(!category.suggestedTypes.isEmpty)
+        }
+    }
+}
+
+extension ClosetRegistrationTests {
+    @Test func foregroundPaletteSeparatesAccentAndIgnoresEdges() async throws {
+        let bounds = CGRect(x: 0, y: 0, width: 128, height: 128)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(bounds: bounds, format: format)
+        let image = renderer.image { context in
+            UIColor.green.withAlphaComponent(0.4).setFill()
+            context.fill(bounds)
+            UIColor.black.setFill()
+            context.fill(CGRect(x: 32, y: 32, width: 64, height: 64))
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 40, y: 40, width: 16, height: 16))
+        }
+        let colors = try #require(image.sampleGarmentColors())
+        #expect(colors.main == "black")
+        #expect(colors.accent == "red")
+        #expect(colors.coverage == 0.25)
+        let cutout = renderer.image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 30, y: 30, width: 68, height: 68))
+            UIColor.blue.setFill()
+            context.fill(CGRect(x: 40, y: 40, width: 16, height: 16))
+        }
+        let imported = await cutout.registrationColors()
+        #expect(imported.main == "white")
+        #expect(imported.accent == "blue")
+        #expect(renderer.image { _ in }.sampleGarmentColors() == nil)
+        var histogram = GarmentHistogram()
+        for _ in 0..<99 { histogram.add(245, 245, 245) }
+        histogram.add(20, 20, 20)
+        #expect(histogram.result(area: 100, allowAccent: true)?.accent == nil)
+    }
+}

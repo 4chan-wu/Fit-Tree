@@ -34,9 +34,12 @@ public final class ClothingChoices {
     private final Set<String> selectedSeasons = new LinkedHashSet<>();
     private String category = "top", color = "gray";
     private boolean manualColor;
+    private String accent;
     private boolean enabled;
+    private final Runnable onCategoryChanged;
 
-    public ClothingChoices(Activity activity) {
+    public ClothingChoices(Activity activity, Runnable onCategoryChanged) {
+        this.onCategoryChanged = onCategoryChanged;
         this.activity = activity;
         colorLabels = activity.getResources().getStringArray(R.array.clothing_color_labels);
         categories = activity.findViewById(R.id.categoryGrid);
@@ -48,6 +51,32 @@ public final class ClothingChoices {
         grid(categories, labels, CATEGORIES);
         grid(seasons, seasonLabels, SEASONS);
         grid(colors, null, Arrays.copyOf(PALETTE, PALETTE.length + 1));
+    }
+
+    static int missingField(String category, String type, String color, String season) {
+        if (!Arrays.asList(CATEGORIES).contains(category)) return R.string.entry_missing_category;
+        if (type.trim().isEmpty()) return R.string.entry_missing_type;
+        if (color.trim().isEmpty()) return R.string.entry_missing_color;
+        if (season.isEmpty()) return R.string.entry_missing_season;
+        return 0;
+    }
+
+    public int missingField(String type) {
+        return missingField(category, type, color, season());
+    }
+
+    public int typeOptions() {
+        switch (category) {
+            case "top": return R.array.entry_top_types;
+            case "bottom": return R.array.entry_bottom_types;
+            case "outer": return R.array.entry_outer_types;
+            case "shoes": return R.array.entry_shoes_types;
+            case "hat": return R.array.entry_hat_types;
+            case "bag": return R.array.entry_bag_types;
+            case "dress": return R.array.entry_dress_types;
+            case "accessory": return R.array.entry_accessory_types;
+            default: return 0;
+        }
     }
 
     public String category() { return category; }
@@ -64,6 +93,11 @@ public final class ClothingChoices {
         for (String key : SEASONS) {
             if (normalized.contains(key) || normalized.contains("all-season")) selectedSeasons.add(key);
         }
+        refresh();
+    }
+
+    public void setAccent(String value) {
+        accent = value;
         refresh();
     }
 
@@ -123,7 +157,10 @@ public final class ClothingChoices {
 
     private void choose(LinearLayout group, String key) {
         if (group == categories) {
-            category = key;
+            if (!key.equals(category)) {
+                category = key;
+                onCategoryChanged.run();
+            }
         } else if (group == seasons) {
             if (!selectedSeasons.add(key)) selectedSeasons.remove(key);
         } else if (key == null) {
@@ -142,6 +179,14 @@ public final class ClothingChoices {
     }
 
     private void refresh() {
+        TextView hint = activity.findViewById(R.id.entryAccent);
+        if (accent == null || accent.equals(color)) {
+            hint.setVisibility(View.GONE);
+        } else {
+            hint.setVisibility(View.VISIBLE);
+            hint.setText(activity.getString(R.string.entry_accent, label(accent)));
+            hint.setCompoundDrawablesRelativeWithIntrinsicBounds(dot(accent, 16), null, null, null);
+        }
         TextView title = activity.findViewById(R.id.entryColorName);
         title.setText(label(color));
         title.setCompoundDrawablesRelativeWithIntrinsicBounds(dot(color, 16), null, null, null);

@@ -38,22 +38,29 @@
                     android:textColor="@color/fit_text" android:text="@string/entry_photo" />
             </FrameLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
-                <TextView style="@style/ClosetEntryLabel" android:layout_width="wrap_content"
-                    android:layout_marginTop="0dp"
-                    android:text="@string/entry_name"/>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp" android:layout_marginBottom="7dp"
-                    android:textColor="@color/fit_text_secondary" android:textSize="12sp"
-                    android:text="@string/entry_optional"/>
-            </LinearLayout>
-            <EditText android:id="@+id/clothingNameEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
-                android:hint="@string/ui_017" android:imeOptions="actionDone" />
+            <TextView android:id="@+id/entryHelp" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:textSize="14sp" android:textColor="@color/fit_text_secondary" android:text="@string/entry_help"/>
 
             <TextView style="@style/ClosetEntryLabel" android:text="@string/entry_category"/>
             <LinearLayout android:id="@+id/categoryGrid" android:minHeight="103dp" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" />
+
+            <LinearLayout android:id="@+id/typeFields" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView style="@style/ClosetEntryLabel" android:layout_width="0dp"
+                        android:layout_weight="1" android:labelFor="@id/subcategoryEditText"
+                        android:text="@string/entry_subtype"/>
+                    <Button android:id="@+id/pickSubtype" style="@style/FitButton.Base"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:minHeight="48dp" android:text="@string/entry_pick"
+                        android:background="?android:attr/selectableItemBackground" android:textColor="@color/fit_primary_dark"/>
+                </LinearLayout>
+                <EditText android:id="@+id/subcategoryEditText" style="@style/ClosetEntryField"
+                    android:importantForAutofill="no" android:hint="@string/entry_custom" android:imeOptions="actionDone" />
+            </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
@@ -65,6 +72,14 @@
                     android:drawablePadding="6dp" android:textSize="15sp" android:textColor="@color/fit_text"/>
             </LinearLayout>
             <LinearLayout android:id="@+id/colorGrid" android:minHeight="96dp" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical"/>
+
+            <TextView android:id="@+id/entryAccent" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:gravity="center_vertical" android:drawablePadding="8dp" android:visibility="gone"
+                android:textSize="14sp" android:textColor="@color/fit_text_secondary"/>
+            <TextView style="@style/ClosetEntryLabel" android:text="@string/entry_when"/>
+            <LinearLayout android:id="@+id/seasonGroup" android:minHeight="48dp" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical"/>
 
             <TextView style="@style/ClosetEntryLabel" android:labelFor="@id/wardrobeSpinner"
@@ -81,11 +96,19 @@
                 android:paddingEnd="4dp" android:text="@string/entry_details" android:textColor="@color/fit_primary_dark"/>
             <LinearLayout android:id="@+id/detailsContainer" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
-                <TextView style="@style/ClosetEntryLabel" android:layout_marginTop="4dp" android:text="@string/entry_seasons"/>
-                <LinearLayout android:id="@+id/seasonGroup" android:minHeight="48dp" android:layout_width="match_parent"
-                    android:layout_height="wrap_content" android:orientation="vertical"/>
-                <EditText android:id="@+id/subcategoryEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
-                    android:layout_marginTop="12dp" android:hint="@string/entry_type" android:imeOptions="actionNext" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
+                    <TextView style="@style/ClosetEntryLabel" android:layout_width="wrap_content"
+                        android:layout_marginTop="0dp"
+                        android:text="@string/entry_name"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp" android:layout_marginBottom="7dp"
+                        android:textColor="@color/fit_text_secondary" android:textSize="12sp"
+                        android:text="@string/entry_optional"/>
+                </LinearLayout>
+                <EditText android:id="@+id/clothingNameEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
+                    android:hint="@string/ui_017" android:imeOptions="actionDone" />
+
                 <EditText android:id="@+id/styleTagsEditText" style="@style/ClosetEntryField" android:importantForAutofill="no"
                     android:layout_marginTop="10dp" android:hint="@string/entry_style" android:imeOptions="actionDone" />
             </LinearLayout>

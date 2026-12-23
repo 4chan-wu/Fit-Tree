@@ -396,7 +396,6 @@ private struct ClothesUploadView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @State private var analysisState: AnalysisRequestState = .idle
-    @Environment(\.locale) private var locale
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var selectedColor = ""
     @State private var details = ClosetRegistrationDetails()
@@ -404,13 +403,17 @@ private struct ClothesUploadView: View {
     @State private var replacingPhoto = false
     @State private var replacementFailed = false
     @State private var manuallySelectedColor = false
+    @State private var accentColorName: String?
     private let analysisEnabled = BackendClothesService.isAIAnalysisEnabled
     private var saving: Bool {
         if case .loading = analysisState { return true }
         return false
     }
     @State private var imageDataForSaving: Data
-    @State private var selectedCategoryHint = "top"
+    @State private var selectedCategoryHint = ""
+    private var missingField: LocalizedStringKey? {
+        details.missingField(category: selectedCategoryHint, color: selectedColor)
+    }
     @State private var selectedWardrobeSelection = ""
     @State private var serverClothingID: String?
     @State private var backendImagePath: String?
@@ -442,7 +445,7 @@ private struct ClothesUploadView: View {
                                 selectedColor = $0
                                 manuallySelectedColor = true
                             }),
-                            wardrobe: $selectedWardrobeSelection, wardrobes: wardrobes
+                            wardrobe: $selectedWardrobeSelection, wardrobes: wardrobes, accent: accentColorName
                         )
                     case .loading:
                         loadingView
@@ -451,6 +454,7 @@ private struct ClothesUploadView: View {
                     case .success(let analysisResponse):
                         AnalysisResultView(
                             result: analysisResponse.analysis,
+                            initialName: details.displayName,
                             imageData: imageDataForSaving,
                             serverClothingID: serverClothingID,
                             backendImagePath: backendImagePath
@@ -466,11 +470,16 @@ private struct ClothesUploadView: View {
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if case .idle = analysisState {
-                    Button("옷장에 저장") {
-                        Task { await registerClothing() }
+                    VStack(spacing: 6) {
+                        if let missingField {
+                            Text(missingField).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        Button("옷장에 저장") {
+                            Task { await registerClothing() }
+                        }
+                        .buttonStyle(FitPrimaryButtonStyle())
+                        .disabled(missingField != nil || replacingPhoto)
                     }
-                    .buttonStyle(FitPrimaryButtonStyle())
-                    .disabled(selectedColor.isEmpty || replacingPhoto)
                     .padding(.horizontal, FitcommitDesign.horizontalPadding)
                     .padding(.vertical, 10)
                     .fitResponsiveContent()
@@ -504,18 +513,21 @@ private struct ClothesUploadView: View {
                     return
                 }
                 let next = await photo.downsampledInBackground(maxPixelSize: 512)
-                let sample = await next.dominantColorInBackground()
+                let sample = await next.registrationColors()
                 guard !Task.isCancelled else { return }
                 image = next
-                if !manuallySelectedColor { selectedColor = sample }
+                accentColorName = sample.accent
+                if !manuallySelectedColor { selectedColor = sample.main }
             }
             .alert("사진을 불러오지 못했어요", isPresented: $replacementFailed) {
                 Button("확인", role: .cancel) {}
             }
             .task {
-                guard selectedColor.isEmpty else { return }
-                let sample = await image.dominantColorInBackground()
-                if !Task.isCancelled && selectedColor.isEmpty { selectedColor = sample }
+                let original = image
+                let sample = await original.registrationColors()
+                guard !Task.isCancelled, image === original else { return }
+                accentColorName = sample.accent
+                if !manuallySelectedColor { selectedColor = sample.main }
             }
         }
     }
@@ -630,7 +642,7 @@ private struct ClothesUploadView: View {
 
     @MainActor
     private func registerClothing() async {
-        guard !saving, !replacingPhoto, !selectedColor.isEmpty else { return }
+        guard !saving, !replacingPhoto, missingField == nil else { return }
         analysisState = .loading
         do {
             guard let data = await image.imageDataForClosetStorageInBackground(compressionQuality: 0.82),
@@ -655,8 +667,15 @@ private struct ClothesUploadView: View {
             do {
                 let response = try await analysisService.uploadImage(image, categoryHint: selectedCategoryHint)
                 print("[ClothesUploadView] AI analysis succeeded")
-                await markAnalysisCompleted(response.analysis)
-                analysisState = .success(response)
+                let prediction = response.analysis
+                let confirmed = AnalysisResult(
+                    mainCategory: selectedCategoryHint, subcategory: details.itemType,
+                    mainColor: selectedColor, season: details.seasonKeys.joined(separator: "/"),
+                    styleTags: details.styleTags.isEmpty ? prediction.styleTags : details.styleTags,
+                    confidence: prediction.confidence, method: prediction.method, imageURL: prediction.imageURL
+                )
+                await markAnalysisCompleted(confirmed)
+                analysisState = .success(AnalysisResponse(status: response.status, analysis: confirmed))
             } catch {
                 let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 print("[ClothesUploadView] AI analysis failed: \(message)")
@@ -682,14 +701,12 @@ private struct ClothesUploadView: View {
     @MainActor
     private func saveLocalItem() throws {
         guard localItem == nil else { return }
-        let trimmed = details.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let defaultName = AppLanguage.text(Self.defaultName(for: selectedCategoryHint), locale: locale)
         let item = ClosetItem(
             id: UUID(),
-            name: trimmed.isEmpty ? defaultName : trimmed,
+            name: details.displayName,
             category: selectedCategoryHint,
             wardrobeID: normalizedWardrobeID,
-            subcategory: details.subtype.trimmingCharacters(in: .whitespacesAndNewlines),
+            subcategory: details.itemType,
             color: selectedColor,
             season: details.seasonKeys.joined(separator: "/"),
             styleTags: details.styleTags,
@@ -802,7 +819,6 @@ private struct ClothesUploadView: View {
 
     @MainActor
     private func markAnalysisCompleted(_ result: AnalysisResult) async {
-        localItem?.name = result.subcategory.isEmpty ? result.mainCategory : result.subcategory
         localItem?.category = result.mainCategory
         localItem?.subcategory = result.subcategory
         localItem?.color = result.mainColor
@@ -905,28 +921,6 @@ private struct ClothesUploadView: View {
         }
     }
 
-    private static func defaultName(for category: String) -> String {
-        switch category.lowercased() {
-        case "top":
-            return "새로운 상의"
-        case "bottom":
-            return "새로운 하의"
-        case "outer":
-            return "새로운 아우터"
-        case "shoes":
-            return "새로운 신발"
-        case "hat":
-            return "새로운 모자"
-        case "bag":
-            return "새로운 가방"
-        case "dress":
-            return "새로운 원피스"
-        case "accessory":
-            return "새로운 소품"
-        default:
-            return "새로운 옷"
-        }
-    }
 }
 
 private struct ClothingDetailView: View {

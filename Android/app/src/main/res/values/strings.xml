@@ -521,6 +521,73 @@
     <string name="patri_stale">다른 대화가 추가됐어요. 채팅방을 다시 열어주세요.</string>
     <string name="clothing_other_color">기타 색상</string>
     <string name="edit_clothing_title">옷 정보 수정</string>
+    <string name="entry_accent">사진 속 포인트 색상 · %1$s</string>
+    <string name="entry_help">코디 추천에 사용할 카테고리, 세부 종류, 대표 색상, 계절을 확인해 주세요.</string>
+    <string name="entry_pick">목록에서 선택</string>
+    <string name="entry_subtype">세부 종류</string>
+    <string name="entry_custom">직접 입력</string>
+    <string name="entry_when">입기 좋은 계절 (복수 선택)</string>
+    <string name="entry_missing_category">카테고리를 선택해 주세요.</string>
+    <string name="entry_missing_type">세부 종류를 선택하거나 입력해 주세요.</string>
+    <string name="entry_missing_season">계절을 하나 이상 선택해 주세요.</string>
+    <string name="entry_missing_color">대표 색상을 선택해 주세요.</string>
+    <string-array name="entry_top_types">
+        <item>반팔티</item>
+        <item>긴팔티</item>
+        <item>셔츠</item>
+        <item>니트</item>
+        <item>후드티</item>
+        <item>블라우스</item>
+    </string-array>
+    <string-array name="entry_bottom_types">
+        <item>청바지</item>
+        <item>슬랙스</item>
+        <item>면바지</item>
+        <item>반바지</item>
+        <item>스커트</item>
+        <item>조거 팬츠</item>
+    </string-array>
+    <string-array name="entry_outer_types">
+        <item>재킷</item>
+        <item>가디건</item>
+        <item>코트</item>
+        <item>패딩</item>
+        <item>바람막이</item>
+        <item>플리스</item>
+    </string-array>
+    <string-array name="entry_shoes_types">
+        <item>운동화</item>
+        <item>구두</item>
+        <item>로퍼</item>
+        <item>부츠</item>
+        <item>샌들</item>
+    </string-array>
+    <string-array name="entry_hat_types">
+        <item>볼캡</item>
+        <item>비니</item>
+        <item>버킷햇</item>
+        <item>베레모</item>
+    </string-array>
+    <string-array name="entry_bag_types">
+        <item>백팩</item>
+        <item>크로스백</item>
+        <item>숄더백</item>
+        <item>토트백</item>
+    </string-array>
+    <string-array name="entry_dress_types">
+        <item>미니 원피스</item>
+        <item>롱 원피스</item>
+        <item>셔츠 원피스</item>
+        <item>니트 원피스</item>
+    </string-array>
+    <string-array name="entry_accessory_types">
+        <item>벨트</item>
+        <item>목도리</item>
+        <item>장갑</item>
+        <item>선글라스</item>
+        <item>목걸이</item>
+        <item>시계</item>
+    </string-array>
     <string name="entry_title">옷 등록</string>
     <string name="entry_photo">사진 변경</string>
     <string name="entry_color">직접 선택</string>

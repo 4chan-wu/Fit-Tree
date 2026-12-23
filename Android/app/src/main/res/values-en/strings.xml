@@ -519,6 +519,73 @@
     <string name="patri_stale">This chat changed. Reopen it to continue.</string>
     <string name="clothing_other_color">Other color</string>
     <string name="edit_clothing_title">Edit item</string>
+    <string name="entry_accent">Accent color in photo · %1$s</string>
+    <string name="entry_help">Check the category, item type, main color and seasons for outfit suggestions.</string>
+    <string name="entry_pick">Choose from list</string>
+    <string name="entry_subtype">Item type</string>
+    <string name="entry_custom">Enter your own</string>
+    <string name="entry_when">Seasons (select all that apply)</string>
+    <string name="entry_missing_category">Choose a category.</string>
+    <string name="entry_missing_type">Choose or enter an item type.</string>
+    <string name="entry_missing_season">Choose at least one season.</string>
+    <string name="entry_missing_color">Choose a main color.</string>
+    <string-array name="entry_top_types">
+        <item>T-shirt</item>
+        <item>Long sleeve shirt</item>
+        <item>Shirt</item>
+        <item>Sweater</item>
+        <item>Hoodie</item>
+        <item>Blouse</item>
+    </string-array>
+    <string-array name="entry_bottom_types">
+        <item>Jeans</item>
+        <item>Slacks</item>
+        <item>Chinos</item>
+        <item>Shorts</item>
+        <item>Skirt</item>
+        <item>Joggers</item>
+    </string-array>
+    <string-array name="entry_outer_types">
+        <item>Jacket</item>
+        <item>Cardigan</item>
+        <item>Coat</item>
+        <item>Puffer jacket</item>
+        <item>Windbreaker</item>
+        <item>Fleece</item>
+    </string-array>
+    <string-array name="entry_shoes_types">
+        <item>Sneakers</item>
+        <item>Dress shoes</item>
+        <item>Loafers</item>
+        <item>Boots</item>
+        <item>Sandals</item>
+    </string-array>
+    <string-array name="entry_hat_types">
+        <item>Baseball cap</item>
+        <item>Beanie</item>
+        <item>Bucket hat</item>
+        <item>Beret</item>
+    </string-array>
+    <string-array name="entry_bag_types">
+        <item>Backpack</item>
+        <item>Crossbody bag</item>
+        <item>Shoulder bag</item>
+        <item>Tote bag</item>
+    </string-array>
+    <string-array name="entry_dress_types">
+        <item>Mini dress</item>
+        <item>Maxi dress</item>
+        <item>Shirt dress</item>
+        <item>Knit dress</item>
+    </string-array>
+    <string-array name="entry_accessory_types">
+        <item>Belt</item>
+        <item>Scarf</item>
+        <item>Gloves</item>
+        <item>Sunglasses</item>
+        <item>Necklace</item>
+        <item>Watch</item>
+    </string-array>
     <string name="entry_title">Add item</string>
     <string name="entry_photo">Change photo</string>
     <string name="entry_color">Custom color</string>

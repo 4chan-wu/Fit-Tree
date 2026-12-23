@@ -6,6 +6,7 @@ struct AnalysisResultView: View {
     @Environment(\.modelContext) private var modelContext
 
     let result: AnalysisResult
+    private let initialName: String
     let imageData: Data
     let serverClothingID: String?
     let backendImagePath: String?
@@ -24,6 +25,7 @@ struct AnalysisResultView: View {
 
     init(
         result: AnalysisResult,
+        initialName: String? = nil,
         imageData: Data,
         serverClothingID: String? = nil,
         backendImagePath: String? = nil
@@ -32,7 +34,8 @@ struct AnalysisResultView: View {
         self.imageData = imageData
         self.serverClothingID = serverClothingID
         self.backendImagePath = backendImagePath
-        _clothingName = State(initialValue: Self.defaultName(for: result.mainCategory))
+        self.initialName = initialName ?? Self.defaultName(for: result.mainCategory)
+        _clothingName = State(initialValue: self.initialName)
         _selectedCategory = State(initialValue: result.mainCategory)
         _subcategory = State(initialValue: result.subcategory)
         _selectedColor = State(initialValue: result.mainColor)
@@ -194,7 +197,7 @@ struct AnalysisResultView: View {
     }
 
     private func resetFields() {
-        clothingName = Self.defaultName(for: result.mainCategory)
+        clothingName = initialName
         selectedCategory = result.mainCategory
         subcategory = result.subcategory
         selectedColor = result.mainColor

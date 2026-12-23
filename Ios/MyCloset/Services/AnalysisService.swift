@@ -508,55 +508,62 @@ extension UIImage {
     }
 
     func dominantColorInBackground() async -> String {
-        await Task.detached(priority: .userInitiated) { self.fitcommitDominantColorName() }.value
+        await Task.detached(priority: .userInitiated) {
+            self.sampleGarmentColors()?.main ?? "gray"
+        }.value
     }
 
-    nonisolated private func fitcommitDominantColorName() -> String {
-        // UIKit can supply BGRA or extended-range pixels. Request a known RGBA layout
-        // before matching the sample to the wardrobe palette.
+    func registrationColors() async -> GarmentColors {
+        // Imported cutouts already have a mask. Avoid segmenting the garment twice.
+        if let existing = await Task.detached(priority: .userInitiated, operation: {
+            self.sampleGarmentColors(requireTransparency: true)
+        }).value {
+            return existing
+        }
+        // Keep the original for storage. The Vision mask is only for color sampling.
+        let cutout = try? await VisionImageService.shared.removeBackground(from: self)
+        return await Task.detached(priority: .userInitiated) {
+            if let colors = cutout?.sampleGarmentColors(), colors.coverage < 0.98 {
+                return colors
+            }
+            // A failed mask can leave a colored wall or floor in the frame.
+            return self.sampleGarmentColors(centerOnly: true, allowAccent: false)
+                ?? GarmentColors(main: "gray", accent: nil, coverage: 0)
+        }.value
+    }
+
+    nonisolated func sampleGarmentColors(
+        centerOnly: Bool = false, allowAccent: Bool = true, requireTransparency: Bool = false
+    ) -> GarmentColors? {
+        let size = 128
         guard let source = cgImage ?? normalizedForProcessing().cgImage,
               let space = CGColorSpace(name: CGColorSpace.sRGB),
-              let context = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
-                                      bytesPerRow: 4, space: space,
+              let context = CGContext(data: nil, width: size, height: size, bitsPerComponent: 8,
+                                      bytesPerRow: size * 4, space: space,
                                       bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue |
                                           CGImageAlphaInfo.premultipliedLast.rawValue),
-              let data = context.data else { return "gray" }
+              let data = context.data else { return nil }
         context.interpolationQuality = .high
-        context.draw(source, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        context.draw(source, in: CGRect(x: 0, y: 0, width: size, height: size))
         let bytes = data.assumingMemoryBound(to: UInt8.self)
-        guard bytes[3] > 0 else { return "gray" }
-        let scale = 255.0 / Double(bytes[3])
-        let red = Double(bytes[0]) * scale
-        let green = Double(bytes[1]) * scale
-        let blue = Double(bytes[2]) * scale
-        let candidates: [(name: String, rgb: (Double, Double, Double))] = [
-            ("black", (20, 20, 20)),
-            ("white", (245, 245, 245)),
-            ("gray", (140, 140, 140)),
-            ("navy", (20, 35, 90)),
-            ("blue", (50, 100, 210)),
-            ("brown", (120, 80, 50)),
-            ("beige", (210, 190, 150)),
-            ("red", (220, 40, 40)),
-            ("pink", (230, 130, 170)),
-            ("green", (50, 150, 80)),
-            ("yellow", (230, 210, 50)),
-            ("purple", (130, 80, 180)),
-            ("orange", (227, 130, 54)),
-        ]
-
-        return candidates.min { lhs, rhs in
-            squaredDistance(red, green, blue, lhs.rgb) < squaredDistance(red, green, blue, rhs.rgb)
-        }?.name ?? "gray"
-    }
-
-    nonisolated private func squaredDistance(
-        _ red: Double,
-        _ green: Double,
-        _ blue: Double,
-        _ target: (Double, Double, Double)
-    ) -> Double {
-        pow(red - target.0, 2) + pow(green - target.1, 2) + pow(blue - target.2, 2)
+        if requireTransparency {
+            let transparent = stride(from: 3, to: size * size * 4, by: 4).reduce(0) {
+                $0 + (bytes[$1] < 32 ? 1 : 0)
+            }
+            guard transparent * 50 >= size * size else { return nil }
+        }
+        var histogram = GarmentHistogram()
+        let edge = centerOnly ? size / 4 : 0
+        for y in edge..<(size - edge) {
+            for x in edge..<(size - edge) {
+                let i = 4 * (y * size + x)
+                let alpha = Int(bytes[i + 3])
+                guard alpha >= 192 else { continue }
+                histogram.add(Int(bytes[i]) * 255 / alpha, Int(bytes[i + 1]) * 255 / alpha,
+                              Int(bytes[i + 2]) * 255 / alpha)
+            }
+        }
+        return histogram.result(area: (size - 2 * edge) * (size - 2 * edge), allowAccent: allowAccent)
     }
 
     nonisolated private func normalizedForProcessing() -> UIImage {
