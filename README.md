@@ -41,7 +41,7 @@ Supabase
   └─ Storage clothing-images bucket
 ```
 
-AI 서버와 Backend 서버는 분리되어 있음. Backend는 현재 AWS EC2에서 `http://54.180.79.90:8000` 주소로 실행 중임. 앱은 사진과 기본 카테고리를 로컬에 먼저 저장하고, EC2 Backend를 통해 Supabase에 메타데이터를 동기화함. AI 서버는 아직 배포하지 않았고, 현재 팀원 테스트는 AI 분석 비활성화 상태로 저장/조회만 확인함.
+AI 서버와 Backend 서버는 분리되어 있음. Backend는 현재 AWS EC2에서 `http://54.180.79.90:8000` 주소로 실행 중임. 앱은 사진과 옷 이름, 카테고리, 세부 종류, 대표색, 계절을 로컬에 먼저 저장하고, EC2 Backend를 통해 Supabase에 메타데이터를 동기화함. AI 서버는 아직 배포하지 않았고, 현재 팀원 테스트는 AI 분석 비활성화 상태로 저장/조회만 확인함.
 
 ## 폴더 구조
 
@@ -85,18 +85,31 @@ AI 서버와 Backend 서버는 분리되어 있음. Backend는 현재 AWS EC2에
 
 ## 현재 주요 기능
 
-- 사용자가 업로드 전에 큰 카테고리를 선택함
-- 허용 카테고리는 `top`, `bottom`, `outer`, `shoes`, `hat`, `bag`, `dress` 사용함
-- 촬영/업로드 화면은 전신 사진이 아니라 옷 한 벌만 중앙에 두고 찍도록 안내함
+### iOS·Android 옷 등록
+
+- 옷 한 벌을 중앙에 두고 촬영하거나 사진을 선택함
+- 새 옷을 등록할 때 옷 이름, 카테고리, 세부 종류, 대표색, 계절 한 개 이상이 필요함. 스타일 태그는 선택 사항임
+- 옷 이름에 ‘나이키 클럽 오버핏 후드티’처럼 브랜드와 제품명을 함께 입력할 수 있음. 이름이 비어 있으면 대표색과 세부 종류로 만든 추천 이름을 눌러 적용할 수 있음
+- 카테고리는 `top`, `bottom`, `outer`, `shoes`, `hat`, `bag`, `dress`, `accessory` 중 선택함. 세부 종류는 카테고리별 목록에서 고르거나 직접 입력함
+
+### 기기 내 대표색과 포인트색 추출
+
+- iOS는 투명 배경 사진 또는 Vision으로 분리한 옷 영역을 사용하고, Android는 ML Kit으로 배경을 제거한 이미지를 사용함
+- 불투명한 픽셀을 OKLab 색공간에서 밝기, 채도, 색상에 따라 13가지 색상군으로 분류함. 대표색은 자동으로 선택하고 사용자가 바꿀 수 있음
+- 포인트색은 검은 윤곽선보다 뚜렷한 유채색 무늬를 우선함. 기본 면적 기준은 옷의 2%이며, 같은 유채색이 축소 이미지에서 2×2픽셀 이상 붙어 있으면 0.5%부터 후보로 고려함
+- 대표색은 저장하고 포인트색은 등록 화면에만 표시함. 배경 제거에 실패해 원본으로 진행하면 사진 중앙에서 대표색만 추정함
+- 색상 추출에 AI 서버나 별도 분류 모델은 필요하지 않음. 기기용 MobileNet 도입은 [색상 검증 및 후속 계획](docs/garment-color-validation.md)에 정리함
+
+### 저장과 동기화
+
 - AI 분석 성공은 저장의 필수 조건이 아님
 - 서버/Supabase 저장 성공도 로컬 저장의 필수 조건이 아님
 - 앱은 AI 분석과 서버 동기화 전에 SwiftData 또는 `ClothingStorage`에 먼저 저장함
-- 최초 로컬 데이터는 `sync_status=pending_sync`, `analysis_status=pending`, `needs_analysis=true` 상태임
+- 서버 동기화 상태와 AI 분석 상태는 별도로 관리함
 - AI 서버가 없어도 사용자는 카테고리, 세부 종류, 대표 색상, 계절을 직접 수정할 수 있음
 - 직접 수정한 값은 Backend `PUT /clothes/{clothing_id}`로 Supabase에 반영해야 함
 - 수동 수정은 `analysis_method=manual`을 사용하고, AI 분석 완료를 의미하지 않으므로 `analysis_status=pending`을 유지할 수 있음
-- 대표색 추출은 iOS/Android 로컬 이미지 처리 기반 추천값이며 사용자가 직접 바꿀 수 있음
-- 배경 제거는 저장 필수 조건이 아니며 원본 사진 저장을 우선하고 향후 선택 기능으로 분리함
+- 배경 제거에 실패해도 원본 사진으로 등록할 수 있음
 - 원본 이미지는 기존 Storage 경로 `{user_id}/{main_category}/{filename}.jpg`에 저장함
 - 배경 제거 이미지는 선택적으로 `{user_id}/{main_category}/background_removed/{filename}.png`에 저장함
 - 배경 제거 실패 시에도 원본 이미지와 `clothes` row는 유지함
@@ -106,7 +119,7 @@ AI 서버와 Backend 서버는 분리되어 있음. Backend는 현재 AWS EC2에
 - Storage 업로드 실패 시에도 등록은 계속 진행하고 `local://` 또는 앱 내부 경로를 fallback으로 저장함
 - Backend 저장 성공 시 로컬 데이터에 `remote_id`를 저장하고 `sync_status=synced`로 업데이트함
 - Backend 저장 실패 시 로컬 데이터는 유지하고 `sync_status=sync_failed`, `sync_error`를 저장함
-- `ENABLE_AI_ANALYSIS=false`이면 앱은 AI 서버 `/predict`를 호출하지 않고 `analysis_status=pending` 상태로 저장만 함
+- `ENABLE_AI_ANALYSIS=false`이면 앱은 AI 서버 `/predict`를 호출하지 않고 사용자가 확인한 정보로 저장함
 - `ENABLE_AI_ANALYSIS=true`이면 저장 후 AI 서버 `/predict`로 `file`과 `category_hint`를 multipart로 전송함
 - AI 성공 시 앱은 Backend `PUT /clothes/{clothing_id}`로 `analysis_status=completed`, `needs_analysis=false`, `analyzed_at`과 분석 결과를 업데이트함
 - AI 실패 시 앱은 같은 row를 유지하고 `analysis_status=failed`, `needs_analysis=true`, `analysis_error`를 저장함
@@ -638,7 +651,7 @@ curl -X PUT "http://54.180.79.90:8000/clothes/{clothing_id}?user_id=45482f0f-42d
 2. AI 서버는 실행하지 않아도 됨
 3. iOS 시뮬레이터에서 옷 추가를 진행함
 4. EC2 Backend에 `POST /clothes` 요청이 성공하는지 확인함
-5. Supabase `public.clothes` 테이블에 `analysis_status=pending`, `needs_analysis=true` row가 생성되는지 확인함
+5. Supabase `public.clothes` 테이블에 입력한 옷 이름, 세부 종류, 대표색, 계절이 저장되는지 확인함
 6. 앱 옷장 목록에 저장된 item이 표시되는지 확인함
 7. AI 분석은 `ENABLE_AI_ANALYSIS=true`로 바꾼 뒤 별도로 실행함
 8. 로컬 Android 에뮬레이터 테스트 시 Backend 주소는 `http://10.0.2.2:8000`을 사용할 수 있음
