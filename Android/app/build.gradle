@@ -82,7 +82,7 @@ android {
         applicationId "intellispace.Fittree"
         minSdk 24
         targetSdk 36
-        versionCode 3
+        versionCode 4
         versionName "1.1.1"
 
         buildConfigField "String", "SUPABASE_URL", "\"${supabaseValue('SUPABASE_URL', 'https://iuplvspexcgvhonqgfag.supabase.co')}\""
