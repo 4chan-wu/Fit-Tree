@@ -196,9 +196,7 @@ enum BackendClothesService {
         imageData: Data,
         userID: String,
         mainCategory: String,
-        imageType: String = "original",
-        fileName: String? = nil,
-        mimeType: String = "image/jpeg"
+        cutout: Bool = false
     ) async throws -> BackendClothesUploadResponse {
         guard let storageURL = SupabaseConfiguration.storageURL,
               let token = try await AuthenticationManager.shared.validAccessToken(),
@@ -206,7 +204,9 @@ enum BackendClothesService {
             throw URLError(.badURL)
         }
         let category = mainCategory.replacingOccurrences(of: "[^A-Za-z0-9_-]", with: "_", options: .regularExpression)
-        let objectPath = "\(userID)/\(category.isEmpty ? "uncategorized" : category)/\(UUID().uuidString).jpg"
+        let filename = cutout ? "background_removed/\(UUID().uuidString).png" : "\(UUID().uuidString).jpg"
+        let objectPath = "\(userID)/\(category.isEmpty ? "uncategorized" : category)/\(filename)"
+        let mimeType = cutout ? "image/png" : "image/jpeg"
         let bucket = SupabaseConfiguration.clothingBucket
         var request = URLRequest(url: storageURL.appending(path: "object/\(bucket)/\(objectPath)"))
         request.httpMethod = "POST"
@@ -215,7 +215,7 @@ enum BackendClothesService {
         request.setValue(mimeType, forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("false", forHTTPHeaderField: "x-upsert")
-        let uploadData = imageType == "original" ? await Task.detached { optimizedJPEG(imageData) }.value : imageData
+        let uploadData = cutout ? imageData : await Task.detached { optimizedJPEG(imageData) }.value
         guard uploadData.count <= 2 * 1024 * 1024 else { throw URLError(.dataLengthExceedsMaximum) }
         request.httpBody = uploadData
 

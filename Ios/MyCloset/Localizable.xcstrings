@@ -1,1093 +1,28 @@
 {
   "sourceLanguage" : "ko",
   "strings" : {
-    "저장 상태 확인" : {
+    "배경 제거 완료" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Save status"
+            "value" : "Background removed"
           }
         }
       }
     },
-    "수정 내용은 기기에 저장했어요. 서버 동기화에 실패했으니 수정 완료를 다시 눌러 주세요." : {
+    "배경을 분리하지 못해 원본 사진을 사용해요." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your changes are saved on this device. Sync failed. Tap Done again to retry."
+            "value" : "Couldn’t remove the background. Using the original photo."
           }
         }
       }
     },
-    "서버에 반영했지만 기기의 동기화 상태를 저장하지 못했어요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server saved your changes, but this device could not save the sync status."
-          }
-        }
-      }
-    },
-    "브랜드와 제품명을 함께 적으면 옷장에서 검색하기 쉬워요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Include the brand and product name to find it easily in your closet."
-          }
-        }
-      }
-    },
-    "필수 입력" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Required"
-          }
-        }
-      }
-    },
-    "예) 나이키 클럽 오버핏 후드티" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "e.g. Nike Club oversized hoodie"
-          }
-        }
-      }
-    },
-    "옷 이름을 입력하거나 추천 이름을 선택해 주세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter an item name or use the suggested name."
-          }
-        }
-      }
-    },
-    "스타일 태그 추가" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add style tags"
-          }
-        }
-      }
-    },
-    "스타일 태그 접기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide style tags"
-          }
-        }
-      }
-    },
-    "추천 이름 사용" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use suggested name"
-          }
-        }
-      }
-    },
-    "사진 속 포인트 색상" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accent color in photo"
-          }
-        }
-      }
-    },
-    "목록에서 선택" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose from list"
-          }
-        }
-      }
-    },
-    "직접 입력" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enter your own"
-          }
-        }
-      }
-    },
-    "입기 좋은 계절 (복수 선택)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seasons (select all that apply)"
-          }
-        }
-      }
-    },
-    "카테고리를 선택해 주세요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a category."
-          }
-        }
-      }
-    },
-    "세부 종류를 선택하거나 입력해 주세요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose or enter an item type."
-          }
-        }
-      }
-    },
-    "계절을 하나 이상 선택해 주세요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose at least one season."
-          }
-        }
-      }
-    },
-    "대표 색상을 선택해 주세요." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a main color."
-          }
-        }
-      }
-    },
-    "반팔티" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "T-shirt"
-          }
-        }
-      }
-    },
-    "긴팔티" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Long sleeve shirt"
-          }
-        }
-      }
-    },
-    "셔츠" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shirt"
-          }
-        }
-      }
-    },
-    "니트" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sweater"
-          }
-        }
-      }
-    },
-    "후드티" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoodie"
-          }
-        }
-      }
-    },
-    "블라우스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blouse"
-          }
-        }
-      }
-    },
-    "청바지" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jeans"
-          }
-        }
-      }
-    },
-    "슬랙스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slacks"
-          }
-        }
-      }
-    },
-    "면바지" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chinos"
-          }
-        }
-      }
-    },
-    "반바지" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shorts"
-          }
-        }
-      }
-    },
-    "스커트" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skirt"
-          }
-        }
-      }
-    },
-    "조거 팬츠" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Joggers"
-          }
-        }
-      }
-    },
-    "재킷" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jacket"
-          }
-        }
-      }
-    },
-    "가디건" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cardigan"
-          }
-        }
-      }
-    },
-    "코트" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Coat"
-          }
-        }
-      }
-    },
-    "패딩" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Puffer jacket"
-          }
-        }
-      }
-    },
-    "바람막이" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Windbreaker"
-          }
-        }
-      }
-    },
-    "플리스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fleece"
-          }
-        }
-      }
-    },
-    "운동화" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sneakers"
-          }
-        }
-      }
-    },
-    "구두" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dress shoes"
-          }
-        }
-      }
-    },
-    "로퍼" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loafers"
-          }
-        }
-      }
-    },
-    "부츠" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Boots"
-          }
-        }
-      }
-    },
-    "샌들" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sandals"
-          }
-        }
-      }
-    },
-    "볼캡" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Baseball cap"
-          }
-        }
-      }
-    },
-    "비니" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beanie"
-          }
-        }
-      }
-    },
-    "버킷햇" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bucket hat"
-          }
-        }
-      }
-    },
-    "베레모" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beret"
-          }
-        }
-      }
-    },
-    "백팩" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backpack"
-          }
-        }
-      }
-    },
-    "크로스백" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Crossbody bag"
-          }
-        }
-      }
-    },
-    "숄더백" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shoulder bag"
-          }
-        }
-      }
-    },
-    "토트백" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tote bag"
-          }
-        }
-      }
-    },
-    "미니 원피스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mini dress"
-          }
-        }
-      }
-    },
-    "롱 원피스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Maxi dress"
-          }
-        }
-      }
-    },
-    "셔츠 원피스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shirt dress"
-          }
-        }
-      }
-    },
-    "니트 원피스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Knit dress"
-          }
-        }
-      }
-    },
-    "벨트" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Belt"
-          }
-        }
-      }
-    },
-    "목도리" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scarf"
-          }
-        }
-      }
-    },
-    "장갑" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gloves"
-          }
-        }
-      }
-    },
-    "선글라스" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sunglasses"
-          }
-        }
-      }
-    },
-    "목걸이" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Necklace"
-          }
-        }
-      }
-    },
-    "시계" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch"
-          }
-        }
-      }
-    },
-    "옷 등록" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add item"
-          }
-        }
-      }
-    },
-    "등록할 옷 사진" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Item photo"
-          }
-        }
-      }
-    },
-    "사진을 불러오지 못했어요" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t load the photo"
-          }
-        }
-      }
-    },
-    "새로운 소품" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New accessory"
-          }
-        }
-      }
-    },
-    "선택 입력" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Optional"
-          }
-        }
-      }
-    },
-    "예) 네이비 오버핏 반팔티" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "e.g. Navy oversized tee"
-          }
-        }
-      }
-    },
-    "상세 정보 접기" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide details"
-          }
-        }
-      }
-    },
-    "상세 정보 추가" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add details"
-          }
-        }
-      }
-    },
-    "계절 · 종류 · 스타일" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Season, type, style"
-          }
-        }
-      }
-    },
-    "입기 좋은 계절" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seasons"
-          }
-        }
-      }
-    },
-    "세부 종류 (예) 반팔티" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Item type, e.g. T-shirt"
-          }
-        }
-      }
-    },
-    "스타일 태그 (예) 캐주얼, 미니멀" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Style tags, e.g. casual, minimal"
-          }
-        }
-      }
-    },
-    "블랙" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Black"
-          }
-        }
-      }
-    },
-    "화이트" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "White"
-          }
-        }
-      }
-    },
-    "그레이" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gray"
-          }
-        }
-      }
-    },
-    "네이비" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Navy"
-          }
-        }
-      }
-    },
-    "블루" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blue"
-          }
-        }
-      }
-    },
-    "브라운" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brown"
-          }
-        }
-      }
-    },
-    "베이지" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beige"
-          }
-        }
-      }
-    },
-    "레드" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Red"
-          }
-        }
-      }
-    },
-    "핑크" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pink"
-          }
-        }
-      }
-    },
-    "그린" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Green"
-          }
-        }
-      }
-    },
-    "옐로" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yellow"
-          }
-        }
-      }
-    },
-    "퍼플" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purple"
-          }
-        }
-      }
-    },
-    "오렌지" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orange"
-          }
-        }
-      }
-    },
-    "기타 색상" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other color"
-          }
-        }
-      }
-    },
-    "직접 선택" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom"
-          }
-        }
-      }
-    },
-    "펼쳐짐" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Expanded"
-          }
-        }
-      }
-    },
-    "접힘" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collapsed"
-          }
-        }
-      }
-    },
-    "내 옷을 한눈에" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your wardrobe at a glance"
-          }
-        }
-      }
-    },
-    "옷장에 저장" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save to wardrobe"
-          }
-        }
-      }
-    },
-    "옷장에 저장하고 있어요" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saving to your wardrobe…"
-          }
-        }
-      }
-    },
-    "옷 이름 (선택)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Item name (optional)"
-          }
-        }
-      }
-    },
-    "사진을 준비할 수 없어요. 다른 사진을 선택해 주세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose another photo and try again."
-          }
-        }
-      }
-    },
-    "이 기기에 저장했어요. 다른 기기에서는 사진이 보이지 않을 수 있어요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved on this device. The photo may not appear on other devices."
-          }
-        }
-      }
-    },
-    "옷은 저장했어요. 상세 정보는 옷장에서 수정할 수 있어요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Item saved. You can edit its details in your wardrobe."
-          }
-        }
-      }
-    },
-    "옷을 저장하지 못했어요. 다시 시도해 주세요." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t save this item. Please try again."
-          }
-        }
-      }
-    },
-    "새로운 상의" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New top"
-          }
-        }
-      }
-    },
-    "새로운 하의" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New bottom"
-          }
-        }
-      }
-    },
-    "새로운 아우터" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New outerwear"
-          }
-        }
-      }
-    },
-    "새로운 신발" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New shoes"
-          }
-        }
-      }
-    },
-    "새로운 모자" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New hat"
-          }
-        }
-      }
-    },
-    "새로운 가방" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New bag"
-          }
-        }
-      }
-    },
-    "새로운 원피스" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New dress"
-          }
-        }
-      }
-    },
-    "새로운 옷" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New item"
-          }
-        }
-      }
+    "" : {
+
     },
     "@가 포함된 이메일을 입력해주세요." : {
       "localizations" : {
@@ -1180,6 +115,7 @@
       }
     },
     "AI 서버가 꺼져 있어도 Backend 저장은 먼저 진행됩니다." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1223,24 +159,12 @@
       }
     },
     "AI가 옷을 분석해요" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Let AI sort your clothes"
-          }
-        }
-      }
-    },
-    "Apple Weather" : {
-
-    },
-    "날씨 데이터 출처" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Weather data sources"
           }
         }
       }
@@ -1267,6 +191,7 @@
       }
     },
     "Backend /clothes 저장을 먼저 완료하고, AI 분석은 설정에 따라 후처리로 진행합니다." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1300,6 +225,7 @@
 
     },
     "HEX 색상" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1315,6 +241,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "LiDAR Isn’t Available on This Device"
+          }
+        }
+      }
+    },
+    "가디건" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cardigan"
           }
         }
       }
@@ -1484,6 +421,28 @@
         }
       }
     },
+    "계절 · 종류 · 스타일" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season, type, style"
+          }
+        }
+      }
+    },
+    "계절을 하나 이상 선택해 주세요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least one season."
+          }
+        }
+      }
+    },
     "계정 삭제" : {
       "localizations" : {
         "en" : {
@@ -1627,6 +586,17 @@
         }
       }
     },
+    "구두" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dress shoes"
+          }
+        }
+      }
+    },
     "구름 조금" : {
       "localizations" : {
         "en" : {
@@ -1643,6 +613,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allow access"
+          }
+        }
+      }
+    },
+    "그레이" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gray"
+          }
+        }
+      }
+    },
+    "그린" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Green"
           }
         }
       }
@@ -1757,6 +749,28 @@
         }
       }
     },
+    "기타 색상" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other color"
+          }
+        }
+      }
+    },
+    "긴팔티" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long sleeve shirt"
+          }
+        }
+      }
+    },
     "깔끔하게" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1775,6 +789,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "My Space & Body"
+          }
+        }
+      }
+    },
+    "날씨 데이터 출처" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weather data sources"
           }
         }
       }
@@ -1858,6 +882,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your wardrobe is empty"
+          }
+        }
+      }
+    },
+    "내 옷을 한눈에" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your wardrobe at a glance"
           }
         }
       }
@@ -2018,6 +1052,17 @@
         }
       }
     },
+    "네이비" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navy"
+          }
+        }
+      }
+    },
     "뇌우" : {
       "localizations" : {
         "en" : {
@@ -2044,6 +1089,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Snow or sleet is falling. Watch for slippery surfaces."
+          }
+        }
+      }
+    },
+    "니트" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sweater"
+          }
+        }
+      }
+    },
+    "니트 원피스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knit dress"
           }
         }
       }
@@ -2192,11 +1259,23 @@
       }
     },
     "대표 색상 HEX" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Primary Color HEX"
+          }
+        }
+      }
+    },
+    "대표 색상을 선택해 주세요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a main color."
           }
         }
       }
@@ -2305,12 +1384,33 @@
         }
       }
     },
+    "등록할 옷 사진" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item photo"
+          }
+        }
+      }
+    },
     "라이트" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Light"
+          }
+        }
+      }
+    },
+    "레드" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Red"
           }
         }
       }
@@ -2331,6 +1431,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Please check your sign-in and try again."
+          }
+        }
+      }
+    },
+    "로퍼" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loafers"
+          }
+        }
+      }
+    },
+    "롱 원피스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maxi dress"
           }
         }
       }
@@ -2396,6 +1518,17 @@
         }
       }
     },
+    "면바지" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinos"
+          }
+        }
+      }
+    },
     "모든 계절" : {
       "localizations" : {
         "en" : {
@@ -2427,6 +1560,39 @@
         }
       }
     },
+    "목걸이" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necklace"
+          }
+        }
+      }
+    },
+    "목도리" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarf"
+          }
+        }
+      }
+    },
+    "목록에서 선택" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from list"
+          }
+        }
+      }
+    },
     "몸무게(kg)" : {
       "localizations" : {
         "en" : {
@@ -2443,6 +1609,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use letters and spaces only."
+          }
+        }
+      }
+    },
+    "미니 원피스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini dress"
           }
         }
       }
@@ -2464,6 +1641,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windy"
+          }
+        }
+      }
+    },
+    "바람막이" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windbreaker"
+          }
+        }
+      }
+    },
+    "반바지" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorts"
+          }
+        }
+      }
+    },
+    "반팔티" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T-shirt"
           }
         }
       }
@@ -2509,11 +1719,78 @@
       }
     },
     "배경은 단순할수록 분석 정확도가 높아집니다." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "A plain background improves analysis accuracy."
+          }
+        }
+      }
+    },
+    "백팩" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backpack"
+          }
+        }
+      }
+    },
+    "버킷햇" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bucket hat"
+          }
+        }
+      }
+    },
+    "베레모" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beret"
+          }
+        }
+      }
+    },
+    "베이지" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beige"
+          }
+        }
+      }
+    },
+    "벨트" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belt"
+          }
+        }
+      }
+    },
+    "볼캡" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baseball cap"
           }
         }
       }
@@ -2549,6 +1826,17 @@
         }
       }
     },
+    "부츠" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boots"
+          }
+        }
+      }
+    },
     "분석 대기" : {
       "localizations" : {
         "en" : {
@@ -2575,6 +1863,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Analysis failed"
+          }
+        }
+      }
+    },
+    "브라운" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brown"
+          }
+        }
+      }
+    },
+    "브랜드와 제품명을 함께 적으면 옷장에서 검색하기 쉬워요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include the brand and product name to find it easily in your closet."
+          }
+        }
+      }
+    },
+    "블라우스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blouse"
+          }
+        }
+      }
+    },
+    "블랙" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black"
+          }
+        }
+      }
+    },
+    "블루" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue"
           }
         }
       }
@@ -2606,6 +1948,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It’s raining. Take an umbrella if you’re heading out."
+          }
+        }
+      }
+    },
+    "비니" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beanie"
           }
         }
       }
@@ -2691,6 +2044,16 @@
         }
       }
     },
+    "사진 속 포인트 색상" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accent color in photo"
+          }
+        }
+      }
+    },
     "사진 제거" : {
       "localizations" : {
         "en" : {
@@ -2743,11 +2106,22 @@
       }
     },
     "사진과 기본 카테고리는 기기 옷장에 남아 있어 닫은 뒤에도 확인할 수 있습니다." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The photo and basic category stay in your wardrobe on this device when you close this screen."
+          }
+        }
+      }
+    },
+    "사진을 불러오지 못했어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load the photo"
           }
         }
       }
@@ -2758,6 +2132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not load the photo. Please choose another."
+          }
+        }
+      }
+    },
+    "사진을 준비할 수 없어요. 다른 사진을 선택해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another photo and try again."
           }
         }
       }
@@ -2833,6 +2217,28 @@
         }
       }
     },
+    "상세 정보 접기" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide details"
+          }
+        }
+      }
+    },
+    "상세 정보 추가" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add details"
+          }
+        }
+      }
+    },
     "상의" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2895,6 +2301,50 @@
         }
       }
     },
+    "새로운 가방" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New bag"
+          }
+        }
+      }
+    },
+    "새로운 모자" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New hat"
+          }
+        }
+      }
+    },
+    "새로운 상의" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New top"
+          }
+        }
+      }
+    },
+    "새로운 소품" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New accessory"
+          }
+        }
+      }
+    },
     "새로운 스캔 시작하기" : {
       "localizations" : {
         "en" : {
@@ -2905,12 +2355,79 @@
         }
       }
     },
+    "새로운 신발" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New shoes"
+          }
+        }
+      }
+    },
+    "새로운 아우터" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New outerwear"
+          }
+        }
+      }
+    },
+    "새로운 옷" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New item"
+          }
+        }
+      }
+    },
+    "새로운 원피스" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New dress"
+          }
+        }
+      }
+    },
+    "새로운 하의" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New bottom"
+          }
+        }
+      }
+    },
     "색상" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Color"
+          }
+        }
+      }
+    },
+    "샌들" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sandals"
           }
         }
       }
@@ -2937,6 +2454,16 @@
         }
       }
     },
+    "서버에 반영했지만 기기의 동기화 상태를 저장하지 못했어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server saved your changes, but this device could not save the sync status."
+          }
+        }
+      }
+    },
     "서비스 연동" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2944,6 +2471,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connected services"
+          }
+        }
+      }
+    },
+    "선글라스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunglasses"
+          }
+        }
+      }
+    },
+    "선택 입력" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
           }
         }
       }
@@ -2970,6 +2518,7 @@
       }
     },
     "선택한 카테고리는 서버 저장 시 main_category로 저장됩니다." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3049,6 +2598,50 @@
         }
       }
     },
+    "세부 종류 (예) 반팔티" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item type, e.g. T-shirt"
+          }
+        }
+      }
+    },
+    "세부 종류를 선택하거나 입력해 주세요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose or enter an item type."
+          }
+        }
+      }
+    },
+    "셔츠" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shirt"
+          }
+        }
+      }
+    },
+    "셔츠 원피스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shirt dress"
+          }
+        }
+      }
+    },
     "소품" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3060,12 +2653,33 @@
         }
       }
     },
+    "숄더백" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shoulder bag"
+          }
+        }
+      }
+    },
     "수정" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit"
+          }
+        }
+      }
+    },
+    "수정 내용은 기기에 저장했어요. 서버 동기화에 실패했으니 수정 완료를 다시 눌러 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes are saved on this device. Sync failed. Tap Done again to retry."
           }
         }
       }
@@ -3152,6 +2766,17 @@
         }
       }
     },
+    "스커트" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skirt"
+          }
+        }
+      }
+    },
     "스타일 제안" : {
       "localizations" : {
         "en" : {
@@ -3162,12 +2787,64 @@
         }
       }
     },
+    "스타일 태그 (예) 캐주얼, 미니멀" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style tags, e.g. casual, minimal"
+          }
+        }
+      }
+    },
+    "스타일 태그 접기" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide style tags"
+          }
+        }
+      }
+    },
+    "스타일 태그 추가" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add style tags"
+          }
+        }
+      }
+    },
     "스타일 태그, 쉼표로 구분" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Style tags, separated by commas"
+          }
+        }
+      }
+    },
+    "슬랙스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slacks"
+          }
+        }
+      }
+    },
+    "시계" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch"
           }
         }
       }
@@ -3418,6 +3095,7 @@
       }
     },
     "아이템 종류" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3642,6 +3320,38 @@
         }
       }
     },
+    "예) 나이키 클럽 오버핏 후드티" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Nike Club oversized hoodie"
+          }
+        }
+      }
+    },
+    "예) 네이비 오버핏 반팔티" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Navy oversized tee"
+          }
+        }
+      }
+    },
+    "옐로" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yellow"
+          }
+        }
+      }
+    },
     "오늘 어디 가세요?" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3745,12 +3455,34 @@
         }
       }
     },
+    "오렌지" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        }
+      }
+    },
     "오류 발생: %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Error: %@"
+          }
+        }
+      }
+    },
+    "옷 등록" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add item"
           }
         }
       }
@@ -3765,12 +3497,33 @@
         }
       }
     },
+    "옷 이름 (선택)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item name (optional)"
+          }
+        }
+      }
+    },
     "옷 이름, 종류, 색상 검색" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search by name, type, or color"
+          }
+        }
+      }
+    },
+    "옷 이름을 입력하거나 추천 이름을 선택해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an item name or use the suggested name."
           }
         }
       }
@@ -3797,11 +3550,32 @@
       }
     },
     "옷 한 벌만 화면 중앙에 놓고 촬영해주세요." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Place one garment in the center of the frame."
+          }
+        }
+      }
+    },
+    "옷은 저장했어요. 상세 정보는 옷장에서 수정할 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Item saved. You can edit its details in your wardrobe."
+          }
+        }
+      }
+    },
+    "옷을 저장하지 못했어요. 다시 시도해 주세요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t save this item. Please try again."
           }
         }
       }
@@ -3897,6 +3671,26 @@
         }
       }
     },
+    "옷장에 저장" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save to wardrobe"
+          }
+        }
+      }
+    },
+    "옷장에 저장하고 있어요" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving to your wardrobe…"
+          }
+        }
+      }
+    },
     "옷장에서 어울리는 옷을 고르고 있어요…" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3985,6 +3779,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "운동화" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sneakers"
           }
         }
       }
@@ -4104,6 +3909,7 @@
       }
     },
     "의류 정보를 저장 중이에요..." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4169,6 +3975,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saved on this device."
+          }
+        }
+      }
+    },
+    "이 기기에 저장했어요. 다른 기기에서는 사진이 보이지 않을 수 있어요." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved on this device. The photo may not appear on other devices."
           }
         }
       }
@@ -4566,6 +4382,28 @@
         }
       }
     },
+    "입기 좋은 계절" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seasons"
+          }
+        }
+      }
+    },
+    "입기 좋은 계절 (복수 선택)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seasons (select all that apply)"
+          }
+        }
+      }
+    },
     "입력한 비밀번호가 일치합니다." : {
       "localizations" : {
         "en" : {
@@ -4606,6 +4444,17 @@
         }
       }
     },
+    "장갑" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gloves"
+          }
+        }
+      }
+    },
     "장소" : {
       "localizations" : {
         "en" : {
@@ -4622,6 +4471,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enter a location"
+          }
+        }
+      }
+    },
+    "재킷" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jacket"
           }
         }
       }
@@ -4657,11 +4517,22 @@
       }
     },
     "저장 상태" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save Status"
+          }
+        }
+      }
+    },
+    "저장 상태 확인" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save status"
           }
         }
       }
@@ -4808,6 +4679,16 @@
         }
       }
     },
+    "접힘" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
     "정렬" : {
       "localizations" : {
         "en" : {
@@ -4845,6 +4726,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Untitled Event"
+          }
+        }
+      }
+    },
+    "조거 팬츠" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Joggers"
           }
         }
       }
@@ -4970,6 +4862,27 @@
         }
       }
     },
+    "직접 선택" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "직접 입력" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your own"
+          }
+        }
+      }
+    },
     "차별 및 혐오 표현" : {
       "localizations" : {
         "en" : {
@@ -5042,6 +4955,17 @@
         }
       }
     },
+    "청바지" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeans"
+          }
+        }
+      }
+    },
     "체감온도" : {
       "localizations" : {
         "en" : {
@@ -5098,6 +5022,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Details (optional, up to 500 characters)"
+          }
+        }
+      }
+    },
+    "추천 이름 사용" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use suggested name"
           }
         }
       }
@@ -5245,6 +5179,17 @@
         }
       }
     },
+    "카테고리를 선택해 주세요." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a category."
+          }
+        }
+      }
+    },
     "캘린더" : {
       "localizations" : {
         "en" : {
@@ -5305,6 +5250,28 @@
         }
       }
     },
+    "코트" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coat"
+          }
+        }
+      }
+    },
+    "크로스백" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crossbody bag"
+          }
+        }
+      }
+    },
     "키" : {
       "localizations" : {
         "en" : {
@@ -5336,6 +5303,17 @@
         }
       }
     },
+    "토트백" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tote bag"
+          }
+        }
+      }
+    },
     "파일 첨부" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5353,6 +5331,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arm Length"
+          }
+        }
+      }
+    },
+    "패딩" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puffer jacket"
           }
         }
       }
@@ -5431,6 +5420,17 @@
         }
       }
     },
+    "퍼플" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple"
+          }
+        }
+      }
+    },
     "편안하게" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5438,6 +5438,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Relaxed"
+          }
+        }
+      }
+    },
+    "펼쳐짐" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
           }
         }
       }
@@ -5503,6 +5513,27 @@
         }
       }
     },
+    "플리스" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fleece"
+          }
+        }
+      }
+    },
+    "필수 입력" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Required"
+          }
+        }
+      }
+    },
     "필터 초기화" : {
       "localizations" : {
         "en" : {
@@ -5529,6 +5560,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fittree processes the information needed to authenticate members and provide a digital wardrobe."
+          }
+        }
+      }
+    },
+    "핑크" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pink"
           }
         }
       }
@@ -5696,6 +5738,17 @@
         }
       }
     },
+    "화이트" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
     "확인" : {
       "localizations" : {
         "en" : {
@@ -5723,6 +5776,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your account is ready. Please sign in."
+          }
+        }
+      }
+    },
+    "후드티" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoodie"
           }
         }
       }

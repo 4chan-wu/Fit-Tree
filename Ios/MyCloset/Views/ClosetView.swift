@@ -408,7 +408,7 @@ private struct ClothesUploadView: View {
     @State private var replacingPhoto = false
     @State private var replacementFailed = false
     @State private var manuallySelectedColor = false
-    @State private var accentColorName: String?
+    @State private var prepared: PreparedGarmentPhoto?
     private let analysisEnabled = BackendClothesService.isAIAnalysisEnabled
     private var saving: Bool {
         if case .loading = analysisState { return true }
@@ -441,6 +441,17 @@ private struct ClothesUploadView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     imagePreview
+                    if case .idle = analysisState {
+                        if prepared == nil || replacingPhoto {
+                            ProgressView("배경 제거 중")
+                        } else if prepared?.cutoutPNG != nil {
+                            Label("배경 제거 완료", systemImage: "checkmark.circle")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        } else {
+                            Text("배경을 분리하지 못해 원본 사진을 사용해요.")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
 
                     switch analysisState {
                     case .idle:
@@ -450,7 +461,7 @@ private struct ClothesUploadView: View {
                                 selectedColor = $0
                                 manuallySelectedColor = true
                             }),
-                            wardrobe: $selectedWardrobeSelection, wardrobes: wardrobes, accent: accentColorName
+                            wardrobe: $selectedWardrobeSelection, wardrobes: wardrobes, accent: prepared?.colors.accent
                         )
                     case .loading:
                         loadingView
@@ -483,7 +494,7 @@ private struct ClothesUploadView: View {
                             Task { await registerClothing() }
                         }
                         .buttonStyle(FitPrimaryButtonStyle())
-                        .disabled(missingField != nil || replacingPhoto)
+                        .disabled(missingField != nil || replacingPhoto || prepared == nil)
                     }
                     .padding(.horizontal, FitcommitDesign.horizontalPadding)
                     .padding(.vertical, 10)
@@ -518,28 +529,29 @@ private struct ClothesUploadView: View {
                     return
                 }
                 let next = await photo.downsampledInBackground(maxPixelSize: 512)
-                let sample = await next.registrationColors()
+                let result = await next.prepareGarmentPhoto()
                 guard !Task.isCancelled else { return }
                 image = next
-                accentColorName = sample.accent
-                if !manuallySelectedColor { selectedColor = sample.main }
+                prepared = result
+                if !manuallySelectedColor { selectedColor = result.colors.main }
             }
             .alert("사진을 불러오지 못했어요", isPresented: $replacementFailed) {
                 Button("확인", role: .cancel) {}
             }
             .task {
                 let original = image
-                let sample = await original.registrationColors()
+                guard prepared == nil else { return }
+                let result = await original.prepareGarmentPhoto()
                 guard !Task.isCancelled, image === original else { return }
-                accentColorName = sample.accent
-                if !manuallySelectedColor { selectedColor = sample.main }
+                prepared = result
+                if !manuallySelectedColor { selectedColor = result.colors.main }
             }
         }
     }
 
     private var imagePreview: some View {
         let height: CGFloat = verticalSizeClass == .compact ? 116 : 154
-        return Image(uiImage: image)
+        return Image(uiImage: prepared?.preview ?? image)
             .resizable()
             .scaledToFit()
             .padding(10)
@@ -647,7 +659,7 @@ private struct ClothesUploadView: View {
 
     @MainActor
     private func registerClothing() async {
-        guard !saving, !replacingPhoto, missingField == nil else { return }
+        guard !saving, !replacingPhoto, prepared != nil, missingField == nil else { return }
         analysisState = .loading
         do {
             guard let data = await image.imageDataForClosetStorageInBackground(compressionQuality: 0.82),
@@ -729,6 +741,8 @@ private struct ClothesUploadView: View {
             needsAnalysis: analysisEnabled
         )
         item.localImagePath = "local://\(item.id.uuidString)"
+        item.cutoutData = prepared?.cutoutPNG
+        item.backgroundRemovalStatus = item.cutoutData == nil ? "failed" : "completed"
         modelContext.insert(item)
         do {
             try modelContext.save()
@@ -775,6 +789,13 @@ private struct ClothesUploadView: View {
             }
         }
 
+        // Upload the original first. Failure of the optional PNG must not block registration.
+        var cutout: BackendClothesUploadResponse?
+        if let png = prepared?.cutoutPNG, !imagePath.hasPrefix("local://") {
+            cutout = try? await BackendClothesService.uploadImage(
+                imageData: png, userID: userID, mainCategory: selectedCategoryHint, cutout: true
+            )
+        }
         backendImagePath = imagePath
         localItem?.localImagePath = localImageReference
         print("[ClothesUploadView] Backend /clothes request started")
@@ -791,9 +812,9 @@ private struct ClothesUploadView: View {
                     imageURL: imageURL,
                     imagePath: imagePath,
                     localImagePath: localImageReference,
-                    backgroundRemovedImagePath: nil,
-                    backgroundRemovedImageURL: nil,
-                    backgroundRemovalStatus: "not_requested",
+                    backgroundRemovedImagePath: cutout?.imagePath,
+                    backgroundRemovedImageURL: cutout?.imageURL,
+                    backgroundRemovalStatus: cutout == nil ? "failed" : "completed",
                     backgroundRemovalError: nil,
                     confidence: nil,
                     analysisMethod: "manual",
@@ -811,6 +832,8 @@ private struct ClothesUploadView: View {
             localItem?.wardrobeID = row.wardrobeID ?? normalizedWardrobeID
             localItem?.imageURL = row.imageURL ?? backendImageURL
             if let localItem {
+                localItem.backgroundRemovedImagePath = cutout?.imagePath
+                localItem.backgroundRemovedImageURL = cutout?.imageURL
                 localItem.recordCreatedPhoto(path: row.imagePath ?? backendImagePath)
             }
             try? modelContext.save()
@@ -958,7 +981,12 @@ private struct ClothingDetailView: View {
     }
 
     // Keep downloaded originals in the detail sheet, not every visited SwiftData row.
+    @State private var downloadedCutout: Data?
     @State private var downloadedOriginal: Data?
+    private var previewData: Data {
+        if let photo = draft.photo { return draft.cutout ?? photo }
+        return item.cutoutData ?? downloadedCutout ?? detailData
+    }
     private var detailData: Data {
         draft.photo ?? (item.imageData.isEmpty ? downloadedOriginal ?? Data() : item.imageData)
     }
@@ -967,7 +995,7 @@ private struct ClothingDetailView: View {
         NavigationStack {
             Form {
                 Section {
-                    DataPreview(data: detailData, edge: 360) { image in
+                    DataPreview(data: previewData, edge: 360) { image in
                         if let image {
                             HStack {
                                 Spacer()
@@ -1080,6 +1108,12 @@ private struct ClothingDetailView: View {
             } message: {
                 if let editError { Text(editError) }
             }
+            .task(id: item.backgroundRemovedImagePath) {
+                downloadedCutout = nil
+                guard item.cutoutData == nil, let path = item.backgroundRemovedImagePath, !path.isEmpty,
+                      let data = await ImagePreviews.shared.original(path: path), !Task.isCancelled else { return }
+                downloadedCutout = data
+            }
             .task(id: item.localImagePath) {
                 guard item.imageData.isEmpty, let path = item.localImagePath,
                       let data = await ImagePreviews.shared.original(path: path),
@@ -1129,7 +1163,9 @@ private struct ClothingDetailView: View {
         defer { isSaving = false }
         do {
             item = try draft.persist(item, in: modelContext)
+            if draft.photo != nil { downloadedCutout = nil }
             draft.photo = nil
+            draft.cutout = nil
         } catch {
             editError = "옷을 저장하지 못했어요. 다시 시도해 주세요."
             return
@@ -1217,8 +1253,11 @@ private struct ClothingDetailView: View {
             return
         }
         guard !Task.isCancelled else { return }
+        let sample = await image.downsampledInBackground(maxPixelSize: 512).prepareGarmentPhoto()
+        guard !Task.isCancelled else { return }
         draft.photo = jpegData
-        if draft.color.isEmpty { draft.color = await image.dominantColorInBackground() }
+        draft.cutout = sample.cutoutPNG
+        if draft.color.isEmpty { draft.color = sample.colors.main }
     }
 
     @MainActor
@@ -1254,9 +1293,7 @@ private struct ClothingDetailView: View {
                 imageData: pngData,
                 userID: userID,
                 mainCategory: item.category,
-                imageType: "background_removed",
-                fileName: "background-removed-\(UUID().uuidString).png",
-                mimeType: "image/png"
+                cutout: true
             )
             let row = try await BackendClothesService.update(
                 clothingID: remoteID,
@@ -1284,6 +1321,7 @@ private struct ClothingDetailView: View {
                     memo: "background_removed_image_uploaded"
                 )
             )
+            item.cutoutData = pngData
             item.backgroundRemovedImagePath = row.backgroundRemovedImagePath ?? upload.imagePath
             item.backgroundRemovedImageURL = row.backgroundRemovedImageURL ?? upload.imageURL
             item.backgroundRemovalStatus = row.backgroundRemovalStatus ?? "completed"

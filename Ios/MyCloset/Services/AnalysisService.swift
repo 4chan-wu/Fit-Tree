@@ -451,6 +451,12 @@ private extension Data {
     }
 }
 
+nonisolated struct PreparedGarmentPhoto: Sendable {
+    let preview: UIImage
+    let cutoutPNG: Data?
+    let colors: GarmentColors
+}
+
 extension UIImage {
     func downsampled(maxPixelSize: CGFloat = 512) -> UIImage {
         let longestSide = max(size.width, size.height)
@@ -504,23 +510,31 @@ extension UIImage {
         }.value
     }
 
-    func registrationColors() async -> GarmentColors {
-        // Imported cutouts already have a mask. Avoid segmenting the garment twice.
+    @MainActor
+    func prepareGarmentPhoto() async -> PreparedGarmentPhoto {
+        await prepareGarmentPhoto(using: VisionImageService.shared)
+    }
+
+    func prepareGarmentPhoto(using service: any VisionImageServicing) async -> PreparedGarmentPhoto {
+        // Preserve existing transparency and run segmentation at most once per photo.
         if let existing = await Task.detached(priority: .userInitiated, operation: {
-            self.sampleGarmentColors(requireTransparency: true)
+            self.validCutout()
         }).value {
             return existing
         }
-        // Keep the original for storage. The Vision mask is only for color sampling.
-        let cutout = try? await VisionImageService.shared.removeBackground(from: self)
+        let foreground = try? await service.removeBackground(from: self)
         return await Task.detached(priority: .userInitiated) {
-            if let colors = cutout?.sampleGarmentColors(), colors.coverage < 0.98 {
-                return colors
-            }
-            // A failed mask can leave a colored wall or floor in the frame.
-            return self.sampleGarmentColors(centerOnly: true, allowAccent: false)
+            if let result = foreground?.validCutout() { return result }
+            let sample = self.sampleGarmentColors(centerOnly: true, allowAccent: false)
                 ?? GarmentColors(main: "gray", accent: nil, coverage: 0)
+            return PreparedGarmentPhoto(preview: self, cutoutPNG: nil, colors: sample)
         }.value
+    }
+
+    nonisolated private func validCutout() -> PreparedGarmentPhoto? {
+        guard let colors = sampleGarmentColors(requireTransparency: true),
+              let png = pngData(), !png.isEmpty else { return nil }
+        return PreparedGarmentPhoto(preview: self, cutoutPNG: png, colors: colors)
     }
 
     nonisolated func sampleGarmentColors(

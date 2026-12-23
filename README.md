@@ -109,10 +109,10 @@ AI 서버와 Backend 서버는 분리되어 있음. Backend는 현재 AWS EC2에
 - AI 서버가 없어도 사용자는 카테고리, 세부 종류, 대표 색상, 계절을 직접 수정할 수 있음
 - 직접 수정한 값은 Backend `PUT /clothes/{clothing_id}`로 Supabase에 반영해야 함
 - 수동 수정은 `analysis_method=manual`을 사용하고, AI 분석 완료를 의미하지 않으므로 `analysis_status=pending`을 유지할 수 있음
-- 배경 제거에 실패해도 원본 사진으로 등록할 수 있음
+- 사진 선택·촬영 시 기기에서 배경 제거를 자동으로 시도함. 성공하면 미리보기와 옷장에 제거본을 우선 표시하고, 실패하면 추가 확인 없이 원본으로 진행함
 - 원본 이미지는 기존 Storage 경로 `{user_id}/{main_category}/{filename}.jpg`에 저장함
-- 배경 제거 이미지는 선택적으로 `{user_id}/{main_category}/background_removed/{filename}.png`에 저장함
-- 배경 제거 실패 시에도 원본 이미지와 `clothes` row는 유지함
+- 제거본은 `{user_id}/{main_category}/background_removed/`에 별도 저장함. iOS는 투명 PNG, Android는 투명 WebP를 사용함
+- 원본 업로드 후 제거본 업로드만 실패하면 원본 경로로 등록을 계속함
 - Backend 연결이 가능하면 `/clothes`로 DB 메타데이터 동기화를 시도함
 - Backend 연결이 가능하면 `/clothes/upload`로 사진을 `clothing-images` bucket에 업로드함
 - Storage 업로드 성공 시 `/clothes` payload에 Supabase Storage `image_path`와 `image_url`을 포함함
@@ -662,8 +662,6 @@ curl -X PUT "http://54.180.79.90:8000/clothes/{clothing_id}?user_id=45482f0f-42d
 - 실제 Storage 업로드 end-to-end를 앱에서 검증해야 함
 - MobileNetV3/CLIP/FashionCLIP 분석을 운영 서버와 앱 후처리 흐름에 실제 연결하고 성능 검증해야 함
 - 업로드된 이미지 기반 AI 재분석과 벡터화를 연결해야 함
-- 배경 제거 이미지를 별도 Storage path로 저장하려면 원본 이미지 path와 배경 제거 이미지 path를 구분하는 schema를 설계해야 함
-- Android 배경 제거는 현재 저장 흐름에 연결하지 않았고, ML Kit/OpenCV/서버 처리 중 하나로 안정화해야 함
 - AI 서버 기반 배경 제거는 향후 기능으로 분리해야 함
 - `POST /clothes/{clothing_id}/analyze`에서 Storage 이미지를 내려받아 AI 서버로 재전송하는 재분석 흐름을 완성해야 함
 - iOS/Android 앱에서 실제 저장/조회 end-to-end를 더 넓은 케이스로 검증해야 함

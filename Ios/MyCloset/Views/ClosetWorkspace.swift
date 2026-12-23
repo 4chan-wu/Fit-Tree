@@ -464,7 +464,7 @@ private struct ClosetThumbnail: View {
                 let image = await ImagePreviews.shared.clothing(
                     paths: [item.backgroundRemovedImagePath, item.localImagePath].compactMap { $0 },
                     localID: item.id.uuidString, version: version, pixels: pixelSize
-                ) { [item] in item.imageData }
+                ) { [item] in item.cutoutData ?? item.imageData }
                 if !Task.isCancelled, key == cacheKey { thumbnail = image }
             }
             .onDisappear { thumbnail = nil }

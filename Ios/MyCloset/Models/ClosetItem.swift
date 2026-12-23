@@ -19,6 +19,7 @@ final class ClosetItem {
     var backgroundRemovalStatus: String
     var backgroundRemovalError: String?
     @Attribute(.externalStorage) var imageData: Data
+    @Attribute(.externalStorage) var cutoutData: Data?
     var timestamp: Date
     var remoteID: String?
     var syncStatus: String

@@ -28,7 +28,7 @@ Fittree Android는 Java/XML 기반 Android 앱임. 현재 흐름은 iOS와 동�
 - 대표색은 Android 로컬 이미지 처리로 추천값을 계산하고, 사용자가 직접 바꿀 수 있음
 - 수동 수정은 `analysis_method=manual`로 저장하고 `analysis_status=pending`을 유지할 수 있음
 - 사진 촬영은 앱 내부 CameraX 화면에서 고품질 JPEG로 저장하며 갤러리 선택도 지원함
-- 등록 전에 ML Kit Subject Segmentation으로 기기 안에서 배경을 제거함
+- 등록 전에 ML Kit Subject Segmentation으로 기기 안에서 배경 제거를 시도함. 실패하면 안내 후 원본으로 계속 진행하며, WebP 업로드만 실패한 경우에도 원본으로 등록함
 - 배경 제거본은 투명 WebP로 저장하고 원본 JPEG와 함께 Supabase Storage의 사용자 UUID 폴더에 업로드함
 - 옷장 목록은 배경 제거본을 우선 내려받아 표시하고, 이전 데이터에는 원본 이미지를 fallback으로 사용함
 - Backend 저장 실패 시에도 `ClothingStorage` 로컬 item은 유지됨

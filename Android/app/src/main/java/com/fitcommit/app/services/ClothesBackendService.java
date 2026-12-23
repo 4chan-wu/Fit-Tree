@@ -285,9 +285,15 @@ public class ClothesBackendService {
             String wardrobeId
     ) throws Exception {
         JSONObject originalUpload = uploadImage(category, originalImagePath, "original");
-        JSONObject cutoutUpload = processedImagePath == null || processedImagePath.trim().isEmpty()
-                ? null
-                : uploadImage(category, processedImagePath, "background_removed");
+        boolean hasCutout = processedImagePath != null && !processedImagePath.trim().isEmpty();
+        JSONObject cutoutUpload = null;
+        if (hasCutout) {
+            try {
+                cutoutUpload = uploadImage(category, processedImagePath, "background_removed");
+            } catch (Exception ignored) {
+                // The original is already uploaded. Keep registering it if the optional WebP fails.
+            }
+        }
         JSONObject payload = completedPayload(displayName, category, subcategory, color, season, styleTags, result, wardrobeId);
         payload.put("image_path", originalUpload.optString("image_path"));
         payload.put("image_url", "");
@@ -298,7 +304,7 @@ public class ClothesBackendService {
             payload.put("background_removal_status", "completed");
             payload.put("background_removal_error", JSONObject.NULL);
         } else {
-            payload.put("background_removal_status", "not_requested");
+            payload.put("background_removal_status", hasCutout ? "failed" : "not_requested");
         }
         putCurrentUserId(payload);
         return requestJson("POST", ApiClient.BASE_URL + "/clothes", payload);

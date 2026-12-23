@@ -236,7 +236,7 @@ extension ClosetRegistrationTests {
             UIColor.blue.setFill()
             context.fill(CGRect(x: 40, y: 40, width: 16, height: 16))
         }
-        let imported = await cutout.registrationColors()
+        let imported = await cutout.prepareGarmentPhoto().colors
         #expect(imported.main == "white")
         #expect(imported.accent == "blue")
         #expect(renderer.image { _ in }.sampleGarmentColors() == nil)
@@ -309,6 +309,50 @@ extension ClosetRegistrationTests {
             #expect(colors?.main == "white")
             let expected: String? = scenario == "flower" ? "pink" : scenario == "shadow" ? nil : "black"
             #expect(colors?.accent == expected)
+        }
+    }
+}
+
+@MainActor private final class TestForegroundService: VisionImageServicing {
+    let output: UIImage?
+    private(set) var calls = 0
+
+    init(_ output: UIImage?) { self.output = output }
+
+    func removeBackground(from image: UIImage) async throws -> UIImage {
+        calls += 1
+        guard let output else { throw VisionImageServiceError.foregroundMaskUnavailable }
+        return output
+    }
+}
+
+extension ClosetRegistrationTests {
+    @Test func automaticBackgroundRemovalAndFallback() async throws {
+        let bounds = CGRect(x: 0, y: 0, width: 64, height: 64)
+        let renderer = UIGraphicsImageRenderer(bounds: bounds)
+        let original = renderer.image { ctx in
+            UIColor.blue.setFill()
+            ctx.fill(bounds)
+        }
+        let foreground = renderer.image { ctx in
+            UIColor.red.setFill()
+            ctx.fill(bounds.insetBy(dx: 14, dy: 14))
+        }
+        let service = TestForegroundService(foreground)
+        let prepared = await original.prepareGarmentPhoto(using: service)
+        #expect(prepared.preview === foreground)
+        #expect(prepared.colors.main == "red")
+        let png = try #require(prepared.cutoutPNG)
+        let decoded = try #require(UIImage(data: png))
+        #expect(decoded.sampleGarmentColors(requireTransparency: true) != nil)
+        let imported = await decoded.prepareGarmentPhoto(using: service)
+        #expect(imported.preview === decoded)
+        #expect(service.calls == 1)
+        for output in [nil, original, renderer.image { _ in }] {
+            let fallback = await original.prepareGarmentPhoto(using: TestForegroundService(output))
+            #expect(fallback.preview === original)
+            #expect(fallback.cutoutPNG == nil)
+            #expect(fallback.colors.main == "blue")
         }
     }
 }

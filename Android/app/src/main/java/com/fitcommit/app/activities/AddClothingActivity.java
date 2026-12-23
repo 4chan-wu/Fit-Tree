@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.fitcommit.app.R;
 import com.fitcommit.app.services.BackgroundRemover;
+import com.fitcommit.app.utils.UiUtils;
 
 public class AddClothingActivity extends ThemedComponentActivity {
     public static final String EXTRA_WARDROBE_ID = "wardrobeId";
@@ -160,7 +161,11 @@ public class AddClothingActivity extends ThemedComponentActivity {
 
             @Override
             public void onError(String message) {
-                runOnUiThread(() -> showBackgroundRemovalFallback(originalPath, message));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    UiUtils.toast(AddClothingActivity.this, getString(R.string.background_original_fallback));
+                    openAnalysisResult(originalPath, originalPath, false);
+                });
             }
         }));
     }
@@ -177,20 +182,6 @@ public class AddClothingActivity extends ThemedComponentActivity {
         if (returnPhoto) setResult(Activity.RESULT_OK, intent);
         else startActivity(intent);
         finish();
-    }
-
-    private void showBackgroundRemovalFallback(String originalPath, String message) {
-        if (isFinishing() || isDestroyed()) return;
-        dismissProgressDialog();
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.background_difficult_title)
-                .setMessage(getString(R.string.background_difficult_message, message))
-                .setPositiveButton(R.string.use_original, (dialog, which) ->
-                        openAnalysisResult(originalPath, originalPath, false))
-                .setNeutralButton(R.string.action_retry, (dialog, which) -> showSourceDialog())
-                .setNegativeButton(R.string.action_cancel, (dialog, which) -> finish())
-                .setOnCancelListener(dialog -> finish())
-                .show();
     }
 
     private void showProcessingDialog(String message) {

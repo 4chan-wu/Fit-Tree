@@ -173,6 +173,7 @@
     <string name="image_read_failed">Couldn’t read the image. %1$s</string>
     <string name="capture_load_failed">Couldn’t load the captured image.</string>
     <string name="capture_prepare_failed">Couldn’t prepare the captured image. %1$s</string>
+    <string name="background_original_fallback">Could not remove the background. Using the original photo.</string>
     <string name="background_removing">Separating the item from its background on this device…</string>
     <string name="background_difficult_title">This photo is difficult to isolate</string>
     <string name="background_difficult_message">%1$s\n\nYou can still add the original photo.</string>

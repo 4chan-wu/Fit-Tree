@@ -10,6 +10,7 @@ struct ClosetEditDraft {
     var seasons: Set<String>
     var wardrobe: String
     var photo: Data?
+    var cutout: Data?
 
     init(_ item: ClosetItem, defaultWardrobe: String = "") {
         name = item.name
@@ -38,6 +39,9 @@ struct ClosetEditDraft {
             target.localImagePath = source.localImagePath
             target.imageURL = source.imageURL
             target.styleTags = source.styleTags
+            if target.backgroundRemovedImagePath != source.backgroundRemovedImagePath {
+                target.cutoutData = source.cutoutData
+            }
             target.backgroundRemovedImagePath = source.backgroundRemovedImagePath
             target.backgroundRemovedImageURL = source.backgroundRemovedImageURL
             target.backgroundRemovalStatus = source.backgroundRemovalStatus
@@ -59,10 +63,11 @@ struct ClosetEditDraft {
         target.syncError = nil
         if let photo {
             target.imageData = photo
+            target.cutoutData = cutout
             target.localImagePath = target.pendingPhotoReference
             target.backgroundRemovedImagePath = nil
             target.backgroundRemovedImageURL = nil
-            target.backgroundRemovalStatus = "not_requested"
+            target.backgroundRemovalStatus = cutout == nil ? "failed" : "completed"
             target.backgroundRemovalError = nil
         }
         do {
@@ -100,6 +105,12 @@ enum ClosetEditSync {
     static func send(
         _ item: ClosetItem,
         upload: (Data, String) async throws -> BackendClothesUploadResponse,
+        uploadCutout: (Data, String) async throws -> BackendClothesUploadResponse = { data, category in
+            guard let userID = BackendClothesService.configuredUserID else { throw URLError(.userAuthenticationRequired) }
+            return try await BackendClothesService.uploadImage(
+                imageData: data, userID: userID, mainCategory: category, cutout: true
+            )
+        },
         update: (String, BackendClothesUpdatePayload) async throws -> BackendClothesRow
     ) async throws {
         guard let id = item.remoteID, !id.isEmpty else { return }
@@ -110,15 +121,19 @@ enum ClosetEditSync {
         } else {
             photo = nil
         }
+        var cutout: BackendClothesUploadResponse?
+        if photo != nil, let png = item.cutoutData {
+            cutout = try? await uploadCutout(png, item.category)
+        }
         // Metadata-only PATCH requests must leave every server image field untouched.
         let row = try await update(id, BackendClothesUpdatePayload(
             wardrobeID: item.wardrobeID, mainCategory: item.category,
             subcategory: item.subcategory, mainColor: item.color,
             season: item.season.split(separator: "/").map(String.init), styleTags: item.styleTags,
             imageURL: photo?.imageURL, imagePath: photo?.imagePath, localImagePath: nil,
-            backgroundRemovedImagePath: photo == nil ? nil : "",
-            backgroundRemovedImageURL: photo == nil ? nil : "",
-            backgroundRemovalStatus: photo == nil ? nil : "not_requested",
+            backgroundRemovedImagePath: photo == nil ? nil : (cutout?.imagePath ?? ""),
+            backgroundRemovedImageURL: photo == nil ? nil : (cutout?.imageURL ?? ""),
+            backgroundRemovalStatus: photo == nil ? nil : (cutout == nil ? "failed" : "completed"),
             backgroundRemovalError: photo == nil ? nil : "",
             confidence: nil, analysisMethod: "manual", analysisStatus: item.analysisStatus,
             analysisError: item.analysisError, analyzedAt: nil, needsAnalysis: item.needsAnalysis,
@@ -127,6 +142,8 @@ enum ClosetEditSync {
         if let photo {
             item.localImagePath = photo.imagePath
             item.imageURL = photo.imageURL
+            item.backgroundRemovedImagePath = cutout?.imagePath
+            item.backgroundRemovedImageURL = cutout?.imageURL
         }
         item.wardrobeID = row.wardrobeID ?? item.wardrobeID
         item.syncStatus = "synced"

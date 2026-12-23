@@ -132,3 +132,37 @@ struct ClosetEditTests {
         }
     }
 }
+
+extension ClosetEditTests {
+    @Test func replacementUploadsOriginalEvenWhenCutoutUploadFails() async throws {
+        for succeeds in [false, true] {
+            let container = try store()
+            let item = try row().closetItem
+            var edit = ClosetEditDraft(item)
+            edit.photo = Data([1])
+            edit.cutout = Data([2])
+            let saved = try edit.persist(item, in: container.mainContext)
+            let reopened = ModelContext(container)
+            let stored = try #require(reopened.fetch(FetchDescriptor<ClosetItem>()).first)
+            #expect(stored.imageData == Data([1]))
+            #expect(stored.cutoutData == Data([2]))
+            var attempted = false
+            try await ClosetEditSync.send(saved, upload: { data, _ in
+                #expect(data == Data([1]))
+                return BackendClothesUploadResponse(imagePath: "owner/item.jpg", imageURL: "original", bucket: "test")
+            }, uploadCutout: { data, _ in
+                attempted = true
+                #expect(data == Data([2]))
+                guard succeeds else { throw URLError(.timedOut) }
+                return BackendClothesUploadResponse(imagePath: "owner/cutout.png", imageURL: "cutout", bucket: "test")
+            }, update: { _, payload in
+                #expect(payload.imagePath == "owner/item.jpg")
+                #expect(payload.backgroundRemovedImagePath == (succeeds ? "owner/cutout.png" : ""))
+                #expect(payload.backgroundRemovalStatus == (succeeds ? "completed" : "failed"))
+                return try row()
+            })
+            #expect(attempted)
+            #expect(saved.syncStatus == "synced")
+        }
+    }
+}

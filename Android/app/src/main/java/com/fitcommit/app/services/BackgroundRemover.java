@@ -110,7 +110,14 @@ public final class BackgroundRemover {
         SubjectSegmenterOptions options = new SubjectSegmenterOptions.Builder()
                 .enableForegroundBitmap()
                 .build();
-        SubjectSegmenter segmenter = SubjectSegmentation.getClient(options);
+        SubjectSegmenter segmenter;
+        try {
+            segmenter = SubjectSegmentation.getClient(options);
+        } catch (RuntimeException error) {
+            inputBitmap.recycle();
+            callback.onError(safeMessage(error));
+            return;
+        }
         try {
             segmenter.process(InputImage.fromBitmap(inputBitmap, 0))
                 .addOnCompleteListener(PreviewImages::execute, task -> {
