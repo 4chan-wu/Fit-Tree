@@ -8,6 +8,14 @@ import org.junit.Test;
 
 public class HomeWeatherPanelTest {
     @Test
+    public void airQualityUsesOpenWeatherScale() {
+        assertEquals(0, HomeWeatherPanel.airLabel(0));
+        assertEquals(R.string.air_good, HomeWeatherPanel.airLabel(1));
+        assertEquals(R.string.air_very_poor, HomeWeatherPanel.airLabel(5));
+        assertEquals(0, HomeWeatherPanel.airLabel(6));
+    }
+
+    @Test
     public void precipitationTakesPriorityOverTheTemperatureRange() {
         assertEquals(R.string.weather_summary_umbrella,
                 HomeWeatherPanel.summaryLabel(R.string.weather_cloudy, 16, 14, 50, 12));

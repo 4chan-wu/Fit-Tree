@@ -130,7 +130,7 @@ struct MainTabView: View {
         case .home:
             HomeView(accountID: accountID) {
                 withAnimation(reduceMotion ? nil : FitcommitMotion.tabSelection) {
-                    selectedTab = .closet
+                    selectedTab = FitcommitTab.isAIChatEnabled ? .aiChat : .closet
                 }
             }
         case .closet:

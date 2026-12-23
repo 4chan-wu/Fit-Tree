@@ -1,3 +1,4 @@
+import { fetchAirQuality } from "./air-quality.mjs";
 import { SignJWT, importPKCS8 } from "npm:jose@6";
 import { json } from "../_shared/http.ts";
 import { clients } from "../_shared/supabase.ts";
@@ -16,6 +17,7 @@ type AppleWeather = {
   };
 };
 type Weather = {
+  airQualityIndex: number | null;
   temperature: number; feelsLike: number; rainChance: number | null; dayRange: number | null; condition: string;
   tip: "rain" | "cold" | "cool" | "hot" | "mild"; attributionUrl: string; logoUrl: string;
 };
@@ -122,7 +124,10 @@ async function fetchWeather(lat: string, lon: string, cacheKey: string, timeZone
     url.searchParams.set("hourlyEnd", new Date(Date.now() + 7 * hour).toISOString());
     url.searchParams.set("dailyEnd", new Date(Date.now() + 48 * hour).toISOString());
   }
-  const [initialResponse, logoUrl] = await Promise.all([fetchForecast(), weatherMark(bearer)]);
+  const [initialResponse, logoUrl, airQualityIndex] = await Promise.all([
+    fetchForecast(), weatherMark(bearer),
+    fetchAirQuality(lat, lon, Deno.env.get("OPENWEATHER_API_KEY")),
+  ]);
   let response = initialResponse;
   if (timeZone && response.status === 400) {
     await response.body?.cancel().catch(() => {});
@@ -148,6 +153,7 @@ async function fetchWeather(lat: string, lon: string, cacheKey: string, timeZone
       today.temperatureMax >= today.temperatureMin
     ? Math.round(today.temperatureMax - today.temperatureMin) : null;
   const value: Weather = {
+    airQualityIndex,
     temperature: Math.round(current.temperature),
     feelsLike,
     rainChance,

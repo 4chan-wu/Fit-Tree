@@ -605,4 +605,12 @@
     <string name="entry_category">카테고리</string>
     <string name="entry_seasons">입기 좋은 계절</string>
     <string name="entry_selected" translatable="false">✓ %1$s</string>
+    <string name="weather_sources_link">날씨 데이터 출처</string>
+    <string name="weather_air">대기질</string>
+    <string name="weather_air_source">대기질 · OpenWeather ↗</string>
+    <string name="air_good">좋음</string>
+    <string name="air_fair">양호</string>
+    <string name="air_moderate">보통</string>
+    <string name="air_poor">나쁨</string>
+    <string name="air_very_poor">매우 나쁨</string>
 </resources>

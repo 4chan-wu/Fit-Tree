@@ -62,6 +62,8 @@ public final class HomeWeatherPanel extends LinearLayout {
     private final View summary;
     private final View hero, metrics, rainMetric, statusGroup, progress, retry, attribution, attributionText;
     private final WeatherArtworkView symbol, statusArtwork;
+    private final View airMetric;
+    private final TextView airValue;
     private final ImageView logo;
     private Place place;
     private Uri sources;
@@ -84,6 +86,9 @@ public final class HomeWeatherPanel extends LinearLayout {
         symbol = findViewById(R.id.weatherSymbol);
         statusArtwork = findViewById(R.id.weatherStatusArtwork);
         details = findViewById(R.id.weatherDetails);
+        airMetric = findViewById(R.id.weatherAirMetric);
+        airValue = findViewById(R.id.weatherAirValue);
+        findViewById(R.id.weatherAirSource).setOnClickListener(v -> openSource(Uri.parse("https://openweathermap.org/api/air-pollution")));
         rainMetric = findViewById(R.id.weatherRainMetric);
         rainValue = findViewById(R.id.weatherRainValue);
         metrics = findViewById(R.id.weatherMetrics);
@@ -106,7 +111,7 @@ public final class HomeWeatherPanel extends LinearLayout {
                 requestLocation();
             }
         });
-        attribution.setOnClickListener(v -> openSources());
+        attribution.setOnClickListener(v -> openSource(sources));
     }
 
     @Override protected void onAttachedToWindow() {
@@ -237,6 +242,7 @@ public final class HomeWeatherPanel extends LinearLayout {
         symbol.stopTap();
         hero.setVisibility(GONE);
         metrics.setVisibility(GONE);
+        airMetric.setVisibility(GONE);
         summary.setVisibility(GONE);
         attribution.setVisibility(GONE);
         retry.setVisibility(GONE);
@@ -277,6 +283,7 @@ public final class HomeWeatherPanel extends LinearLayout {
                         int degrees = value.getInt("temperature");
                         int feels = value.getInt("feelsLike");
                         Integer rain = value.isNull("rainChance") ? null : value.getInt("rainChance");
+                        int air = airLabel(value.optInt("airQualityIndex", 0));
                         int dayRange = value.optInt("dayRange", -1);
                         String condition = value.optString("condition");
                         Uri link = appleUrl(value.optString("attributionUrl"));
@@ -284,7 +291,7 @@ public final class HomeWeatherPanel extends LinearLayout {
                         post(() -> {
                             if (weatherCall == call && java.util.Objects.equals(account, tokens.getUserId())) {
                                 PatriHints.updateWeather(account, feels, rain);
-                                showWeather(degrees, feels, rain, dayRange, condition, link, mark);
+                                showWeather(degrees, feels, rain, air, dayRange, condition, link, mark);
                             }
                         });
                     } catch (Exception error) {
@@ -316,7 +323,7 @@ public final class HomeWeatherPanel extends LinearLayout {
         retry.setVisibility(VISIBLE);
     }
 
-    private void showWeather(int degrees, int feels, Integer rain, int dayRange, String condition,
+    private void showWeather(int degrees, int feels, Integer rain, int air, int dayRange, String condition,
                              Uri link, Uri mark) {
         statusArtwork.stopTap();
         loadingArtwork = false;
@@ -328,6 +335,8 @@ public final class HomeWeatherPanel extends LinearLayout {
         hero.setVisibility(VISIBLE);
         symbol.playTap();
         details.setText(getContext().getString(R.string.weather_degrees, feels));
+        airMetric.setVisibility(air == 0 ? GONE : VISIBLE);
+        if (air != 0) airValue.setText(air);
         metrics.setVisibility(VISIBLE);
         rainMetric.setVisibility(rain == null ? GONE : VISIBLE);
         if (rain != null) rainValue.setText(getContext().getString(R.string.weather_percent, rain));
@@ -365,6 +374,17 @@ public final class HomeWeatherPanel extends LinearLayout {
         });
     }
 
+    static int airLabel(int index) {
+        switch (index) {
+            case 1: return R.string.air_good;
+            case 2: return R.string.air_fair;
+            case 3: return R.string.air_moderate;
+            case 4: return R.string.air_poor;
+            case 5: return R.string.air_very_poor;
+            default: return 0;
+        }
+    }
+
     static int summaryLabel(int condition, int degrees, int feels, Integer rain, int dayRange) {
         if (condition == R.string.weather_snow) return R.string.weather_summary_snow;
         if (condition == R.string.weather_rain || condition == R.string.weather_thunder) return R.string.weather_summary_rain;
@@ -378,7 +398,7 @@ public final class HomeWeatherPanel extends LinearLayout {
         return R.string.weather_summary_mild;
     }
 
-    private void openSources() {
+    private void openSource(Uri sources) {
         if (sources == null) return;
         try { getContext().startActivity(new Intent(Intent.ACTION_VIEW, sources)); }
         catch (ActivityNotFoundException ignored) {}

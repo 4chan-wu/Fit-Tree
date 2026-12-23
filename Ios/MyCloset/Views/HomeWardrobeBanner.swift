@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct HomeWardrobeBanner: View {
-    let onOpenCloset: () -> Void
+    let onStyleOutfit: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -11,7 +11,7 @@ struct HomeWardrobeBanner: View {
                     .font(.title2.bold())
                     .foregroundStyle(FitcommitDesign.cardTitle)
                     .accessibilityAddTraits(.isHeader)
-                Button(action: onOpenCloset) {
+                Button(action: onStyleOutfit) {
                     Text("코디하러 가기")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.white)

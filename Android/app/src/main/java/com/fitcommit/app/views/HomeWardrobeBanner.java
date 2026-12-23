@@ -39,8 +39,8 @@ public final class HomeWardrobeBanner extends LinearLayout {
         setArtworkColors(R.id.outfitSneakerTile, 0xFFA8BDFA, 0xFF7091EB);
     }
 
-    public void setOnOpenCloset(Runnable openCloset) {
-        findViewById(R.id.outfitCloset).setOnClickListener(v -> openCloset.run());
+    public void setOnStyleOutfit(Runnable styleOutfit) {
+        findViewById(R.id.outfitCloset).setOnClickListener(v -> styleOutfit.run());
     }
 
     @Override protected void onAttachedToWindow() {

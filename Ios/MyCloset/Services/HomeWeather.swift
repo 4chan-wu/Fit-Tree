@@ -14,6 +14,18 @@ struct HomeWeather: Decodable {
     let rainChance: Int?
     let dayRange: Int?
     let condition: String
+    let airQualityIndex: Int?
+
+    var airQualityLabel: LocalizedStringKey? {
+        switch airQualityIndex {
+        case 1: "좋음"
+        case 2: "양호"
+        case 3: "보통"
+        case 4: "나쁨"
+        case 5: "매우 나쁨"
+        default: nil
+        }
+    }
 
     // The iOS app bundles the marks and links directly to Apple's WeatherKit sources.
     static let attributionURL = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!

@@ -283,7 +283,7 @@ public class MainActivity extends ThemedActivity {
         setSelectedTab(tabHome);
         View view = inflate(R.layout.screen_home);
         HomeWardrobeBanner wardrobe = view.findViewById(R.id.homeWardrobeBanner);
-        wardrobe.setOnOpenCloset(this::showCloset);
+        wardrobe.setOnStyleOutfit(BuildConfig.AI_CHAT_ENABLED ? this::showAiLanding : this::showCloset);
     }
 
     @Override

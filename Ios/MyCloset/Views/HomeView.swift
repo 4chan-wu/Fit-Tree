@@ -3,7 +3,7 @@ import SwiftData
 
 struct HomeView: View {
     var accountID: String?
-    var onOpenCloset: () -> Void = {}
+    let onStyleOutfit: () -> Void
 
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -18,14 +18,15 @@ struct HomeView: View {
     @State private var attempt = 0
     @State private var scheduleRefresh = 0
     @State private var scheduleNotice: ScheduleNotice?
+    @ScaledMetric(relativeTo: .caption2) private var sourceSize = 10.0
     @ScaledMetric(relativeTo: .largeTitle) private var temperatureSize = 57.0
 
     private let weatherTint = Color(red: 220 / 255, green: 230 / 255, blue: 1)
     private var currentWeather: HomeWeather? { weatherConnected && loadedPlace == location.place ? weather : nil }
 
-    init(accountID: String? = nil, onOpenCloset: @escaping () -> Void = {}) {
+    init(accountID: String? = nil, onStyleOutfit: @escaping () -> Void = {}) {
         self.accountID = accountID
-        self.onOpenCloset = onOpenCloset
+        self.onStyleOutfit = onStyleOutfit
         _weatherConnected = AppStorage(wrappedValue: true, AccountStorage.weatherConnectionKey(userID: accountID ?? "preview"))
     }
 
@@ -70,7 +71,7 @@ struct HomeView: View {
                             scheduleNotice = ScheduleNotice(change: change)
                         }
                     }
-                    HomeWardrobeBanner(onOpenCloset: onOpenCloset)
+                    HomeWardrobeBanner(onStyleOutfit: onStyleOutfit)
                 }
                 .padding(.horizontal, FitcommitDesign.horizontalPadding)
                 .padding(.top, 12)
@@ -188,18 +189,23 @@ struct HomeView: View {
                 }
 
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        weatherMetric("체감온도", value: "\(weather.feelsLike)°", icon: "thermometer.medium")
-                        if let chance = weather.rainChance {
-                            weatherMetric("강수확률 · 6시간", value: "\(chance)%", icon: "drop")
-                        }
+                    HStack(spacing: 8) { weatherMetrics(weather) }
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 8) { weatherMetrics(weather) }
+                }
+                if let air = weather.airQualityLabel {
+                    let source = Link("대기질 · OpenWeather ↗", destination: URL(string: "https://openweathermap.org/api/air-pollution")!)
+                        .font(.caption2)
+                        .foregroundStyle(.white)
+                        .frame(minHeight: 44)
+                    let reading = metricReading("대기질", value: air, icon: "wind")
+                    ViewThatFits(in: .horizontal) {
+                        HStack { reading; Spacer(minLength: 8); source }
+                        VStack(alignment: .leading) { reading; source }
                     }
-                    VStack(spacing: 8) {
-                        weatherMetric("체감온도", value: "\(weather.feelsLike)°", icon: "thermometer.medium")
-                        if let chance = weather.rainChance {
-                            weatherMetric("강수확률 · 6시간", value: "\(chance)%", icon: "drop")
-                        }
-                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 15))
                 }
             } else if let failure = location.failure {
                 weatherStatus(failure == .denied
@@ -309,17 +315,30 @@ struct HomeView: View {
         WeatherArtwork(image: weather.conditionDisplay.image, size: 132, animates: true)
     }
 
-    private func weatherMetric(_ title: LocalizedStringKey, value: String, icon: String) -> some View {
+    @ViewBuilder
+    private func weatherMetrics(_ weather: HomeWeather) -> some View {
+        weatherMetric("체감온도", value: "\(weather.feelsLike)°", icon: "thermometer.medium")
+        if let chance = weather.rainChance {
+            weatherMetric("강수확률 · 6시간", value: "\(chance)%", icon: "drop")
+        }
+    }
+
+    private func metricReading(_ title: LocalizedStringKey, value: LocalizedStringKey, icon: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: icon)
                 .font(.caption.weight(.medium))
                 .foregroundStyle(weatherTint)
             Text(value).font(.title3.weight(.semibold))
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 15))
         .accessibilityElement(children: .combine)
+    }
+
+    private func weatherMetric(_ title: LocalizedStringKey, value: LocalizedStringKey, icon: String) -> some View {
+        metricReading(title, value: value, icon: icon)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.white.opacity(0.11), in: RoundedRectangle(cornerRadius: 15))
     }
 
     private var weatherAttribution: some View {
@@ -329,21 +348,18 @@ struct HomeView: View {
             .renderingMode(.original)
             .resizable()
             .scaledToFit()
-            .frame(height: 19)
-        let sources = HStack(spacing: 4) {
-            Text("날씨 데이터 출처").underline()
-            Image(systemName: "arrow.up.right")
-        }
-        .font(.footnote.weight(.medium))
-        .foregroundStyle(.white)
+            .frame(height: locale.language.languageCode?.identifier == "ko" ? 25 : 19)
+        let sources = Text("날씨 데이터 출처")
+            .underline()
+            .font(.system(size: sourceSize, weight: .medium))
+            .foregroundStyle(.white)
 
         return Link(destination: HomeWeather.attributionURL) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { mark; sources }
-                    .fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .trailing, spacing: 6) { mark; sources }
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .trailing, spacing: 4) {
+                mark
+                sources
             }
+            .fixedSize(horizontal: true, vertical: true)
             .frame(minHeight: 44, alignment: .trailing)
             .contentShape(Rectangle())
         }

@@ -134,3 +134,12 @@ Service ID와 키를 만든 후 Supabase Secrets에 `WEATHERKIT_TEAM_ID`, `WEATH
 읍·면·동 표시에는 운영체제의 주소 변환을 사용함. 날씨 요청은 소수점 둘째 자리로 반올림한 좌표만 보내며,
 좌표와 계정을 운영 DB에 기록하지 않음. 서버는 Apple 응답의 만료 시각을 넘기지 않는 짧은 메모리 캐시와
 인스턴스별 호출 제한을 사용함.
+
+### 홈 대기질 표시
+
+Supabase Secrets에 `OPENWEATHER_API_KEY`를 설정하고 `supabase functions deploy home-weather`로 배포하면
+기존 날씨 요청에서 반올림한 위도·경도를 [OpenWeather](https://openweathermap.org/api/air-pollution)에도 전송함.
+활성화 전에 위치정보 처리 안내와 제공자 이용 조건을 확인함.
+응답의 `airQualityIndex`는 OpenWeather 기준 1~5(좋음, 양호, 보통, 나쁨, 매우 나쁨)이며 국내 통합대기환경지수와 다름.
+키 미설정, 2초 초과, 조회 실패 시 null을 반환하고 앱은 대기질 항목과 해당 출처만 숨김.
+홈의 ‘오늘의 추천 코디’ 배너에서 ‘코디하러 가기’를 누르면 패트리 탭으로 이동함. AI 코디 기능이 꺼진 빌드에서는 기존대로 옷장으로 이동함.

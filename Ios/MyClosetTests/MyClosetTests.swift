@@ -12,6 +12,14 @@ import UIKit
 @testable import MyCloset
 
 struct MyClosetTests {
+    @MainActor @Test func optionalAirQuality() throws {
+        for index in 0...6 {
+            let data = Data(#"{"temperature":18,"feelsLike":17,"condition":"Clear","airQualityIndex":\#(index)}"#.utf8)
+            let weather = try JSONDecoder().decode(HomeWeather.self, from: data)
+            #expect((weather.airQualityLabel != nil) == (1...5).contains(index))
+        }
+    }
+
     @MainActor @Test func weatherAttributionIsAvailableWithoutRemoteAssets() throws {
         let payload = Data(#"{"temperature":18,"feelsLike":17,"condition":"Clear"}"#.utf8)
         _ = try JSONDecoder().decode(HomeWeather.self, from: payload)

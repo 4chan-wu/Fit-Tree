@@ -602,4 +602,12 @@
     <string name="entry_type">Item type, e.g. T-shirt</string>
     <string name="entry_category">Category</string>
     <string name="entry_seasons">Seasons</string>
+    <string name="weather_sources_link">Weather data sources</string>
+    <string name="weather_air">Air quality</string>
+    <string name="weather_air_source">Air quality · OpenWeather ↗</string>
+    <string name="air_good">Good</string>
+    <string name="air_fair">Fair</string>
+    <string name="air_moderate">Moderate</string>
+    <string name="air_poor">Poor</string>
+    <string name="air_very_poor">Very poor</string>
 </resources>
