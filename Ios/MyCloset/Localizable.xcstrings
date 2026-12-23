@@ -597,6 +597,16 @@
     "Apple Weather" : {
 
     },
+    "날씨 데이터 출처" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weather data sources"
+          }
+        }
+      }
+    },
     "Apple Weather 날씨 출처" : {
       "localizations" : {
         "en" : {

@@ -12,6 +12,17 @@ import UIKit
 @testable import MyCloset
 
 struct MyClosetTests {
+    @MainActor @Test func weatherAttributionIsAvailableWithoutRemoteAssets() throws {
+        let payload = Data(#"{"temperature":18,"feelsLike":17,"condition":"Clear"}"#.utf8)
+        _ = try JSONDecoder().decode(HomeWeather.self, from: payload)
+        #expect(HomeWeather.attributionURL.absoluteString == "https://weatherkit.apple.com/legal-attribution.html")
+        for (language, expected) in [("ko-KR", "WeatherKitMark-ko"), ("en-US", "WeatherKitMark-en")] {
+            let name = HomeWeather.markName(for: Locale(identifier: language))
+            #expect(name == expected)
+            _ = try #require(UIImage(named: name))
+        }
+    }
+
     @MainActor @Test func previewDimensionsAndAccountIsolation() async throws {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -149,5 +160,28 @@ extension ClosetRegistrationTests {
         let row = try JSONDecoder().decode(BackendClothesRow.self, from: data)
         #expect(row.closetItem.season == "spring/fall/winter")
         #expect(ClosetItemEditOptions.categories.contains("accessory"))
+    }
+}
+
+extension ClosetRegistrationTests {
+    @Test func fallDoesNotMatchEverySeason() {
+        #expect(!ClosetBrowseSeason.summer.matches("fall"))
+        #expect(!ClosetBrowseSeason.spring.matches("Fall/Winter"))
+        #expect(ClosetBrowseSeason.fall.matches("가을"))
+        #expect(ClosetBrowseSeason.fall.matches("autumn"))
+        for season in ClosetBrowseSeason.allCases {
+            #expect(season.matches("All-Season"))
+            #expect(season.matches("사계절"))
+        }
+    }
+
+    @Test func orangePhotoMatchesOrangeSwatch() async {
+        let bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+        let image = UIGraphicsImageRenderer(bounds: bounds).image { context in
+            UIColor(red: 227 / 255, green: 130 / 255, blue: 54 / 255, alpha: 1).setFill()
+            context.fill(bounds)
+        }
+        let sample = await image.dominantColorInBackground()
+        #expect(sample == "orange")
     }
 }

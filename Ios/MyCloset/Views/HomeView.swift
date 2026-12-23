@@ -156,15 +156,15 @@ struct HomeView: View {
 
     private var weatherCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if let weather = currentWeather {
+            if currentWeather != nil {
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         locationLabel.fixedSize(horizontal: true, vertical: false)
                         Spacer(minLength: 10)
-                        attribution(weather)
+                        weatherAttribution
                     }
                     VStack(alignment: .leading, spacing: 0) {
-                        attribution(weather)
+                        weatherAttribution
                             .frame(maxWidth: .infinity, alignment: .trailing)
                         locationLabel
                     }
@@ -322,17 +322,33 @@ struct HomeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func attribution(_ weather: HomeWeather) -> some View {
-        Link(destination: weather.attributionUrl) {
-            AsyncImage(url: weather.logoUrl) { image in
-                image.resizable().scaledToFit().frame(width: 92, height: 13, alignment: .trailing)
-            } placeholder: {
-                Text("Apple Weather").font(.caption2).foregroundStyle(.white)
+    private var weatherAttribution: some View {
+        // The card stays dark in both appearances. These are the original logoDark
+        // marks from WeatherKit /attribution/{language}, also available offline.
+        let mark = Image(HomeWeather.markName(for: locale))
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(height: 19)
+        let sources = HStack(spacing: 4) {
+            Text("날씨 데이터 출처").underline()
+            Image(systemName: "arrow.up.right")
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(.white)
+
+        return Link(destination: HomeWeather.attributionURL) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { mark; sources }
+                    .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .trailing, spacing: 6) { mark; sources }
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+            .frame(minHeight: 44, alignment: .trailing)
             .contentShape(Rectangle())
         }
         .accessibilityLabel("Apple Weather 날씨 출처")
+        .accessibilityIdentifier("weather.sources")
     }
 
     private func loadWeather(for place: WeatherPlace?) async {

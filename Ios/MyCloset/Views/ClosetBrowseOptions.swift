@@ -56,9 +56,14 @@ enum ClosetBrowseSeason: String, CaseIterable, Identifiable {
         }
     }
 
+    static func isAllSeason(_ value: String) -> Bool {
+        let key = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return ["all", "all-season", "all season", "all seasons", "all-seasons", "사계절"].contains(key)
+    }
+
     func matches(_ value: String) -> Bool {
-        let key = value.lowercased()
-        return key.contains(rawValue) || key.contains(label) || key.contains("all") || key.contains("사계절")
+        let key = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return key.contains(rawValue) || key.contains(label) || Self.isAllSeason(key)
             || (self == .fall && key.contains("autumn"))
     }
 }
@@ -133,6 +138,7 @@ enum ClosetItemPresentation {
         var terms = [item.name, item.category, item.subcategory, item.color, item.season] + item.styleTags
         if let match = ClosetBrowseCategory.match(item.category) { terms += match.aliases }
         if let palette = paletteColor(for: item.color) { terms += palette.aliases }
+        if ClosetBrowseSeason.isAllSeason(item.season) { terms += ["사계절", "all-season"] }
         for season in ClosetBrowseSeason.allCases where season.matches(item.season) {
             terms += [season.rawValue, season.label]
         }

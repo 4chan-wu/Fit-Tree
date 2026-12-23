@@ -14,8 +14,13 @@ struct HomeWeather: Decodable {
     let rainChance: Int?
     let dayRange: Int?
     let condition: String
-    let attributionUrl: URL
-    let logoUrl: URL
+
+    // The iOS app bundles the marks and links directly to Apple's WeatherKit sources.
+    static let attributionURL = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
+
+    static func markName(for locale: Locale) -> String {
+        locale.language.languageCode?.identifier == "ko" ? "WeatherKitMark-ko" : "WeatherKitMark-en"
+    }
 
     var conditionDisplay: (title: LocalizedStringKey, image: String) {
         switch condition {

@@ -542,6 +542,7 @@ extension UIImage {
             ("green", (50, 150, 80)),
             ("yellow", (230, 210, 50)),
             ("purple", (130, 80, 180)),
+            ("orange", (227, 130, 54)),
         ]
 
         return candidates.min { lhs, rhs in
