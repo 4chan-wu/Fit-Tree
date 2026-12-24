@@ -23,14 +23,27 @@ final class MyClosetUITests: XCTestCase {
     }
 
     @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
+    func testEnglishOnboardingAndSignedOutRelaunch() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
+        let next = app.buttons["Next"]
+        // Run on a new simulator to exercise onboarding. A returning user goes straight to login.
+        if next.waitForExistence(timeout: 5) {
+            next.tap()
+            XCTAssertTrue(app.staticTexts["Your wardrobe at a glance"].waitForExistence(timeout: 5))
+            next.tap()
+            let finish = app.buttons["Get Started"]
+            XCTAssertTrue(finish.waitForExistence(timeout: 5))
+            finish.tap()
+        }
+        XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.state, .runningForeground)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Sign in with email"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.secureTextFields.firstMatch.exists)
+        XCTAssertEqual(app.state, .runningForeground)
     }
 
     @MainActor
